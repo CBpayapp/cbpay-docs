@@ -400,6 +400,35 @@ and `mlroCV`. Unknown categories remain `REVIEW`; they are never converted to
 `residenceProof` and `uboProofOfAddress` as the same proof-of-address
 requirement.
 
+Proof-of-address extraction also recognizes a city line followed by a
+state/ZIP pattern, street addresses that begin with a number, and address,
+city or country labels whose value continues on the next line. When the
+document exposes an issuer, the result prefers an explicit bank or
+company-labeled issuer and otherwise uses a conservative letterhead match;
+the holder's RUT/name and bank or document headings are not treated as the
+issuer. A holder found at medium confidence is upgraded only when an
+adjacent address supports it.
+
+Dates are accepted only when they pass calendar and year validation, so
+identifiers such as dotted RUTs are not returned as dates. Ambiguous numeric
+dates prefer day-month for LATAM documents and use month-day only when the
+first interpretation is impossible. A PoA with one unambiguous,
+non-expiry/non-birth date can return `issue_date` at `0.8`; multiple dates,
+transactional dates and expiry/birth dates remain conservative. Date labels
+inside compound headings and later label-value pairs are also considered.
+
+The alias pass maps `utility_bill` to `proofOfAddress` and the measured
+company-document aliases to the canonical KYB schemas. `DIRECTORS_REGISTRY`
+and `SHAREHOLDER_REGISTRY` intentionally remain unknown and therefore stay in
+`REVIEW`.
+
+Source-of-wealth letters reuse the same conservative rules: a street line
+paired with the holder's RUT attributes the address, a medium-confidence
+holder is upgraded only with an adjacent address, and a single unambiguous
+letter date can return `issue_date` at `0.8`. Month-name dates such as
+`Mar 15 2026` are recognized with full calendar validation. City/state/ZIP
+parsing and issuer attribution remain proof-of-address only.
+
 For KYC/KYB, `MATCH`, `REVIEW` and `NO_MATCH` remain the only outcomes.
 Sidecar unavailability, unreadable evidence, failed MRZ checks and any failed
 anti-spoof frame stay in `REVIEW` or request changes according to the existing

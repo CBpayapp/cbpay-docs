@@ -4,6 +4,23 @@ icon: "clock-rotate-left"
 description: "Historial de cambios de la API y de esta documentación"
 ---
 
+<Update label="28 de noviembre de 2026" description="v2.333 · 1 versión">
+### v2.333
+**Cambiado**
+
+- El OCR clásico KYC/KYB extrae más formatos de comprobante de domicilio,
+  incluidas líneas ciudad/estado/ZIP, calles que parten con número, etiquetas
+  continuadas y atribución conservadora del emisor.
+- La extracción de fechas valida calendarios reales, resuelve ambigüedades con
+  sesgo LATAM y reconoce más etiquetas, evitando fechas falsas desde
+  identificadores.
+- `utility_bill` y los aliases medidos de documentos de empresa ahora llegan
+  a categorías canónicas; los registros deliberadamente multipersona siguen
+  en revisión.
+- Las cartas de origen de fondos reusan las reglas conservadoras de
+  domicilio, titular y fecha única, y las fechas con mes en letras como
+  `Mar 15 2026` validan contra el calendario real.
+</Update>
 <Update label="27 de noviembre de 2026" description="v2.332 · 3 versiones">
 ### v2.332
 **Cambiado**

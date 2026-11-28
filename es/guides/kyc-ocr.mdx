@@ -401,6 +401,37 @@ en `REVIEW`; nunca se convierten en `MATCH`. Para subsanar, la familia
 `proofOfAddress`, `proofOfResidence`, `residenceProof` y `uboProofOfAddress`
 cuenta como el mismo requisito de domicilio.
 
+La extracción de domicilio reconoce una línea de ciudad seguida por el patrón
+estado/ZIP, calles que comienzan con un número y etiquetas de domicilio,
+ciudad o país cuyo valor continúa en la línea siguiente. Cuando el documento
+expone un emisor, prioriza el banco explícito o la empresa indicada en una
+etiqueta y, si no existe, usa una coincidencia conservadora de membrete; el
+RUT/nombre del titular y los encabezados de banco o documento no se tratan
+como emisor. Un titular con confianza media solo sube de confianza cuando
+existe un domicilio adyacente que lo respalda.
+
+Las fechas se aceptan solo después de validar calendario y año, por lo que un
+RUT con puntos no se devuelve como fecha. Las fechas numéricas ambiguas
+prefieren día-mes para documentos LATAM y usan mes-día solo cuando la primera
+interpretación es imposible. Un PoA con una sola fecha inequívoca que no sea
+de vencimiento ni nacimiento puede devolver `issue_date` en `0.8`; múltiples
+fechas y fechas transaccionales, de vencimiento o nacimiento se mantienen
+conservadoras. También se consideran etiquetas de fecha dentro de encabezados
+compuestos y pares posteriores de etiqueta-valor.
+
+La pasada de aliases mapea `utility_bill` a `proofOfAddress` y los aliases
+medidos de documentos de empresa a los esquemas KYB canónicos.
+`DIRECTORS_REGISTRY` y `SHAREHOLDER_REGISTRY` permanecen deliberadamente
+desconocidos y, por eso, siguen en `REVIEW`.
+
+Las cartas de origen de fondos reusan las mismas reglas conservadoras: una
+calle junto al RUT del titular atribuye el domicilio, un titular en confianza
+media solo sube con un domicilio adyacente, y una sola fecha inequívoca puede
+devolver `issue_date` en `0.8`. Las fechas con mes en letras como
+`Mar 15 2026` se reconocen con validación completa de calendario. El parseo
+ciudad/estado/ZIP y la atribución de emisor siguen siendo solo de comprobante
+de domicilio.
+
 En KYC/KYB, `MATCH`, `REVIEW` y `NO_MATCH` siguen siendo los únicos resultados.
 Sidecar no disponible, evidencia ilegible, checks MRZ fallidos y cualquier frame
 antispoof fallido permanecen en `REVIEW` o piden cambios según el flujo actual.
