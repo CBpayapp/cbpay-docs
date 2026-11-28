@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.330'
+  version: '2.333'
   description: "CBPay is a multi-currency payment platform: fiat payouts and collections\nacross Latin America, internal transfers, on-chain funding and\nwithdrawals, and KYC screening. Every account holds independent\nvirtual balances — USD (the principal currency), USDT, USDC, USDCE, BTC, GOLD, SILVER and PLATINUM (grams of fine metal), plus BOB, MXN, ARS, CLP (local fiat; BOB/MXN/ARS use two decimals, CLP uses zero decimals) — convertible on demand with swaps.\nPayouts and service fees can be paid from any of the seven platform settlement balances\n(`PUT /v1/settlement` or per-payout `settlement_asset`), and payins\ncan auto-convert to the asset of your choice (`default_payin_asset`).\n\nAll amounts are decimal strings in each currency's precision (2 decimals\nfor USD/BOB/MXN/ARS, 0 for CLP, 6 for USDT/USDC/USDCE/GOLD/SILVER/PLATINUM, and 8 for BTC). Errors always return\n`{\"error\": \"<code>\", \"message\": \"<detail>\"}`.\nBreaking change (2026-11-13): BOB, MXN, ARS and CLP settlement assets and BANK_* mirrors are Banking-only. Platform fiat settlement is rejected with HTTP 400; existing fiat defaults migrate automatically to USDT (legacy accounts keep USDT; new accounts default to USD). Use Banking for fiat operations.\n"
 servers:
 - url: https://api.qbank.cl/platform
@@ -946,7 +946,7 @@ paths:
       - Account
       operationId: getAccountBranding
       summary: Get your company brand
-      description: Effective branding of your company account (name, colors, logos) with fallback account -> organization -> CBPay default. `custom` tells whether the account configured its own brand. Company accounts only; read-only, no PII.
+      description: 'Effective branding of your company account (name, colors, logos) with fallback account -> organization -> CBPay default. `custom` tells whether the account configured its own brand. `styles` carries the per-product styles (`checkout` and `kyc`): raw editable values, `custom` flag and resolved `effective` block (colors + `theme` light/dark). Company accounts only; read-only, no PII.'
       responses:
         '200':
           description: Effective account branding.
@@ -970,6 +970,29 @@ paths:
                 logo_url: https://cdn.cbpayapp.com/public/branding/org123/accounts/acc456/logo.png
                 symbol_url: ''
                 custom: true
+                styles:
+                  checkout:
+                    color_primary: 1A2B3C
+                    color_header: ''
+                    color_accent: ''
+                    theme: light
+                    custom: true
+                    effective:
+                      color_primary: '#1A2B3C'
+                      color_header: '#2E2E2E'
+                      color_accent: '#A16207'
+                      theme: light
+                  kyc:
+                    color_primary: ''
+                    color_header: ''
+                    color_accent: ''
+                    theme: ''
+                    custom: false
+                    effective:
+                      color_primary: '#1A2B3C'
+                      color_header: '#2E2E2E'
+                      color_accent: '#A16207'
+                      theme: dark
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -979,7 +1002,7 @@ paths:
       - Account
       operationId: updateAccountBranding
       summary: Configure your company brand
-      description: "Sets the brand (name, colors, logos) your KYC/KYB verification links open with. Empty texts fall back to the organization brand, then CBPay. Logos are base64 PNG (omitted = keep, \"\" = delete; max 512 KB and 2000x2000 px). Colors are 6-digit hex with or without '#'. Company accounts only."
+      description: "Sets the shared brand (name, logos) plus optional per-product styles: `styles.checkout` and `styles.kyc` each carry colors and a `theme` (`light`, `dark` or empty for the product default: checkout light, verification dark). An absent product block is left untouched. Empty texts fall back to the organization brand, then CBPay. Logos are base64 PNG (omitted = keep, \"\" = delete; max 512 KB and 2000x2000 px). Colors are 6-digit hex with or without '#'. Company accounts only."
       requestBody:
         required: true
         content:
@@ -1009,6 +1032,39 @@ paths:
                   type: string
                 symbol_png_base64:
                   type: string
+                styles:
+                  type: object
+                  properties:
+                    checkout:
+                      type: object
+                      properties:
+                        color_primary:
+                          type: string
+                        color_header:
+                          type: string
+                        color_accent:
+                          type: string
+                        theme:
+                          type: string
+                          enum:
+                          - light
+                          - dark
+                          - ''
+                    kyc:
+                      type: object
+                      properties:
+                        color_primary:
+                          type: string
+                        color_header:
+                          type: string
+                        color_accent:
+                          type: string
+                        theme:
+                          type: string
+                          enum:
+                          - light
+                          - dark
+                          - ''
             example:
               brand_name: ACME Corp
               website: www.acme.example
@@ -1016,6 +1072,10 @@ paths:
               color_primary: 1A2B3C
               color_header: ''
               color_accent: ''
+              styles:
+                checkout:
+                  color_primary: 1A2B3C
+                  theme: light
       responses:
         '200':
           description: Updated effective branding.
@@ -1039,8 +1099,31 @@ paths:
                 logo_url: https://cdn.cbpayapp.com/public/branding/org123/accounts/acc456/logo.png
                 symbol_url: ''
                 custom: true
+                styles:
+                  checkout:
+                    color_primary: 1A2B3C
+                    color_header: ''
+                    color_accent: ''
+                    theme: light
+                    custom: true
+                    effective:
+                      color_primary: '#1A2B3C'
+                      color_header: '#2E2E2E'
+                      color_accent: '#A16207'
+                      theme: light
+                  kyc:
+                    color_primary: ''
+                    color_header: ''
+                    color_accent: ''
+                    theme: ''
+                    custom: false
+                    effective:
+                      color_primary: '#1A2B3C'
+                      color_header: '#2E2E2E'
+                      color_accent: '#A16207'
+                      theme: dark
         '400':
-          description: invalid_color, text_too_long, invalid_logo, logo_too_large or unsupported_logo.
+          description: invalid_color, invalid_theme, text_too_long, invalid_logo, logo_too_large or unsupported_logo.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -4696,7 +4779,7 @@ paths:
       - Banking
       operationId: createBankingFiatTransfer
       summary: Transfer local fiat from a Banking balance
-      description: "Sends a payout that settles 1:1 in the corridor currency, debiting the account's local fiat balance (never USDT). Supported corridors only: `BO/BOB/bank_transfer`, `MX/MXN/bank_transfer`, `AR/ARS/bank_transfer` and `CL/CLP/fintoc` — anything else returns `422 banking_corridor_unsupported`. This is the only route that spends local fiat (`POST /v1/payouts` rejects fiat settlement); the created resource IS a payout, readable at `GET /v1/payouts(/:id)` with the same lifecycle, webhooks and receipt.\n\nRequires an idempotency key (body field or `Idempotency-Key` header). Retrying with the same key returns the original payout (`200` with `idempotency_hit: true`). If compliance screening is temporarily unavailable the response is `202` with a payout in `status: pending`, `status_code: compliance_pending`, `compliance_pending: true` and `funds_debited: false`, before any debit; keep the same key and wait for reconciliation."
+      description: "Sends a payout that settles 1:1 in the corridor currency, debiting the account's local fiat balance (never USDT). Supported corridors only: `BO/BOB/bank_transfer`, `MX/MXN/bank_transfer`, `AR/ARS/bank_transfer` and `CL/CLP/fintoc` — anything else returns `422 banking_corridor_unsupported`. This is the only route that spends local fiat (`POST /v1/payouts` rejects fiat settlement); the created resource IS a payout, readable at `GET /v1/payouts(/:id)` with the same lifecycle, webhooks and receipt.\n\nRequires an idempotency key (body field or `Idempotency-Key` header). Retrying with the same key returns the original payout (`200` with `idempotency_hit: true`). If compliance screening is temporarily unavailable the response is `202` with a payout in `status: pending`, `status_code: compliance_pending`, `compliance_pending: true` and `funds_debited: false`, before any debit; keep the same key and wait for reconciliation. Pricing resolves the `payout` fee with `purpose: banking` for the corridor when configured, falling back to the generic `payout` fee — Banking transfers can carry their own tariff, separate from global payouts."
       parameters:
       - $ref: '#/components/parameters/idempotencyKeyHeader'
       requestBody:
@@ -16117,7 +16200,7 @@ paths:
                   - get_or_create
                   - new_per_payin
                   default: account
-                  description: Card method only — where the net settles. `account` (default) credits your general balance as always. `existing` funds an already-provisioned segregated wallet (`segregated_wallet_id` required). `get_or_create` reuses the wallet bound to `segregated_key` or provisions it on the fly (`segregated_chain` and `segregated_key` required, `segregated_asset` defaults to the chain asset). `new_per_payin` provisions a fresh wallet per payin (`segregated_chain` required). In segregated modes the net is funded on-chain to the wallet address with a traceable transaction id; card settlement hours still apply before funding. Provisioning a wallet charges the standard wallet_creation fee to your general balance (refunded if the core rejects it); person accounts hold one wallet per network/asset pair. Card session reuse is scoped per destination wallet, and by default at most 50 wallets can be provisioned per account per day (your operator can raise the limit for your organization).
+                  description: Card method only — where the net settles. `account` (default) credits your general balance as always. `existing` funds an already-provisioned segregated wallet (`segregated_wallet_id` required). `get_or_create` reuses the wallet bound to `segregated_key` or provisions it on the fly (`segregated_chain` and `segregated_key` required, `segregated_asset` defaults to the chain asset). `new_per_payin` provisions a fresh wallet per payin (`segregated_chain` required). In segregated modes the net is funded on-chain to the wallet address with a traceable transaction id; card settlement hours still apply before funding. Provisioning a wallet charges the standard wallet_creation fee to your general balance (refunded if the core rejects it); when your organization enabled deferred creation billing, provisioning needs no balance and the fee is deducted from the first on-chain funding to that wallet instead, priced at funding time (wallets report `creation_fee_pending` until it is collected); the first funding must cover funding fee + creation fee or it waits visible in staging (reversible via refund); person accounts hold one wallet per network/asset pair. Card session reuse is scoped per destination wallet, and by default at most 50 wallets can be provisioned per account per day (your operator can raise the limit for your organization).
                 segregated_wallet_id:
                   type: string
                   format: uuid
@@ -33479,6 +33562,9 @@ components:
         wallet_key:
           type: string
           description: Stable key for get_or_create wallets (omitted for manual or per-payin wallets).
+        creation_fee_pending:
+          type: boolean
+          description: Present and true only when the wallet_creation fee was deferred to the first on-chain funding (organization setting) and is still uncollected.
         owner:
           type: object
           description: End-owner identity supplied at creation (dispute evidence standard). Every field optional.
