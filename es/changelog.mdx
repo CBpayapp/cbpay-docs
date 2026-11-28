@@ -4,7 +4,10 @@ icon: "clock-rotate-left"
 description: "Historial de cambios de la API y de esta documentación"
 ---
 
-<Update label="28 de noviembre de 2026" description="v2.333 · 1 versión">
+<Update label="28 de noviembre de 2026" description="v2.334 · 2 versiones">
+### v2.334
+**Cambiado**
+- Se agregó el diferido controlado por organización de `wallet_creation` para wallets segregadas provisionadas por payin. Con `segregated_creation_fee_defer` encendido, `get_or_create` y `new_per_payin` difieren el fee (la wallet expone `creation_fee_pending` hasta cobrarla); el primer fondeo on-chain debe cubrir ambos fees. La creación manual sigue siendo por adelantado.
 ### v2.333
 **Cambiado**
 

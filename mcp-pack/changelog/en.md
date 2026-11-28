@@ -5,7 +5,10 @@ slug: en/changelog
 lang: en
 source_url: https://docs.cbpayapp.com/en/changelog
 ---
-## v2.333 · 1 version - November 28, 2026
+## v2.334 · 2 versions - November 28, 2026
+### v2.334
+**Changed**
+- Added organization-controlled deferred `wallet_creation` fees for payin-provisioned segregated wallets. With `segregated_creation_fee_defer` enabled, `get_or_create` and `new_per_payin` defer the fee (the wallet exposes `creation_fee_pending` until collected); the first on-chain funding must cover both funding and creation fees. Manual wallet creation remains upfront.
 ### v2.333
 **Changed**
 

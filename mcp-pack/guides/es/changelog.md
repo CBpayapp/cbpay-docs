@@ -5,7 +5,10 @@ slug: es/changelog
 lang: es
 source_url: https://docs.cbpayapp.com/es/changelog
 ---
-## v2.333 · 1 versión - 28 de noviembre de 2026
+## v2.334 · 2 versiones - 28 de noviembre de 2026
+### v2.334
+**Cambiado**
+- Se agregó el diferido controlado por organización de `wallet_creation` para wallets segregadas provisionadas por payin. Con `segregated_creation_fee_defer` encendido, `get_or_create` y `new_per_payin` difieren el fee (la wallet expone `creation_fee_pending` hasta cobrarla); el primer fondeo on-chain debe cubrir ambos fees. La creación manual sigue siendo por adelantado.
 ### v2.333
 **Cambiado**
 

@@ -114,6 +114,17 @@ a repeat returns the SAME wallet with `idempotency_hit: true` and **never**
 creates a second one. Creating a wallet may charge the `wallet_creation` fee
 (fixed; 0 = free, the default).
 
+> **Note**
+The organization setting `segregated_creation_fee_defer` is **OFF by
+default**. Manual `POST /v1/segregated-wallets` creation always charges
+`wallet_creation` up front. When the setting is ON, only wallets provisioned
+through a payin (`get_or_create` or `new_per_payin`) defer that fee: the
+wallet response includes `creation_fee_pending: true`, and the fee is
+deducted from the first on-chain funding at the price in effect when that
+funding is processed. The first funding must cover both the funding fee and
+the creation fee; otherwise it remains visible and recoverable in the payin
+staging balance. A pre-funding refund charges neither fee and restores the
+pending state when applicable.
 ## 2. Import an external wallet
 
 Bring in a wallet you already control by providing its private key. The key

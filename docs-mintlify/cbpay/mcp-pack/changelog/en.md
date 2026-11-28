@@ -5,7 +5,35 @@ slug: en/changelog
 lang: en
 source_url: https://docs.cbpayapp.com/en/changelog
 ---
-## v2.330 · 1 version - November 27, 2026
+## v2.334 · 2 versions - November 28, 2026
+### v2.334
+**Changed**
+- Added organization-controlled deferred `wallet_creation` fees for payin-provisioned segregated wallets. With `segregated_creation_fee_defer` enabled, `get_or_create` and `new_per_payin` defer the fee (the wallet exposes `creation_fee_pending` until collected); the first on-chain funding must cover both funding and creation fees. Manual wallet creation remains upfront.
+### v2.333
+**Changed**
+
+- Classic KYC/KYB OCR now extracts more proof-of-address layouts, including
+  city/state/ZIP lines, number-first streets, continued address labels and
+  conservative issuer attribution.
+- Date extraction validates real calendar values, handles LATAM-first
+  ambiguity and additional labeled date layouts, while avoiding false dates
+  from identifiers.
+- `utility_bill` and the measured company-document aliases now resolve to
+  canonical categories; deliberately unsupported multi-person registries
+  remain in review.
+- Source-of-wealth letters now reuse the conservative address, holder and
+  single-date rules, and month-name dates such as `Mar 15 2026` validate
+  against the real calendar.
+## v2.332 · 3 versions - November 27, 2026
+### v2.332
+**Changed**
+- Banking fiat transfers now resolve the `payout` fee with `purpose: "banking"` for BO/BOB, MX/MXN, AR/ARS and CL/CLP. A Banking-specific row can have a different price from the generic payout row; without one, the generic row remains the fallback.
+### v2.331
+**Fixed**
+
+- `GET /v1/payouts/banks?country=BO` returns the destination-bank catalog
+  again, so the Bolivia transfer beneficiary step lists banks instead of
+  showing the catalog-unavailable retry.
 ### v2.330
 **Changed**
 - Classic KYC/KYB OCR now documents canonical category aliases, TD1 MRZ
@@ -2240,7 +2268,7 @@ instrument. Company creation is idempotent: a new key returns
 
 **Fixed**
 
-- **The `verifications_unavailable` error no longer claims a fee was refunded.** A 503 from identity verification does not imply any refund: the verification documents endpoint never charges a fee and self-onboarding carries no fee. The copy now only asks you to retry later. Reference: [Errors](https://docs.cbpayapp.com/en/errors) and the [KYC guide](https://docs.cbpayapp.com/en/guides/kyc-overview).
+- **The `verifications_unavailable` error no longer claims a fee was refunded.** A 503 from identity verification does not imply any refund: the verification documents endpoint never charges a fee and self-onboarding carries no fee. The copy now only asks you to retry later. Reference: [Errors](https://docs.cbpayapp.com/en/errors) and the [KYC guide](https://docs.cbpayapp.com/en/guides/kyc).
 
 ## v2.62 - August 19, 2026
 
@@ -2796,7 +2824,7 @@ instrument. Company creation is idempotent: a new key returns
   `decision_source` (`auto` or `admin`) in the
   `kyc_verification_status_changed` and `kyb_verification_status_changed`
   webhooks so you can tell how each file was decided. Details in
-  [KYC and KYB](https://docs.cbpayapp.com/en/guides/kyc-overview).
+  [KYC and KYB](https://docs.cbpayapp.com/en/guides/kyc).
 - **New `HOLDREVIEW` magic value in the testing environment**: a KYC/KYB
   submission whose subject name contains `HOLDREVIEW` stays in human
   review instead of being auto-decided, so you can exercise the manual
@@ -2941,7 +2969,7 @@ instrument. Company creation is idempotent: a new key returns
 **Changed**
 
 - **Liveness now supports multiple sessions per subject**
-  ([identity verification](https://docs.cbpayapp.com/en/guides/kyc-overview)): the verification report's
+  ([identity verification](https://docs.cbpayapp.com/en/guides/kyc)): the verification report's
   `liveness[]` array can carry more than one entry per person — the
   onboarding `gate` check plus one or more later evidence
   `media_recapture`s. Each session now carries its own `session_id` and
@@ -2959,7 +2987,7 @@ instrument. Company creation is idempotent: a new key returns
 **Changed**
 
 - **Verification report with a navigable cover**
-  ([identity verification](https://docs.cbpayapp.com/en/guides/kyc-overview)): the PDF opens with an index of
+  ([identity verification](https://docs.cbpayapp.com/en/guides/kyc)): the PDF opens with an index of
   **clickable** cards (icon, title and page number) that jump to their
   section. Every section carries its icon and accent bar, matching the visual
   language of the AML report.
@@ -2981,7 +3009,7 @@ instrument. Company creation is idempotent: a new key returns
 **Added**
 
 - **Visual evidence in the verification report**
-  ([identity verification](https://docs.cbpayapp.com/en/guides/kyc-overview)): when the provider publishes
+  ([identity verification](https://docs.cbpayapp.com/en/guides/kyc)): when the provider publishes
   liveness media (selfie / frames) or identity document photos, the **PDF
   embeds the photos** best-effort. If media is missing or the link expired,
   the photo section is omitted. The report JSON only declares metadata
@@ -2996,7 +3024,7 @@ instrument. Company creation is idempotent: a new key returns
 **Added**
 
 - **Complete verification report, nothing discarded**
-  ([identity verification](https://docs.cbpayapp.com/en/guides/kyc-overview)): the KYC/KYB report went from
+  ([identity verification](https://docs.cbpayapp.com/en/guides/kyc)): the KYC/KYB report went from
   summary to full file. On top of what it already carried, the JSON and the
   PDF now include the **declared economic profile** (source of funds,
   purpose of the relationship, expected volumes and income, expected
@@ -3049,7 +3077,7 @@ instrument. Company creation is idempotent: a new key returns
 **Added**
 
 - **Downloadable KYC/KYB verification report**
-  ([identity verification](https://docs.cbpayapp.com/en/guides/kyc-overview)): every KYC/KYB submission now
+  ([identity verification](https://docs.cbpayapp.com/en/guides/kyc)): every KYC/KYB submission now
   has a platform-generated verification report, with `?format=pdf|json`
   and `?lang=en|es|zh`. Third parties: `GET
   /v1/kyc/submissions/{submissionID}/verification-report` and `GET
@@ -3806,7 +3834,7 @@ instrument. Company creation is idempotent: a new key returns
   KYC/KYB onboarding is approved, `display_name` (person = first + last
   name; company = legal name), `tax_id` and `country` are backfilled
   automatically from the verified identity. Documented in the
-  [KYC guide](https://docs.cbpayapp.com/en/guides/kyc-overview) and the [profile guide](https://docs.cbpayapp.com/en/guides/profile).
+  [KYC guide](https://docs.cbpayapp.com/en/guides/kyc) and the [profile guide](https://docs.cbpayapp.com/en/guides/profile).
 
 **Changed**
 
@@ -4395,7 +4423,7 @@ Full guide at [segregated wallets](https://docs.cbpayapp.com/en/guides/segregate
 - A customer's approved KYC/KYB verification becomes their **single
   identity** inside CBPay: their data and documents are reused across the
   other products without re-typing or re-uploading. Guide:
-  [reusable identity](https://docs.cbpayapp.com/en/guides/kyc-overview#one-verification-for-everything-reusable-identity).
+  [reusable identity](https://docs.cbpayapp.com/en/guides/kyc#one-verification-for-everything-reusable-identity).
 - **Cards**: your account's first issuance auto-fills the cardholder's
   identity and documents **from your approved verification** — you only
   send `occupation` and `salary_usd`. Explicit fields still win.
@@ -4504,7 +4532,7 @@ Full guide at [segregated wallets](https://docs.cbpayapp.com/en/guides/segregate
 - 7 new webhooks: `kyc/kyb_verification_status_changed`,
   `kyc/kyb_link_completed`, `kyc/kyb_document_validated`,
   `kyc_liveness_completed`. Full guide at
-  [KYC and KYB verification](https://docs.cbpayapp.com/en/guides/kyc-overview).
+  [KYC and KYB verification](https://docs.cbpayapp.com/en/guides/kyc).
 
 **Changed (BREAKING) — Screening becomes AML**
 
@@ -4780,7 +4808,7 @@ Full guide at [segregated wallets](https://docs.cbpayapp.com/en/guides/segregate
   always accepted many more optional fields than the examples showed
   (date of birth, nationalities, documents with issuing country, aliases,
   residences, company registry data…) and sending them makes the screening
-  more precise. The [KYC guide](https://docs.cbpayapp.com/en/guides/kyc-overview) now documents every field,
+  more precise. The [KYC guide](https://docs.cbpayapp.com/en/guides/kyc) now documents every field,
   with full-identity examples and the deduplication rule.
 
 ### v1.20

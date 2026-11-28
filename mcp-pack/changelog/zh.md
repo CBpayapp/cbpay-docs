@@ -5,7 +5,10 @@ slug: zh/changelog
 lang: zh
 source_url: https://docs.cbpayapp.com/zh/changelog
 ---
-## v2.333 · 1 个版本 - 2026年11月28日
+## v2.334 · 2 个版本 - 2026年11月28日
+### v2.334
+**已更改**
+- 增加由组织控制的 payin 隔离钱包 `wallet_creation` 延后收费。启用 `segregated_creation_fee_defer` 后，`get_or_create` 和 `new_per_payin` 会延后收费（钱包在扣费前返回 `creation_fee_pending`）；首次资金转入必须覆盖资金转入费用和创建费。手动创建钱包仍然预先收费。
 ### v2.333
 **变更**
 

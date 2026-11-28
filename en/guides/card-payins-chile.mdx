@@ -365,16 +365,26 @@ The response includes the destination and funding lifecycle:
 }
 ```
 
+(The deferred-fee flag lives on the wallet: GET wallet reports
+`"creation_fee_pending": true` until the first funding collects it.)
+
 Supported modes are `existing` (requires `segregated_wallet_id`),
 `get_or_create` (requires `segregated_chain` and `segregated_key`) and
 `new_per_payin` (requires `segregated_chain`). Supported target pairs include
 TRON/USDT, ETH/USDT, ETH/USDC, Polygon/USDT, Polygon/USDC
 and Base/USDC. Payin segregated v1 accepts only USDT and USDC funding targets;
 BTC/BTC remains a wallet pair but is not available for this payin flow.
-When configured, wallet creation charges the standard `wallet_creation` fee to
-the general balance and refunds it if the core rejects creation. The default
-limit is 50 wallets per account per day; your operator can raise the limit for
-your organization. If the limit is reached, the request returns
+With `segregated_creation_fee_defer` OFF (the default), wallet creation
+charges the standard `wallet_creation` fee to the general balance before the
+payin proceeds. With it ON, `get_or_create` and `new_per_payin` provision the
+wallet without an upfront charge (the wallet reports
+`creation_fee_pending: true` until collected);
+the first on-chain funding deducts `wallet_creation` at the price in effect
+when that funding is processed. That first funding must cover both the
+funding fee and the creation fee. A pre-funding refund charges neither fee
+and restores the pending state when applicable. Manual wallet creation is
+always charged up front. The default limit is 50 wallets per account per day;
+your operator can raise the limit for your organization. If the limit is reached, the request returns
 `429 too_many_segregated_wallets`; do not create a second payin with a new
 idempotency key.
 
@@ -388,12 +398,14 @@ payin or resend the funding operation with a new key.
 | HTTP | Code | Solution |
 |---:|---|---|
 | 404 | `not_found` | Check that `segregated_wallet_id` belongs to the calling account. |
-| 402 | `insufficient_funds` | Fund the general balance for the wallet-creation fee, then create a new operation. |
+| 402 | `insufficient_funds` | With deferred creation OFF, fund the general balance for the wallet-creation fee, then create a new operation. With it ON, ensure the first funding covers the funding and creation fees. |
 | 400 | `invalid_asset` | Select a supported chain/asset pair and a USDT or USDC funding target. |
 | 429 | `too_many_segregated_wallets` | Wait for the rolling 24-hour account limit to reset or ask your operator to review your organization's configured limit. |
 
 <Accordion title="Does a segregated card payin credit the general balance?">
 No. The card amount is settled through the normal card lifecycle, but the net
-is funded to the selected segregated wallet. Wallet-creation fees, when
-applicable, are charged to the general balance.
+is funded to the selected segregated wallet. With deferred creation OFF,
+wallet-creation fees are charged to the general balance; with it ON, the
+creation fee is deducted from the first on-chain funding and the wallet
+reports `creation_fee_pending: true` until then.
 </Accordion>
