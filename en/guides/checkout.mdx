@@ -176,7 +176,7 @@ and redirects to your `success_url` if you set one.
 For company accounts, both the universal checkout page (`/pay/{token}`) and
 the card page (`/pay/cards/{token}`) use the effective brand of the account
 that owns the charge. The company owner configures it in the portal under
-**Settings → Branding**:
+**Settings → Profile → Styles**:
 
 1. Enter the display name and, when needed, website and support email.
 2. Set the primary, header and accent colors using valid hexadecimal values.
@@ -353,7 +353,7 @@ JSON of the API stays in English. Details: [Locale and language](/en/guides/loca
 <Accordion title="How does the company brand get selected?">
 The hosted page resolves the brand from the account that owns the checkout
 link. It falls back from account to organization to the CBPay default. Open
-**Settings → Branding** as the company owner to configure the account brand.
+**Settings → Profile → Styles** as the company owner to configure the account brand.
 The **Powered by CBPay** pill is always retained.
 </Accordion>
 <Accordion title="Does checkout still work if Places is not configured?">

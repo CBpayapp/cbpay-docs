@@ -207,7 +207,7 @@ curl https://api.qbank.cl/platform/v1/kyb/links/{link_id} \
 ### Marca tus links de verificación
 
 Las cuentas empresa pueden configurar la apariencia de sus links KYC/KYB
-hosteados desde **Ajustes → Branding** en el portal. El preview usa la misma
+hosteados desde **Ajustes → Perfil → Estilos** en el portal. El preview usa la misma
 marca efectiva que tendrá un link nuevo. Puedes subir un logo PNG, revisar el
 preview y ajustar el nombre de la empresa, sitio web, dirección del footer,
 correo de soporte y colores.

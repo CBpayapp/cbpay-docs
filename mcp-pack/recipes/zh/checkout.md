@@ -142,7 +142,7 @@ curl -X POST https://api.qbank.cl/platform/v1/payins \
 
 对于企业账户，通用 checkout 页面（`/pay/{token}`）和银行卡页面
 （`/pay/cards/{token}`）都会使用收款所属账户的有效品牌。企业 owner
-可以在门户的 **设置 → 品牌** 中配置：
+可以在门户的 **设置 → 个人资料 → 样式** 中配置：
 
 1. 填写显示名称，以及可选的网站和支持邮箱。
 2. 使用有效的十六进制值设置主色、页眉色和强调色。
@@ -290,7 +290,7 @@ API 的 JSON 仍为英语。详见[语言与 locale](https://docs.cbpayapp.com/z
 
 #### 企业品牌如何被选择？
 托管页面会从 checkout 链接所属账户解析品牌，依次回退到账户、组织和
-CBPay 默认品牌。企业 owner 可以在**设置 → 品牌**中配置账户品牌。固定的
+CBPay 默认品牌。企业 owner 可以在**设置 → 个人资料 → 样式**中配置账户品牌。固定的
 **由 CBPay 提供支持** pill 始终保留。
 #### 未配置 Places 时 checkout 还能使用吗？
 可以。`GOOGLE_MAPS_PUBLIC_KEY` 和 Places API (New) 只为托管银行卡页面
