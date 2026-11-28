@@ -4,6 +4,23 @@ icon: "clock-rotate-left"
 description: "History of API and documentation changes"
 ---
 
+<Update label="November 28, 2026" description="v2.333 · 1 version">
+### v2.333
+**Changed**
+
+- Classic KYC/KYB OCR now extracts more proof-of-address layouts, including
+  city/state/ZIP lines, number-first streets, continued address labels and
+  conservative issuer attribution.
+- Date extraction validates real calendar values, handles LATAM-first
+  ambiguity and additional labeled date layouts, while avoiding false dates
+  from identifiers.
+- `utility_bill` and the measured company-document aliases now resolve to
+  canonical categories; deliberately unsupported multi-person registries
+  remain in review.
+- Source-of-wealth letters now reuse the conservative address, holder and
+  single-date rules, and month-name dates such as `Mar 15 2026` validate
+  against the real calendar.
+</Update>
 <Update label="November 27, 2026" description="v2.332 · 3 versions">
 ### v2.332
 **Changed**

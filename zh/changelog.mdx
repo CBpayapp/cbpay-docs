@@ -4,6 +4,19 @@ icon: "clock-rotate-left"
 description: "API and documentation change history"
 ---
 
+<Update label="2026年11月28日" description="v2.333 · 1 个版本">
+### v2.333
+**变更**
+
+- 经典 KYC/KYB OCR 现已支持更多居住证明版式，包括城市/州/ZIP 行、
+  数字开头的街道、跨行地址标签以及保守的签发方归属。
+- 日期提取会校验真实日历值，按 LATAM 偏好处理歧义并识别更多标签，
+  同时避免把标识号误识别为日期。
+- `utility_bill` 和已测量的企业文档别名现在映射到规范类别；有意不
+  支持的多人登记册仍会进入审核。
+- 资金来源函复用保守的地址、持有人和单一日期规则，`Mar 15 2026` 这类
+  英文月份日期按真实日历校验。
+</Update>
 <Update label="2026年11月27日" description="v2.332 · 3 个版本">
 ### v2.332
 **变更**

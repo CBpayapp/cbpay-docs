@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.332'
+  version: '2.333'
   description: 'CBPay es una plataforma de pagos multimoneda: payouts y cobros fiat
 
     en toda América Latina, transferencias internas, fondeo y retiros
@@ -16127,7 +16127,7 @@ paths:
                   - get_or_create
                   - new_per_payin
                   default: account
-                  description: Solo método tarjeta — dónde liquida el neto. `account` (default) acredita tu saldo general como siempre. `existing` fondea una wallet segregada ya creada (`segregated_wallet_id` obligatoria). `get_or_create` reusa la wallet ligada a `segregated_key` o la crea en el momento (`segregated_chain` y `segregated_key` obligatorias, `segregated_asset` usa el asset de la chain). `new_per_payin` crea una wallet nueva por cada payin (`segregated_chain` obligatoria). En modos segregados el neto se fondea on-chain a la dirección de la wallet con transacción trazable; las horas de settlement de tarjeta aplican antes del fondeo. Crear una wallet cobra el fee estándar wallet_creation a tu saldo general (reembolsado si el core la rechaza); las cuentas persona tienen una wallet por par red/asset. El reuso de sesión de tarjeta queda aislado por wallet destino, y por defecto cada cuenta puede crear como máximo 50 wallets al día (tu operador puede subir el tope por organización).
+                  description: Solo método tarjeta — dónde liquida el neto. `account` (default) acredita tu saldo general como siempre. `existing` fondea una wallet segregada ya creada (`segregated_wallet_id` obligatoria). `get_or_create` reusa la wallet ligada a `segregated_key` o la crea en el momento (`segregated_chain` y `segregated_key` obligatorias, `segregated_asset` usa el asset de la chain). `new_per_payin` crea una wallet nueva por cada payin (`segregated_chain` obligatoria). En modos segregados el neto se fondea on-chain a la dirección de la wallet con transacción trazable; las horas de settlement de tarjeta aplican antes del fondeo. Crear una wallet cobra el fee estándar wallet_creation a tu saldo general (reembolsado si el core la rechaza); cuando tu organización activó el cobro diferido de creación, crear no pide saldo y el fee se descuenta del primer fondeo on-chain a esa wallet, valorizado al momento del fondeo (las wallets reportan `creation_fee_pending` hasta que se cobra); el primer fondeo debe cubrir fee de fondeo + creación o espera visible en staging (reversible vía refund); las cuentas persona tienen una wallet por par red/asset. El reuso de sesión de tarjeta queda aislado por wallet destino, y por defecto cada cuenta puede crear como máximo 50 wallets al día (tu operador puede subir el tope por organización).
                 segregated_wallet_id:
                   type: string
                   format: uuid
@@ -33364,6 +33364,9 @@ components:
         wallet_key:
           type: string
           description: Clave estable para wallets get_or_create (se omite en manuales o por payin).
+        creation_fee_pending:
+          type: boolean
+          description: Presente y true solo cuando el fee wallet_creation se difirió al primer fondeo on-chain (setting de organización) y aún no se cobra.
         owner:
           type: object
           description: Identidad del dueño final aportada al crear (estándar de evidencia en disputas). Cada campo es opcional.
