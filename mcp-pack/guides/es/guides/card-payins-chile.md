@@ -342,8 +342,14 @@ Los modos disponibles son `existing` (requiere `segregated_wallet_id`),
 TRON/USDT, ETH/USDT, ETH/USDC, Polygon/USDT, Polygon/USDC
 y Base/USDC. El payin segregado v1 acepta solo destinos USDT y USDC;
 BTC/BTC sigue siendo un par de wallet, pero no está disponible en este flujo.
-Cuando está configurado, crear una wallet cobra la comisión estándar
-`wallet_creation` al saldo general y la devuelve si el core rechaza la creación.
+Con `segregated_creation_fee_defer` apagado (el default), crear la wallet cobra
+la comisión estándar `wallet_creation` al saldo general antes de continuar el
+payin. Al encenderlo, `get_or_create` y `new_per_payin` provisionan la wallet
+sin cobro anticipado (la wallet informa `creation_fee_pending: true` hasta
+cobrarla); el primer fondeo on-chain descuenta `wallet_creation` al precio
+vigente cuando se procesa ese fondeo. Ese primer fondeo debe cubrir el fee de fondeo y el de
+creación. Un refund antes del fondeo no cobra ninguno y restaura el estado
+pendiente cuando corresponde. La creación manual siempre cobra por adelantado.
 El límite predeterminado es de 50 wallets por cuenta al día; tu operador puede
 subirlo para tu organización. Si se alcanza el límite, la request devuelve
 `429 too_many_segregated_wallets`; no crees otro payin con una clave de
@@ -359,11 +365,12 @@ ni reenvíes el fondeo con una clave nueva.
 | HTTP | Código | Solución |
 |---:|---|---|
 | 404 | `not_found` | Verifica que `segregated_wallet_id` pertenezca a la cuenta llamante. |
-| 402 | `insufficient_funds` | Fondea el saldo general para la comisión de creación y crea una operación nueva. |
+| 402 | `insufficient_funds` | Con el diferido apagado, fondea el saldo general para la comisión de creación y crea una operación nueva. Con el diferido encendido, asegúrate de que el primer fondeo cubra ambos fees. |
 | 400 | `invalid_asset` | Selecciona un par soportado y un destino USDT o USDC. |
 | 429 | `too_many_segregated_wallets` | Espera el reinicio de la ventana móvil de 24 horas o pide a tu operador revisar el límite configurado para tu organización. |
 
 #### ¿Un payin segregado acredita el saldo general?
 No. El monto de tarjeta sigue el ciclo normal de liquidación, pero el neto se
-fondea en la wallet segregada. La comisión de creación, si corresponde, se
-cobra al saldo general.
+fondea en la wallet segregada. Con el diferido apagado, la comisión de creación
+se cobra al saldo general; con el diferido encendido, se descuenta del primer
+fondeo on-chain y la wallet informa `creation_fee_pending: true` hasta cobrarla.

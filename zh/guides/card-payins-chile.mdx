@@ -320,9 +320,13 @@ curl -X POST https://api.qbank.cl/platform/v1/payins \
 `new_per_payin`（必须提供 `segregated_chain`）。支持的组合包括
 TRON/USDT、ETH/USDT、ETH/USDC、Polygon/USDT、Polygon/USDC 和 Base/USDC。
 银行卡隔离 payin v1 只接受 USDT 和 USDC 资金目标；BTC/BTC 虽然是钱包组合，
-但不适用于此 payin 流程。在配置费用时，创建钱包会从普通余额收取
-`wallet_creation` 费用；如果核心
-拒绝创建，费用会退回。默认上限为每个账户每天 50 个钱包；您的运营方
+但不适用于此 payin 流程。当 `segregated_creation_fee_defer` 关闭
+（默认）时，创建钱包会从普通余额预先收取 `wallet_creation`。开启后，
+`get_or_create` 和 `new_per_payin` 会不预先收费地配置钱包（钱包在扣费前返回
+`creation_fee_pending: true`）；首次链上资金转入会按处理该笔资金时的
+价格扣除 `wallet_creation`。首次资金转入必须同时覆盖资金转入费用和
+创建费。资金转入前退款不收取这两项费用，并在适用时恢复待收取状态。
+手动创建钱包始终预先收费。默认上限为每个账户每天 50 个钱包；您的运营方
 可以为您的组织提高该上限。达到上限时，接口返回
 `429 too_many_segregated_wallets`；请勿使用新幂等键创建第二笔 payin。
 
@@ -335,11 +339,12 @@ payin，也不要使用新 key 重新发送资金转移。
 | HTTP | 代码 | 解决方法 |
 |---:|---|---|
 | 404 | `not_found` | 确认 `segregated_wallet_id` 属于当前账户。 |
-| 402 | `insufficient_funds` | 为钱包创建费用补充普通余额，然后创建新的操作。 |
+| 402 | `insufficient_funds` | 关闭延后时，为钱包创建费用补充普通余额后创建新操作；开启延后时，确保首次资金转入覆盖资金转入费用和创建费。 |
 | 400 | `invalid_asset` | 选择受支持的网络/资产组合和 USDT 或 USDC 目标。 |
 | 429 | `too_many_segregated_wallets` | 等待账户滚动 24 小时限制重置，或请运营方检查您组织配置的上限。 |
 
 <Accordion title="隔离银行卡 payin 会入普通余额吗？">
 不会。银行卡金额仍遵循正常结算流程，但净额会转入所选隔离钱包。适用
-的钱包创建费用从普通余额收取。
+的钱包创建费用在延后关闭时从普通余额收取；开启后则从首次链上资金
+转入中扣除，钱包在扣费前返回 `creation_fee_pending: true`。
 </Accordion>

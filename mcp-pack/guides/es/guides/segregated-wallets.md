@@ -114,6 +114,17 @@ seguro: una repetición devuelve la MISMA wallet con `idempotency_hit: true`
 y **jamás** crea una segunda. Crear una wallet puede cobrar el fee
 `wallet_creation` (fijo; 0 = gratis, el default).
 
+> **Nota**
+El setting de la organización `segregated_creation_fee_defer` está
+**apagado por defecto**. La creación manual con
+`POST /v1/segregated-wallets` siempre cobra `wallet_creation` por
+adelantado. Cuando está encendido, solo las wallets provisionadas mediante
+un payin (`get_or_create` o `new_per_payin`) difieren ese fee: la respuesta
+trae `creation_fee_pending: true` y el cobro se descuenta del primer fondeo
+on-chain, al precio vigente cuando se procesa. Ese primer fondeo debe cubrir
+el fee de fondeo y el de creación; si no alcanza, el saldo queda visible y
+recuperable en el staging del payin. Un refund antes del fondeo no cobra
+ninguno de los dos fees y restaura el estado pendiente cuando corresponde.
 ## 2. Importa una wallet externa
 
 Trae una wallet que ya controlas entregando su llave privada. La llave

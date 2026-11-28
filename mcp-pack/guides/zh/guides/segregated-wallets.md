@@ -108,6 +108,15 @@ curl -X POST https://api.qbank.cl/platform/v1/segregated-wallets \
 创建第二个钱包。创建钱包可能收取 `wallet_creation` 费用（固定；
 0 = 免费，即默认值）。
 
+> **注**
+组织设置 `segregated_creation_fee_defer` **默认关闭**。手动调用
+`POST /v1/segregated-wallets` 创建钱包始终预先收取
+`wallet_creation`。开启后，只有通过 payin（`get_or_create` 或
+`new_per_payin`）配置的钱包会延后该费用：钱包响应会带有
+`creation_fee_pending: true`，并在首次链上资金转入时，按处理该笔
+资金时的价格扣除创建费。首次资金转入必须同时覆盖资金转入费用和
+创建费；否则金额会留在 payin staging 中，保持可见且可退回。资金
+转入前退款不收取这两项费用，并在适用时恢复待收取状态。
 ## 2. 导入外部钱包
 
 通过提供私钥，将您已控制的钱包接入平台。私钥**在传输过程中加密
