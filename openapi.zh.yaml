@@ -957,7 +957,7 @@ paths:
       - 账户
       operationId: getAccountBranding
       summary: 获取企业品牌
-      description: 企业账户的有效品牌（名称、颜色、徽标），回退顺序为账户 → 组织 → CBPay 默认值。`custom` 表示该账户是否配置了自有品牌。仅企业账户；只读，无 PII。
+      description: 企业账户的有效品牌（名称、颜色、徽标），回退顺序为账户 → 组织 → CBPay 默认值。`custom` 表示该账户是否配置了自有品牌。`styles` 包含按产品划分的样式（`checkout` 和 `kyc`）：可编辑原始值、`custom` 标志和已解析的 `effective` 块（颜色 + `theme` light/dark）。仅企业账户；只读，无 PII。
       responses:
         '200':
           description: 有效的账户品牌。
@@ -981,6 +981,29 @@ paths:
                 logo_url: https://cdn.cbpayapp.com/public/branding/org123/accounts/acc456/logo.png
                 symbol_url: ''
                 custom: true
+                styles:
+                  checkout:
+                    color_primary: 1A2B3C
+                    color_header: ''
+                    color_accent: ''
+                    theme: light
+                    custom: true
+                    effective:
+                      color_primary: '#1A2B3C'
+                      color_header: '#2E2E2E'
+                      color_accent: '#A16207'
+                      theme: light
+                  kyc:
+                    color_primary: ''
+                    color_header: ''
+                    color_accent: ''
+                    theme: ''
+                    custom: false
+                    effective:
+                      color_primary: '#1A2B3C'
+                      color_header: '#2E2E2E'
+                      color_accent: '#A16207'
+                      theme: dark
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -990,7 +1013,7 @@ paths:
       - 账户
       operationId: updateAccountBranding
       summary: 配置企业品牌
-      description: "设置 KYC/KYB 验证链接打开时使用的品牌（名称、颜色、徽标）。空白文本依次回退到组织品牌，再到 CBPay。徽标为 base64 PNG（省略=保留，\"\"=删除；最大 512 KB、2000x2000 像素）。颜色为 6 位十六进制，可带或不带 '#'。仅企业账户。"
+      description: "设置共享品牌（名称、徽标）及可选的按产品样式：`styles.checkout` 和 `styles.kyc` 各包含颜色和 `theme`（`light`、`dark` 或空值表示产品默认值：checkout 为浅色，验证为深色）。缺失的产品块保持不变。空白文本依次回退到组织品牌，再到 CBPay。徽标为 base64 PNG（省略=保留，\"\"=删除；最大 512 KB、2000x2000 像素）。颜色为 6 位十六进制，可带或不带 '#'。仅企业账户。"
       requestBody:
         required: true
         content:
@@ -1020,6 +1043,39 @@ paths:
                   type: string
                 symbol_png_base64:
                   type: string
+                styles:
+                  type: object
+                  properties:
+                    checkout:
+                      type: object
+                      properties:
+                        color_primary:
+                          type: string
+                        color_header:
+                          type: string
+                        color_accent:
+                          type: string
+                        theme:
+                          type: string
+                          enum:
+                          - light
+                          - dark
+                          - ''
+                    kyc:
+                      type: object
+                      properties:
+                        color_primary:
+                          type: string
+                        color_header:
+                          type: string
+                        color_accent:
+                          type: string
+                        theme:
+                          type: string
+                          enum:
+                          - light
+                          - dark
+                          - ''
             example:
               brand_name: ACME Corp
               website: www.acme.example
@@ -1027,6 +1083,10 @@ paths:
               color_primary: 1A2B3C
               color_header: ''
               color_accent: ''
+              styles:
+                checkout:
+                  color_primary: 1A2B3C
+                  theme: light
       responses:
         '200':
           description: 已更新的有效品牌。
@@ -1050,8 +1110,31 @@ paths:
                 logo_url: https://cdn.cbpayapp.com/public/branding/org123/accounts/acc456/logo.png
                 symbol_url: ''
                 custom: true
+                styles:
+                  checkout:
+                    color_primary: 1A2B3C
+                    color_header: ''
+                    color_accent: ''
+                    theme: light
+                    custom: true
+                    effective:
+                      color_primary: '#1A2B3C'
+                      color_header: '#2E2E2E'
+                      color_accent: '#A16207'
+                      theme: light
+                  kyc:
+                    color_primary: ''
+                    color_header: ''
+                    color_accent: ''
+                    theme: ''
+                    custom: false
+                    effective:
+                      color_primary: '#1A2B3C'
+                      color_header: '#2E2E2E'
+                      color_accent: '#A16207'
+                      theme: dark
         '400':
-          description: invalid_color、text_too_long、invalid_logo、logo_too_large 或 unsupported_logo。
+          description: invalid_color、invalid_theme、text_too_long、invalid_logo、logo_too_large 或 unsupported_logo。
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':

@@ -973,7 +973,7 @@ paths:
       - Cuenta
       operationId: getAccountBranding
       summary: Obtener la marca de tu empresa
-      description: Branding efectivo de tu cuenta empresa (nombre, colores, logos) con fallback cuenta -> organización -> default CBPay. `custom` indica si la cuenta configuró su propia marca. Solo cuentas empresa; solo lectura, sin PII.
+      description: 'Branding efectivo de tu cuenta empresa (nombre, colores, logos) con fallback cuenta -> organización -> default CBPay. `custom` indica si la cuenta configuró su propia marca. `styles` trae los estilos por producto (`checkout` y `kyc`): valores crudos editables, flag `custom` y bloque `effective` resuelto (colores + `theme` light/dark). Solo cuentas empresa; solo lectura, sin PII.'
       responses:
         '200':
           description: Branding efectivo de la cuenta.
@@ -997,6 +997,29 @@ paths:
                 logo_url: https://cdn.cbpayapp.com/public/branding/org123/accounts/acc456/logo.png
                 symbol_url: ''
                 custom: true
+                styles:
+                  checkout:
+                    color_primary: 1A2B3C
+                    color_header: ''
+                    color_accent: ''
+                    theme: light
+                    custom: true
+                    effective:
+                      color_primary: '#1A2B3C'
+                      color_header: '#2E2E2E'
+                      color_accent: '#A16207'
+                      theme: light
+                  kyc:
+                    color_primary: ''
+                    color_header: ''
+                    color_accent: ''
+                    theme: ''
+                    custom: false
+                    effective:
+                      color_primary: '#1A2B3C'
+                      color_header: '#2E2E2E'
+                      color_accent: '#A16207'
+                      theme: dark
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1006,7 +1029,7 @@ paths:
       - Cuenta
       operationId: updateAccountBranding
       summary: Configurar la marca de tu empresa
-      description: "Define la marca (nombre, colores, logos) con la que se abren tus links de verificación KYC/KYB. Los textos vacíos heredan la marca de la organización y luego CBPay. Los logos son PNG en base64 (omitido = conservar, \"\" = borrar; máx 512 KB y 2000x2000 px). Los colores son hex de 6 dígitos con o sin '#'. Solo cuentas empresa."
+      description: "Define la marca compartida (nombre, logos) más estilos opcionales por producto: `styles.checkout` y `styles.kyc` llevan colores y `theme` (`light`, `dark` o vacío para el default del producto: checkout claro, verificación oscura). Un bloque de producto ausente no se toca. Los textos vacíos heredan la marca de la organización y luego CBPay. Los logos son PNG en base64 (omitido = conservar, \"\" = borrar; máx 512 KB y 2000x2000 px). Los colores son hex de 6 dígitos con o sin '#'. Solo cuentas empresa."
       requestBody:
         required: true
         content:
@@ -1036,6 +1059,39 @@ paths:
                   type: string
                 symbol_png_base64:
                   type: string
+                styles:
+                  type: object
+                  properties:
+                    checkout:
+                      type: object
+                      properties:
+                        color_primary:
+                          type: string
+                        color_header:
+                          type: string
+                        color_accent:
+                          type: string
+                        theme:
+                          type: string
+                          enum:
+                          - light
+                          - dark
+                          - ''
+                    kyc:
+                      type: object
+                      properties:
+                        color_primary:
+                          type: string
+                        color_header:
+                          type: string
+                        color_accent:
+                          type: string
+                        theme:
+                          type: string
+                          enum:
+                          - light
+                          - dark
+                          - ''
             example:
               brand_name: ACME Corp
               website: www.acme.example
@@ -1043,6 +1099,10 @@ paths:
               color_primary: 1A2B3C
               color_header: ''
               color_accent: ''
+              styles:
+                checkout:
+                  color_primary: 1A2B3C
+                  theme: light
       responses:
         '200':
           description: Branding efectivo actualizado.
@@ -1066,8 +1126,31 @@ paths:
                 logo_url: https://cdn.cbpayapp.com/public/branding/org123/accounts/acc456/logo.png
                 symbol_url: ''
                 custom: true
+                styles:
+                  checkout:
+                    color_primary: 1A2B3C
+                    color_header: ''
+                    color_accent: ''
+                    theme: light
+                    custom: true
+                    effective:
+                      color_primary: '#1A2B3C'
+                      color_header: '#2E2E2E'
+                      color_accent: '#A16207'
+                      theme: light
+                  kyc:
+                    color_primary: ''
+                    color_header: ''
+                    color_accent: ''
+                    theme: ''
+                    custom: false
+                    effective:
+                      color_primary: '#1A2B3C'
+                      color_header: '#2E2E2E'
+                      color_accent: '#A16207'
+                      theme: dark
         '400':
-          description: invalid_color, text_too_long, invalid_logo, logo_too_large o unsupported_logo.
+          description: invalid_color, invalid_theme, text_too_long, invalid_logo, logo_too_large o unsupported_logo.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
