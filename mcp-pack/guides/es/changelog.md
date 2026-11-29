@@ -5,6 +5,15 @@ slug: es/changelog
 lang: es
 source_url: https://docs.cbpayapp.com/es/changelog
 ---
+## v2.336 · 1 versión - 29 de noviembre de 2026
+### v2.336
+**Agregado**
+- Se agregó la guía de liquidación fee-aware y el contexto aditivo `details` en `402 insufficient_funds`.
+- Se documentó pricing canónico en USD, cascada solo para comisiones standalone (`default → USD → USDT → USDC`) y débito completo de payouts.
+- Se agregaron ejemplos de faltantes para payout, retiro crypto, transferencia interna, comisión standalone y transferencia fiat bancaria.
+
+**Cambiado**
+- Las vistas efectivas usan USD para filas canónicas; los spreads siguen siendo específicos del asset.
 ## v2.335 · 3 versiones - 28 de noviembre de 2026
 ### v2.335
 **Agregado**

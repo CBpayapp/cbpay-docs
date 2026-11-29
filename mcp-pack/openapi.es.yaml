@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.335'
+  version: '2.336'
   description: 'CBPay es una plataforma de pagos multimoneda: payouts y cobros fiat
 
     en toda América Latina, transferencias internas, fondeo y retiros
@@ -31819,6 +31819,18 @@ components:
           example:
             error: insufficient_funds
             message: account balance is not enough for this operation
+            details:
+              asset: USDT
+              need: '103.930000'
+              available: '80.000000'
+              missing: '23.930000'
+              need_amount: '100.000000'
+              need_fee: '3.930000'
+              need_usd: '103.930000'
+              available_usd: '80.000000'
+              missing_usd: '23.930000'
+              need_amount_usd: '100.000000'
+              need_fee_usd: '3.930000'
     InvalidRange:
       description: Filtro de fechas `from`/`to` inválido (`invalid_range`).
       content:
@@ -32600,6 +32612,10 @@ components:
         message:
           type: string
           description: Explicación legible por humanos.
+        details:
+          type: object
+          description: Contexto opcional legible por máquina. En insufficient_funds, las claves aparecen solo cuando son exactas y los equivalentes USD se limitan a USD, USDT y USDC.
+          additionalProperties: true
     Account:
       type: object
       properties:

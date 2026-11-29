@@ -7,8 +7,15 @@ source_url: https://docs.cbpayapp.com/es/concepts/fees
 ---
 > **Audiencia**
 Integradores que necesitan entender cómo cobra CBPay cada servicio y dónde vive cada superficie de comisiones.
-Las comisiones las configura CBPay por **servicio, país y activo**.
-Si no hay nada configurado para una combinación, la comisión es **0**.
+Las comisiones las configura CBPay por **servicio, país y propósito**. Las
+filas porcentuales y fijas son canónicas en **USD**; el fijo se guarda en
+centavos USD y se devuelve como decimal USD. Las filas nuevas no pueden usar
+`asset: "USDT"` o `asset: "USDC"` para estos servicios (`400
+invalid_asset`). Los spreads conservan su dimensión de asset.
+
+Revisa [liquidación fee-aware y fondos insuficientes](https://docs.cbpayapp.com/es/guides/fee-aware-settlement)
+para la cascada standalone, el débito completo de payouts y el 402 con
+`details`.
 
 ## Cómo se cobran los payouts y payins
 

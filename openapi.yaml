@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.335'
+  version: '2.336'
   description: "CBPay is a multi-currency payment platform: fiat payouts and collections\nacross Latin America, internal transfers, on-chain funding and\nwithdrawals, and KYC screening. Every account holds independent\nvirtual balances — USD (the principal currency), USDT, USDC, USDCE, BTC, GOLD, SILVER and PLATINUM (grams of fine metal), plus BOB, MXN, ARS, CLP (local fiat; BOB/MXN/ARS use two decimals, CLP uses zero decimals) — convertible on demand with swaps.\nPayouts and service fees can be paid from any of the seven platform settlement balances\n(`PUT /v1/settlement` or per-payout `settlement_asset`), and payins\ncan auto-convert to the asset of your choice (`default_payin_asset`).\n\nAll amounts are decimal strings in each currency's precision (2 decimals\nfor USD/BOB/MXN/ARS, 0 for CLP, 6 for USDT/USDC/USDCE/GOLD/SILVER/PLATINUM, and 8 for BTC). Errors always return\n`{\"error\": \"<code>\", \"message\": \"<detail>\"}`.\nBreaking change (2026-11-13): BOB, MXN, ARS and CLP settlement assets and BANK_* mirrors are Banking-only. Platform fiat settlement is rejected with HTTP 400; existing fiat defaults migrate automatically to USDT (legacy accounts keep USDT; new accounts default to USD). Use Banking for fiat operations.\n"
 servers:
 - url: https://api.qbank.cl/platform
@@ -31928,6 +31928,18 @@ components:
           example:
             error: insufficient_funds
             message: account balance is not enough for this operation
+            details:
+              asset: USDT
+              need: '103.930000'
+              available: '80.000000'
+              missing: '23.930000'
+              need_amount: '100.000000'
+              need_fee: '3.930000'
+              need_usd: '103.930000'
+              available_usd: '80.000000'
+              missing_usd: '23.930000'
+              need_amount_usd: '100.000000'
+              need_fee_usd: '3.930000'
     InvalidRange:
       description: Invalid `from`/`to` date filter (`invalid_range`).
       content:
@@ -32715,6 +32727,10 @@ components:
         message:
           type: string
           description: Human-readable explanation.
+        details:
+          type: object
+          description: Optional machine-readable context. For insufficient_funds, keys are emitted only when exact and USD twins are limited to USD, USDT and USDC.
+          additionalProperties: true
     Account:
       type: object
       properties:
