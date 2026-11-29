@@ -165,7 +165,9 @@ mueve):
   Si la transferencia es rechazada en forma definitiva después, el fee se
   reembolsa.
 - **Fallback**: un riel sin configuración propia (ni en tu cuenta ni por
-  defecto) usa el fee fijo `banking_operation` predeterminado en USDT. Un riel
+  defecto) usa el fee fijo `banking_operation` predeterminado,
+  configurado canónicamente en USD y cobrado vía el orden de débito
+  standalone. Un riel
   configurado con `0%` + `0` fijo es **explícitamente gratis** — no cae
   al fallback.
 
