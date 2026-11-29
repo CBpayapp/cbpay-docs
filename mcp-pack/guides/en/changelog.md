@@ -5,6 +5,15 @@ slug: en/changelog
 lang: en
 source_url: https://docs.cbpayapp.com/en/changelog
 ---
+## v2.336 · 1 version - November 29, 2026
+### v2.336
+**Added**
+- Added the fee-aware settlement guide and the additive `details` context on `402 insufficient_funds`.
+- Documented USD-canonical percentage/fixed pricing, standalone-only debit order (`default → USD → USDT → USDC`) and full-balance payout debits.
+- Added examples for payout, crypto withdrawal, internal transfer, standalone fee and Banking fiat transfer shortfalls.
+
+**Changed**
+- Effective fee views now use USD for canonical fee rows; settlement spreads remain asset-specific.
 ## v2.335 · 3 versions - November 28, 2026
 ### v2.335
 **Added**

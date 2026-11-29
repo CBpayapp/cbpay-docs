@@ -4,6 +4,16 @@ icon: "clock-rotate-left"
 description: "API and documentation change history"
 ---
 
+<Update label="2026年11月29日" description="v2.336 · 1 个版本">
+### v2.336
+**新增**
+- 新增费用感知结算指南，并在 `402 insufficient_funds` 中记录可选的 `details` 上下文。
+- 记录 USD 规范定价、仅 standalone 费用使用的扣款顺序（`default → USD → USDT → USDC`）以及 payout 全额扣款。
+- 增加 payout、crypto 提现、内部转账、standalone 费用和 Banking fiat 转账的余额不足示例。
+
+**变更**
+- 有效费用视图对规范费用行使用 USD；结算价差仍按资产区分。
+</Update>
 <Update label="2026年11月28日" description="v2.335 · 3 个版本">
 ### v2.335
 **新增**

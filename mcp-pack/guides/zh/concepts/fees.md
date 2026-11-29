@@ -7,8 +7,13 @@ source_url: https://docs.cbpayapp.com/zh/concepts/fees
 ---
 > **受众**
 需要了解 CBPay 每项服务如何收费以及每个费用界面位置的集成方。
-费用由 CBPay 按**服务、国家和资产**配置。若某个组合未配置任何费用，
-则费用为 **0**。
+费用由 CBPay 按**服务、国家和用途**配置。百分比和固定费用行以 **USD**
+为规范货币；固定部分以 USD 分存储，并以 USD 十进制金额返回。对于这些
+服务，新配置使用 USDT 或 USDC 会返回 `400 invalid_asset`。价差仍保留
+自己的资产维度。
+
+请参阅[费用感知结算与余额不足](https://docs.cbpayapp.com/zh/guides/fee-aware-settlement)，了解
+standalone 顺序、payout 全额扣款以及带 `details` 的 402。
 
 ## 出款与收款如何收费
 
