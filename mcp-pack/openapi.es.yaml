@@ -973,7 +973,7 @@ paths:
       - Cuenta
       operationId: getAccountBranding
       summary: Obtener la marca de tu empresa
-      description: 'Branding efectivo de tu cuenta empresa (nombre, colores, logos) con fallback cuenta -> organización -> default CBPay. `custom` indica si la cuenta configuró su propia marca. `styles` trae los estilos por producto (`checkout` y `kyc`): valores crudos editables, flag `custom` y bloque `effective` resuelto (colores + `theme` light/dark). Solo cuentas empresa; solo lectura, sin PII.'
+      description: 'Branding efectivo de tu cuenta empresa (nombre, colores, logos) con fallback cuenta -> organización -> default CBPay. `custom` indica si la cuenta configuró su propia marca. `styles` trae los estilos por producto (`checkout` y `kyc`): valores crudos editables (colores base, `theme`, overrides de paleta `light`/`dark` opcionales), flag `custom` y bloque `effective` resuelto (colores mergeados + `theme` light/dark + espejos por modo). Solo cuentas empresa; solo lectura, sin PII.'
       responses:
         '200':
           description: Branding efectivo de la cuenta.
@@ -1003,23 +1003,55 @@ paths:
                     color_header: ''
                     color_accent: ''
                     theme: light
+                    light:
+                      color_primary: ''
+                      color_header: FFFFFF
+                      color_accent: ''
+                    dark:
+                      color_primary: ''
+                      color_header: ''
+                      color_accent: ''
                     custom: true
                     effective:
                       color_primary: '#1A2B3C'
-                      color_header: '#2E2E2E'
+                      color_header: '#FFFFFF'
                       color_accent: '#A16207'
                       theme: light
+                      light:
+                        color_primary: '#1A2B3C'
+                        color_header: '#FFFFFF'
+                        color_accent: '#A16207'
+                      dark:
+                        color_primary: '#1A2B3C'
+                        color_header: '#2E2E2E'
+                        color_accent: '#A16207'
                   kyc:
                     color_primary: ''
                     color_header: ''
                     color_accent: ''
                     theme: ''
+                    light:
+                      color_primary: ''
+                      color_header: ''
+                      color_accent: ''
+                    dark:
+                      color_primary: ''
+                      color_header: ''
+                      color_accent: ''
                     custom: false
                     effective:
                       color_primary: '#1A2B3C'
                       color_header: '#2E2E2E'
                       color_accent: '#A16207'
                       theme: dark
+                      light:
+                        color_primary: '#1A2B3C'
+                        color_header: '#2E2E2E'
+                        color_accent: '#A16207'
+                      dark:
+                        color_primary: '#1A2B3C'
+                        color_header: '#2E2E2E'
+                        color_accent: '#A16207'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1029,7 +1061,7 @@ paths:
       - Cuenta
       operationId: updateAccountBranding
       summary: Configurar la marca de tu empresa
-      description: "Define la marca compartida (nombre, logos) más estilos opcionales por producto: `styles.checkout` y `styles.kyc` llevan colores y `theme` (`light`, `dark` o vacío para el default del producto: checkout claro, verificación oscura). Un bloque de producto ausente no se toca. Los textos vacíos heredan la marca de la organización y luego CBPay. Los logos son PNG en base64 (omitido = conservar, \"\" = borrar; máx 512 KB y 2000x2000 px). Los colores son hex de 6 dígitos con o sin '#'. Solo cuentas empresa."
+      description: "Define la marca compartida (nombre, logos) más estilos opcionales por producto: `styles.checkout` y `styles.kyc` llevan colores base, `theme` (`light`, `dark` o vacío para el default del producto: checkout claro, verificación oscura) y overrides de paleta `light`/`dark` opcionales (colores por modo mergeados sobre la base, campo a campo; un bloque de paleta ausente se conserva, los vacíos heredan). Un bloque de producto ausente no se toca. Los textos vacíos heredan la marca de la organización y luego CBPay. Los logos son PNG en base64 (omitido = conservar, \"\" = borrar; máx 512 KB y 2000x2000 px). Los colores son hex de 6 dígitos con o sin '#'. Solo cuentas empresa."
       requestBody:
         required: true
         content:
@@ -1077,6 +1109,24 @@ paths:
                           - light
                           - dark
                           - ''
+                        light:
+                          type: object
+                          properties:
+                            color_primary:
+                              type: string
+                            color_header:
+                              type: string
+                            color_accent:
+                              type: string
+                        dark:
+                          type: object
+                          properties:
+                            color_primary:
+                              type: string
+                            color_header:
+                              type: string
+                            color_accent:
+                              type: string
                     kyc:
                       type: object
                       properties:
@@ -1092,6 +1142,24 @@ paths:
                           - light
                           - dark
                           - ''
+                        light:
+                          type: object
+                          properties:
+                            color_primary:
+                              type: string
+                            color_header:
+                              type: string
+                            color_accent:
+                              type: string
+                        dark:
+                          type: object
+                          properties:
+                            color_primary:
+                              type: string
+                            color_header:
+                              type: string
+                            color_accent:
+                              type: string
             example:
               brand_name: ACME Corp
               website: www.acme.example
@@ -1103,6 +1171,8 @@ paths:
                 checkout:
                   color_primary: 1A2B3C
                   theme: light
+                  light:
+                    color_header: FFFFFF
       responses:
         '200':
           description: Branding efectivo actualizado.
@@ -1132,23 +1202,55 @@ paths:
                     color_header: ''
                     color_accent: ''
                     theme: light
+                    light:
+                      color_primary: ''
+                      color_header: FFFFFF
+                      color_accent: ''
+                    dark:
+                      color_primary: ''
+                      color_header: ''
+                      color_accent: ''
                     custom: true
                     effective:
                       color_primary: '#1A2B3C'
-                      color_header: '#2E2E2E'
+                      color_header: '#FFFFFF'
                       color_accent: '#A16207'
                       theme: light
+                      light:
+                        color_primary: '#1A2B3C'
+                        color_header: '#FFFFFF'
+                        color_accent: '#A16207'
+                      dark:
+                        color_primary: '#1A2B3C'
+                        color_header: '#2E2E2E'
+                        color_accent: '#A16207'
                   kyc:
                     color_primary: ''
                     color_header: ''
                     color_accent: ''
                     theme: ''
+                    light:
+                      color_primary: ''
+                      color_header: ''
+                      color_accent: ''
+                    dark:
+                      color_primary: ''
+                      color_header: ''
+                      color_accent: ''
                     custom: false
                     effective:
                       color_primary: '#1A2B3C'
                       color_header: '#2E2E2E'
                       color_accent: '#A16207'
                       theme: dark
+                      light:
+                        color_primary: '#1A2B3C'
+                        color_header: '#2E2E2E'
+                        color_accent: '#A16207'
+                      dark:
+                        color_primary: '#1A2B3C'
+                        color_header: '#2E2E2E'
+                        color_accent: '#A16207'
         '400':
           description: invalid_color, invalid_theme, text_too_long, invalid_logo, logo_too_large o unsupported_logo.
         '401':

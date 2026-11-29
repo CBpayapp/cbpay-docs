@@ -15,7 +15,8 @@ API 和门户修改的是同一组账户设置：
 
 - `styles.checkout` 控制通用 Checkout 页面和托管银行卡页面。
 - `styles.kyc` 控制托管式 KYC/KYB 链接和验证向导。
-- 每个产品有三个可选颜色：`color_primary`、`color_header` 和 `color_accent`。
+- 每个产品有三个可选的基础颜色：`color_primary`、`color_header` 和 `color_accent`。
+- 每个产品还可以在 `light` 和 `dark` 调色板中分别覆盖这些颜色。省略调色板块会保留已保存的值；调色板中的空字段会继续继承。
 - `theme` 可为 `light`、`dark` 或 `""`，空值使用产品默认值：Checkout 浅色，KYC/KYB 深色。
 - 徽标和符号属于共享账户品牌，不按产品重复上传。
 
@@ -23,18 +24,19 @@ API 和门户修改的是同一组账户设置：
 只有活跃企业账户可以读取这些设置，只有企业 owner 可以更新。个人账户返回 `403 company_account_required`；停用账户返回 `403 account_blocked`。
 ## 继承规则
 
-渲染时，账户的空值按以下顺序解析：
+渲染时，每个空值按以下顺序解析：
 
 ```mermaid
 flowchart LR
-  P[产品覆盖] --> A[账户品牌]
+  P[模式覆盖] --> B[产品基础值]
+  B --> A[账户品牌]
   A --> O[组织品牌]
   O --> D[CBPay 默认值]
 ```
 
-产品覆盖优先，然后是账户共享品牌、组织品牌，最后是 CBPay 默认值。`GET` 响应同时返回可编辑值和实际渲染的 `effective` 值。
+模式覆盖优先，然后是产品基础值、账户共享品牌、组织品牌，最后是 CBPay 默认值。此解析分别应用于 `color_primary`、`color_header`、`color_accent` 和 `theme`。`GET` 响应同时返回可编辑值和解析后的 `effective` 值，其中包含顶层颜色以及 `light`、`dark` 镜像。
 
-`PUT /v1/account/branding` 中省略产品块表示保持不变。包含产品块但字段为空字符串，会清除账户级覆盖并恢复继承。
+在 `PUT /v1/account/branding` 中省略产品块表示保持不变。产品块中的基础颜色和 `theme` 会替换已保存的值。省略 `light` 或 `dark` 调色板会通过 read-modify-write 保留该模式；包含调色板会替换该模式，空字段只清除对应覆盖并恢复继承。
 
 ## 使用 API 配置
 
@@ -59,7 +61,17 @@ curl -X PUT https://api.qbank.cl/platform/v1/account/branding \
         "color_primary": "1A2B3C",
         "color_header": "FFFFFF",
         "color_accent": "A16207",
-        "theme": "light"
+        "theme": "light",
+        "light": {
+          "color_primary": "1A2B3C",
+          "color_header": "FFFFFF",
+          "color_accent": ""
+        },
+        "dark": {
+          "color_primary": "0F172A",
+          "color_header": "111827",
+          "color_accent": "FBC140"
+        }
       },
       "kyc": { "theme": "" }
     }
@@ -79,12 +91,32 @@ curl -X PUT https://api.qbank.cl/platform/v1/account/branding \
       "color_header": "FFFFFF",
       "color_accent": "A16207",
       "theme": "light",
+      "light": {
+        "color_primary": "1A2B3C",
+        "color_header": "FFFFFF",
+        "color_accent": ""
+      },
+      "dark": {
+        "color_primary": "0F172A",
+        "color_header": "111827",
+        "color_accent": "FBC140"
+      },
       "custom": true,
       "effective": {
         "color_primary": "#1A2B3C",
         "color_header": "#FFFFFF",
         "color_accent": "#A16207",
-        "theme": "light"
+        "theme": "light",
+        "light": {
+          "color_primary": "#1A2B3C",
+          "color_header": "#FFFFFF",
+          "color_accent": "#A16207"
+        },
+        "dark": {
+          "color_primary": "#0F172A",
+          "color_header": "#111827",
+          "color_accent": "#FBC140"
+        }
       }
     },
     "kyc": {
@@ -94,7 +126,17 @@ curl -X PUT https://api.qbank.cl/platform/v1/account/branding \
         "color_primary": "#1A2B3C",
         "color_header": "#2E2E2E",
         "color_accent": "#A16207",
-        "theme": "dark"
+        "theme": "dark",
+        "light": {
+          "color_primary": "#1A2B3C",
+          "color_header": "#2E2E2E",
+          "color_accent": "#A16207"
+        },
+        "dark": {
+          "color_primary": "#1A2B3C",
+          "color_header": "#2E2E2E",
+          "color_accent": "#A16207"
+        }
       }
     }
   }
@@ -108,17 +150,19 @@ curl https://api.qbank.cl/platform/v1/account/branding \
   -H "Authorization: Bearer <token>"
 ```
 
-使用 `styles.<product>.effective` 显示实际渲染结果；编辑时使用同级颜色字段和 `theme`。此 endpoint 不返回 PII。
+使用 `styles.<product>.effective` 显示实际渲染结果，或使用 `effective.light` 和 `effective.dark` 镜像预览两种模式。编辑时使用同级基础颜色、`light`、`dark` 和 `theme` 字段。此 endpoint 不返回 PII。
 
 ## 在企业门户中配置
 
 1. 使用企业 owner 账户登录。
 2. 打开**设置 → 个人资料 → 样式**，或直接打开 `/settings?tab=styles`。
 3. 编辑共享品牌：名称、徽标、符号、网站、支持邮箱和页脚地址。
-4. 选择 **Checkout** 或 **KYC/KYB**，设置三个颜色和主题。
-5. 查看该产品的实时预览并保存。
+4. 选择 **Checkout** 或 **KYC/KYB**。设置共享基础颜色，然后展开 **浅色** 和 **深色** 来配置可选的模式调色板。
+5. 查看每个产品和模式的合并预览，然后保存。
 
 此标签页仅对企业账户显示，并且更新权限仅限 owner。服务器始终负责最终授权判断。
+
+验证向导的**完成**页面以及法律**条款**和**隐私**页面会继承验证流程中的 `?theme=`。不支持的值会 fail-closed 到深色；向导的浅色 tokens 会重新固定在 `.dark` 覆盖下，避免意外反转所选调色板。
 
 ## 变更何时生效
 
@@ -138,7 +182,7 @@ KYC/KYB 链接在创建时冻结有效品牌和产品样式。之后更新账户
 | `theme: dark` | 明确的深色主题。 | 用于深色的托管体验。 |
 | `theme: ""` | 产品默认主题。 | Checkout 浅色；KYC/KYB 深色。 |
 
-此 endpoint 不执行金融操作，也不会自动重试。请求超时时先读取资源，再发送更新。
+此 endpoint 不执行金融操作，也不会自动重试。请求超时时先读取资源，再发送更新。这是 read-modify-write API：省略某个模式可保留该模式，使用空字段发送该模式可只清除对应覆盖。
 
 ## 错误
 
@@ -158,13 +202,15 @@ KYC/KYB 链接在创建时冻结有效品牌和产品样式。之后更新账户
 
 #### 可以让 Checkout 和 KYC/KYB 使用不同样式吗？
     可以。分别设置 `styles.checkout` 和 `styles.kyc` 即可；共享名称和徽标仍可用于两个产品。
-#### 省略 styles.checkout 或 styles.kyc 会怎样？
-    对应产品块保持不变。要删除已有覆盖，请包含该块，并将需要继承的字段设为空字符串。
+#### 省略产品或其浅色/深色调色板会怎样？
+    省略产品块不会改变它。省略 `light` 或 `dark` 块也会保留它。请包含对应块，并只将需要继承的字段设为空字符串。
 #### 为什么空 theme 在两个产品中显示不同？
     空值表示产品默认值，而不是全局主题：Checkout 默认浅色，KYC/KYB 默认深色。
 #### 修改样式会更新已经发送的 KYC 链接吗？
     不会。KYC/KYB 链接创建时会冻结快照。要使用新样式，请创建新链接。
 #### 个人账户可以使用样式标签页吗？
     不可以。产品样式仅适用于活跃企业账户，门户更新权限仅限 owner。
+#### 完成页面和法律页面会跟随所选主题吗？
+    会。向导会把 `?theme=` 传给完成、条款和隐私页面。未知或无效值会 fail-closed 到深色。
 #### 创建链接时需要发送 branding 吗？
     不需要。平台根据链接所属账户解析样式。创建 KYC/KYB 链接前，请先更新账户品牌。

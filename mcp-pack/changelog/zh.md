@@ -5,7 +5,13 @@ slug: zh/changelog
 lang: zh
 source_url: https://docs.cbpayapp.com/zh/changelog
 ---
-## v2.334 · 2 个版本 - 2026年11月28日
+## v2.335 · 3 个版本 - 2026年11月28日
+### v2.335
+**新增**
+- 企业账户现在可以通过 `PUT`/`GET /v1/account/branding` 为 Checkout 与 KYC/KYB 分别配置颜色、主题、继承和有效值。
+- 每个产品新增可选的 `light` 和 `dark` 调色板覆盖；省略的调色板通过 read-modify-write 保留，并返回合并后的顶层和模式有效值。
+- 新增 owner-only 的 `/settings?tab=styles` 标签页和合并调色板预览。Checkout 打开时读取当前样式；KYC/KYB 链接保留创建时的样式快照。
+- 验证向导的完成、条款和隐私页面现在继承主题；不支持的值会 fail-closed 到深色。
 ### v2.334
 **已更改**
 - 增加由组织控制的 payin 隔离钱包 `wallet_creation` 延后收费。启用 `segregated_creation_fee_defer` 后，`get_or_create` 和 `new_per_payin` 会延后收费（钱包在扣费前返回 `creation_fee_pending`）；首次资金转入必须覆盖资金转入费用和创建费。手动创建钱包仍然预先收费。
