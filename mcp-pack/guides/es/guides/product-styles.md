@@ -15,7 +15,8 @@ La API y el portal modifican la misma configuración:
 
 - `styles.checkout` controla la página Checkout universal y la página alojada de tarjeta.
 - `styles.kyc` controla los links alojados de KYC/KYB y el wizard de verificación.
-- Cada producto tiene tres colores opcionales: `color_primary`, `color_header` y `color_accent`.
+- Cada producto tiene tres colores base opcionales: `color_primary`, `color_header` y `color_accent`.
+- Cada producto también puede sobrescribir esos colores de forma independiente en las paletas `light` y `dark`. Si omites un bloque de paleta, se conserva; los campos vacíos heredan.
 - `theme` acepta `light`, `dark` o `""` para usar el default del producto: claro para Checkout y oscuro para KYC/KYB.
 - El logo y el símbolo pertenecen a la marca compartida; no se duplican por producto.
 
@@ -23,18 +24,19 @@ La API y el portal modifican la misma configuración:
 Solo las cuentas empresa activas pueden leer esta configuración. Solo el owner de la empresa puede actualizarla. Las cuentas persona reciben `403 company_account_required`; las cuentas inactivas reciben `403 account_blocked`.
 ## Cómo funciona la herencia
 
-Cada valor vacío de la cuenta se resuelve al renderizar siguiendo este orden:
+Cada valor vacío se resuelve al renderizar siguiendo este orden:
 
 ```mermaid
 flowchart LR
-  P[Override del producto] --> A[Marca de la cuenta]
+  P[Override del modo] --> B[Base del producto]
+  B --> A[Marca de la cuenta]
   A --> O[Marca de la organización]
   O --> D[Default de CBPay]
 ```
 
-Gana el override del producto, luego la marca compartida de la cuenta, después la marca de la organización y finalmente el default de CBPay. La respuesta de `GET` muestra el valor editable y el valor efectivo que realmente se renderizará.
+Gana el override del modo, luego la base del producto, la marca compartida de la cuenta, la marca de la organización y finalmente el default de CBPay. Esta resolución se aplica por separado a `color_primary`, `color_header`, `color_accent` y `theme`. La respuesta de `GET` muestra los valores editables y un `effective` resuelto con colores top-level y espejos `light` y `dark`.
 
-Un bloque de producto omitido en `PUT /v1/account/branding` queda sin cambios. Un campo incluido con string vacío elimina ese override de cuenta y vuelve a heredar.
+En `PUT /v1/account/branding`, un bloque de producto omitido queda sin cambios. Dentro del bloque, los colores base y `theme` reemplazan sus valores guardados. Una paleta `light` o `dark` omitida se conserva mediante read-modify-write; una paleta incluida reemplaza ese modo y un campo vacío limpia solo ese campo para volver a heredar.
 
 ## Configurar por API
 
@@ -59,7 +61,17 @@ curl -X PUT https://api.qbank.cl/platform/v1/account/branding \
         "color_primary": "1A2B3C",
         "color_header": "FFFFFF",
         "color_accent": "A16207",
-        "theme": "light"
+        "theme": "light",
+        "light": {
+          "color_primary": "1A2B3C",
+          "color_header": "FFFFFF",
+          "color_accent": ""
+        },
+        "dark": {
+          "color_primary": "0F172A",
+          "color_header": "111827",
+          "color_accent": "FBC140"
+        }
       },
       "kyc": { "theme": "" }
     }
@@ -79,12 +91,32 @@ La respuesta `200` devuelve toda la marca efectiva:
       "color_header": "FFFFFF",
       "color_accent": "A16207",
       "theme": "light",
+      "light": {
+        "color_primary": "1A2B3C",
+        "color_header": "FFFFFF",
+        "color_accent": ""
+      },
+      "dark": {
+        "color_primary": "0F172A",
+        "color_header": "111827",
+        "color_accent": "FBC140"
+      },
       "custom": true,
       "effective": {
         "color_primary": "#1A2B3C",
         "color_header": "#FFFFFF",
         "color_accent": "#A16207",
-        "theme": "light"
+        "theme": "light",
+        "light": {
+          "color_primary": "#1A2B3C",
+          "color_header": "#FFFFFF",
+          "color_accent": "#A16207"
+        },
+        "dark": {
+          "color_primary": "#0F172A",
+          "color_header": "#111827",
+          "color_accent": "#FBC140"
+        }
       }
     },
     "kyc": {
@@ -94,7 +126,17 @@ La respuesta `200` devuelve toda la marca efectiva:
         "color_primary": "#1A2B3C",
         "color_header": "#2E2E2E",
         "color_accent": "#A16207",
-        "theme": "dark"
+        "theme": "dark",
+        "light": {
+          "color_primary": "#1A2B3C",
+          "color_header": "#2E2E2E",
+          "color_accent": "#A16207"
+        },
+        "dark": {
+          "color_primary": "#1A2B3C",
+          "color_header": "#2E2E2E",
+          "color_accent": "#A16207"
+        }
       }
     }
   }
@@ -108,17 +150,19 @@ curl https://api.qbank.cl/platform/v1/account/branding \
   -H "Authorization: Bearer <token>"
 ```
 
-Usa `styles.<producto>.effective` para mostrar el resultado real. Usa los campos hermanos de color y `theme` para editar solo el override de la cuenta. El endpoint no devuelve PII.
+Usa `styles.<producto>.effective` para mostrar el resultado real, o sus espejos `effective.light` y `effective.dark` para previsualizar ambos modos. Usa los campos hermanos base, `light`, `dark` y `theme` para editar solo el override de la cuenta. El endpoint no devuelve PII.
 
 ## Configurar en el portal empresa
 
 1. Entra con el usuario owner de la empresa.
 2. Abre **Ajustes → Perfil → Estilos** o entra directo a `/settings?tab=styles`.
 3. Edita la marca compartida: nombre, logo, símbolo, sitio web, correo de soporte y dirección del pie.
-4. Elige **Checkout** o **KYC/KYB** y define sus tres colores y tema.
-5. Revisa el preview vivo de ese producto y guarda.
+4. Elige **Checkout** o **KYC/KYB**. Define los colores base compartidos y abre **Claro** y **Oscuro** para configurar paletas opcionales por modo.
+5. Revisa el preview mergeado de cada producto y modo, y guarda.
 
 La pestaña solo aparece para cuentas empresa y es owner-only. El servidor sigue siendo la autoridad para autorización.
+
+Las páginas de **gracias**, **Términos** y **Privacidad** del wizard heredan el valor `?theme=` del flujo de verificación. Los valores no soportados fallan de forma cerrada hacia oscuro, y los tokens claros del wizard quedan fijados bajo el override oscuro para no invertir accidentalmente la paleta elegida.
 
 ## Cuándo se aplican los cambios
 
@@ -138,7 +182,7 @@ La divulgación fija **Impulsado por CBPay** siempre permanece visible y no se p
 | `theme: dark` | Tema oscuro explícito. | Úsalo para una experiencia oscura. |
 | `theme: ""` | Default del producto. | Checkout queda claro; KYC/KYB queda oscuro. |
 
-No hay una operación financiera ni reintentos automáticos. Si una solicitud expira, lee el recurso antes de enviar otra actualización.
+No hay una operación financiera ni reintentos automáticos. Si una solicitud expira, lee el recurso antes de enviar otra actualización. Es una API read-modify-write: omite un modo para conservarlo e incluye el modo con campos vacíos para limpiar solo esos overrides.
 
 ## Errores
 
@@ -158,13 +202,15 @@ Consulta [Errores](https://docs.cbpayapp.com/es/errors) para el envelope común.
 
 #### ¿Puedo dar estilos distintos a Checkout y KYC/KYB?
     Sí. Define `styles.checkout` y `styles.kyc` de forma independiente. El nombre y los logos compartidos quedan disponibles para ambos productos.
-#### ¿Qué ocurre si omito styles.checkout o styles.kyc?
-    Ese bloque no cambia. Para quitar un override existente, incluye el bloque y envía strings vacíos en los campos que deben heredar.
+#### ¿Qué ocurre si omito un producto o su paleta clara/oscura?
+    Un bloque de producto omitido queda sin cambios. Una paleta `light` o `dark` omitida también se conserva. Incluye el bloque y envía strings vacíos solo en los campos que deben heredar.
 #### ¿Por qué un theme vacío no se ve igual en ambos productos?
     Vacío significa default del producto, no un tema global: Checkout usa claro y KYC/KYB usa oscuro.
 #### ¿Cambiar el estilo actualiza un link KYC ya enviado?
     No. El link congela un snapshot al crearse. Crea un link nuevo para usar el estilo nuevo.
 #### ¿Una cuenta persona puede usar la pestaña Estilos?
     No. Está disponible para cuentas empresa activas y las actualizaciones del portal están restringidas al owner.
+#### ¿Las páginas de gracias y legales siguen el tema elegido?
+    Sí. El wizard pasa `?theme=` a las páginas de gracias, Términos y Privacidad. Los valores desconocidos o inválidos fallan de forma cerrada hacia oscuro.
 #### ¿Debo enviar branding al crear un link?
     No. La plataforma resuelve el estilo desde la cuenta dueña del link. Mantén actualizada la marca antes de crear links KYC/KYB.

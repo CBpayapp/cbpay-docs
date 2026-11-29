@@ -4,7 +4,13 @@ icon: "clock-rotate-left"
 description: "History of API and documentation changes"
 ---
 
-<Update label="November 28, 2026" description="v2.334 · 2 versions">
+<Update label="November 28, 2026" description="v2.335 · 3 versions">
+### v2.335
+**Added**
+- Added company-account product styles for Checkout and KYC/KYB through `PUT`/`GET /v1/account/branding`, including independent colors, themes, inheritance and effective values.
+- Added optional `light` and `dark` palette overrides for each product, with read-modify-write preservation for omitted palettes and merged top-level/per-mode effective values.
+- Added the owner-only portal tab at `/settings?tab=styles` with merged palette previews for Checkout and KYC/KYB. Checkout reads the current style when opened; KYC/KYB links keep the style snapshot from creation.
+- Added theme inheritance for the wizard thanks, Terms and Privacy pages, failing closed to dark for unsupported values.
 ### v2.334
 **Changed**
 - Added organization-controlled deferred `wallet_creation` fees for payin-provisioned segregated wallets. With `segregated_creation_fee_defer` enabled, `get_or_create` and `new_per_payin` defer the fee (the wallet exposes `creation_fee_pending` until collected); the first on-chain funding must cover both funding and creation fees. Manual wallet creation remains upfront.

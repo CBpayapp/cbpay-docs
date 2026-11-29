@@ -5,7 +5,13 @@ slug: es/changelog
 lang: es
 source_url: https://docs.cbpayapp.com/es/changelog
 ---
-## v2.334 · 2 versiones - 28 de noviembre de 2026
+## v2.335 · 3 versiones - 28 de noviembre de 2026
+### v2.335
+**Agregado**
+- Se agregaron estilos por producto para cuentas empresa mediante `PUT`/`GET /v1/account/branding`, con colores, temas, herencia y valores efectivos independientes para Checkout y KYC/KYB.
+- Se agregaron overrides opcionales de paleta `light` y `dark` por producto, con preservación read-modify-write de paletas omitidas y valores efectivos mergeados top-level y por modo.
+- Se agregó la pestaña owner-only `/settings?tab=styles` con previews de paleta mergeada para Checkout y KYC/KYB. Checkout lee el estilo actual al abrirse; los links KYC/KYB conservan el snapshot de creación.
+- El wizard ahora hereda el tema en las páginas de gracias, Términos y Privacidad, y falla de forma cerrada hacia oscuro ante valores no soportados.
 ### v2.334
 **Cambiado**
 - Se agregó el diferido controlado por organización de `wallet_creation` para wallets segregadas provisionadas por payin. Con `segregated_creation_fee_defer` encendido, `get_or_create` y `new_per_payin` difieren el fee (la wallet expone `creation_fee_pending` hasta cobrarla); el primer fondeo on-chain debe cubrir ambos fees. La creación manual sigue siendo por adelantado.
