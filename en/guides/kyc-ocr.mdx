@@ -548,3 +548,28 @@ parties do not receive this email; they receive the
 `kyc_status_changed`/`kyb_status_changed` webhook you integrated.
 </Accordion>
 </AccordionGroup>
+
+## Classic OCR delta v2.13–v2.23
+
+This release hardens the classic OCR extractor without changing the public
+API, webhook names, or decision vocabulary. `MATCH`, `REVIEW`, and
+`NO_MATCH` remain the only outcomes; uncertain evidence stays in `REVIEW`.
+
+| Version | Verified behavior |
+|---|---|
+| v2.13 | A bank statement holder at medium confidence can be upgraded when an adjacent address supports the same holder. |
+| v2.14 | A plausible MRZ must contain its numeric or filler signature before it can trigger strict MRZ checksum validation. A line of letters alone is not treated as MRZ evidence. |
+| v2.15 | Financial documents can read a validated value on the line after a label, and a label standing alone can be paired with its next line. Identity categories remain excluded from this continuation fallback. |
+| v2.16 | A `bank_name` made only of document titles, banking words, or connectors is vetoed. A real token is still required; this protects values such as `Banco Estado` from the veto. |
+| v2.18 | A US month-first statement range can provide the ending date when both dates are valid and the end is not before the start. |
+| v2.19 | A single proof-of-address line containing city and ZIP without a state can provide `city` and `postal_code` at conservative confidence. |
+| v2.20 | On bank statements, an orphan `issue_date` is copied to `statement_date` only when the latter is absent; an explicit period or range takes precedence. |
+| v2.21 | An anchored `TOTAL` amount can provide `balance` for bank and source-of-wealth documents when the amount passes the digit bound. |
+| v2.22 | Date hardening is always on: accented expiry/birth labels are recognized, transactional money in multiple currency forms blocks the date boost, calendar validation checks month lengths and leap years, and US ranges use the same guard. |
+| v2.23 | City/ZIP extraction rejects folio-like words and complete month tokens in Spanish, English, and Portuguese. A surname followed by seven digits remains a known limitation: its shape is indistinguishable from a valid address signal and still needs a future holder cross-check. |
+
+The tuning flags documented in the operations runbook only disable the
+additive boosts. Vetos and validation rules remain enabled, so turning a flag
+off leaves the extractor in its conservative mode rather than restoring a
+false positive. The operations team maintains the flag matrix and rollback
+procedure in the internal OCR monitoring runbook.

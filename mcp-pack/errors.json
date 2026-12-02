@@ -1,5 +1,5 @@
 {
-  "count": 486,
+  "count": 488,
   "errors": [
     {
       "category": {
@@ -1315,6 +1315,34 @@
         "en": "Contact import with more than 1,000 entries (paginate the upload)",
         "es": "Import de contactos con más de 1,000 entradas (pagina la subida)",
         "zh": "联系人导入超过 1,000 条（请分批上传）"
+      }
+    },
+    {
+      "category": {
+        "en": "Validation (400)",
+        "es": "Validación (400)",
+        "zh": "校验（400）"
+      },
+      "code": "batch_no_mirror",
+      "http": 400,
+      "meaning": {
+        "en": "Batch `send` requires an existing core banking customer mirror (`POST /v1/banking/customer` first)",
+        "es": "El `send` del lote requiere un espejo de cliente banking core existente (`POST /v1/banking/customer` primero)",
+        "zh": "批次 send 需要已存在的核心银行客户镜像（先调用 `POST /v1/banking/customer`）"
+      }
+    },
+    {
+      "category": {
+        "en": "Validation (400)",
+        "es": "Validación (400)",
+        "zh": "校验（400）"
+      },
+      "code": "batch_already_tracked",
+      "http": 400,
+      "meaning": {
+        "en": "The verification is already tracked in a batch; use `resubmit` instead of `send`",
+        "es": "La verificación ya está trackeada en un lote; usa `resubmit` en vez de `send`",
+        "zh": "该验证已在批次中被跟踪；请使用 `resubmit` 而不是 `send`"
       }
     },
     {

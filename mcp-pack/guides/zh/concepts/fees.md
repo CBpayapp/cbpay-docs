@@ -138,9 +138,9 @@ webhook（幂等），携带 `status: "credited"`、计划的入账金额和
   `banking_transfer_wire`、`banking_transfer_sepa`）：在**发出时**收
   取；您的可用余额必须以操作币种覆盖 `金额 + 费用`，否则请求将以
   `402 insufficient_funds` 被拒。若转账随后被最终拒绝，费用将退还。
-- **兜底**：没有专属配置（账户级和默认级都没有）的通道使用旧版
-  `banking_operation` 固定费用（以 USDT 计）。配置为 `0%` + `0` 固定
-  费用的通道为**明确免费** — 不会落入兜底。
+- **兜底**：没有专属配置（账户级和默认级都没有）的通道使用默认的
+  `banking_operation` 固定费用（以 USD 规范配置，通过 standalone 扣款
+  顺序收取）。配置为 `0%` + `0` 固定费用的通道为**明确免费** — 不会落入兜底。
 
 当收取通道费用时，调度响应会暴露 `banking_fee` 和 `banking_fee_asset`（收取的金额及其 `BANK_*` 货币），因此每笔费用都可归属到其通道。
 

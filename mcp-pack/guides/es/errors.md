@@ -136,6 +136,8 @@ Estos códigos provienen de **superficies de administración de organización** 
 | `invalid_locale` | `PATCH /v1/me` (o el registro) envió un locale no vacío fuera de `en` / `es` / `zh`. El string vacío guarda inglés. Distinto de `invalid_language` (`lang` de informe PDF) y del `invalid_value` de org-admin en `default_locale` |
 | `invalid_format` | `format` del informe de verificación no es `pdf` ni `json` |
 | `batch_too_large` | Import de contactos con más de 1,000 entradas (pagina la subida) |
+| `batch_no_mirror` | El `send` del lote requiere un espejo de cliente banking core existente (`POST /v1/banking/customer` primero) |
+| `batch_already_tracked` | La verificación ya está trackeada en un lote; usa `resubmit` en vez de `send` |
 | `invalid_body` | No se pudo leer el body del request (subidas binarias, webhooks) |
 | `invalid_image` | El body del avatar está vacío o no es una imagen soportada (PNG/JPEG/WebP, máx 512 KB) |
 | `invalid_interval` | El `interval` de la suscripción debe ser `daily`, `weekly`, `monthly` o `yearly` |
