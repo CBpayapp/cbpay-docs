@@ -1,5 +1,5 @@
 {
-  "count": 489,
+  "count": 493,
   "errors": [
     {
       "category": {
@@ -1805,6 +1805,62 @@
         "en": "Third-party verification (KYC/KYB links/submissions) is for company accounts only",
         "es": "La verificación de terceros (links/submissions KYC-KYB) es solo para cuentas empresa",
         "zh": "第三方验证（KYC/KYB 链接/提交）仅限企业账户"
+      }
+    },
+    {
+      "category": {
+        "en": "Money and state (402 / 404 / 409 / 422 / 429)",
+        "es": "Dinero y estado (402 / 404 / 409 / 422 / 429)",
+        "zh": "资金与状态（402 / 404 / 409 / 422 / 429）"
+      },
+      "code": "domain_not_allowed",
+      "http": 400,
+      "meaning": {
+        "en": "The domain is not allowed (own apexes and non-public hostnames are rejected)",
+        "es": "El dominio no está permitido (apex propios y hostnames no públicos se rechazan)",
+        "zh": "该域名不允许（自有 apex 与非公开主机名会被拒绝）"
+      }
+    },
+    {
+      "category": {
+        "en": "Money and state (402 / 404 / 409 / 422 / 429)",
+        "es": "Dinero y estado (402 / 404 / 409 / 422 / 429)",
+        "zh": "资金与状态（402 / 404 / 409 / 422 / 429）"
+      },
+      "code": "domain_not_found",
+      "http": 404,
+      "meaning": {
+        "en": "No verification domain with that id on your account",
+        "es": "No hay dominio de verificación con ese id en tu cuenta",
+        "zh": "你的账户下没有该 id 的验证域名"
+      }
+    },
+    {
+      "category": {
+        "en": "Money and state (402 / 404 / 409 / 422 / 429)",
+        "es": "Dinero y estado (402 / 404 / 409 / 422 / 429)",
+        "zh": "资金与状态（402 / 404 / 409 / 422 / 429）"
+      },
+      "code": "domain_claimed",
+      "http": 409,
+      "meaning": {
+        "en": "The domain is already registered to another account",
+        "es": "El dominio ya está registrado en otra cuenta",
+        "zh": "该域名已注册到其他账户"
+      }
+    },
+    {
+      "category": {
+        "en": "Money and state (402 / 404 / 409 / 422 / 429)",
+        "es": "Dinero y estado (402 / 404 / 409 / 422 / 429)",
+        "zh": "资金与状态（402 / 404 / 409 / 422 / 429）"
+      },
+      "code": "domain_already_configured",
+      "http": 409,
+      "meaning": {
+        "en": "Your account already has a verification domain (delete it first to replace)",
+        "es": "Tu cuenta ya tiene un dominio de verificación (elimínalo primero para reemplazar)",
+        "zh": "你的账户已有验证域名（替换请先删除）"
       }
     },
     {

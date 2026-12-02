@@ -9,7 +9,7 @@ source_url: https://docs.cbpayapp.com/zh/postman
 
 - **CBPay API — Postman 集合** - 下载 `cbpay-api.postman_collection.json`（v2.1）
 
-> **集合更新时间：** 2026-12-02 01:42 UTC · 542 个请求 · 版本 `be3b60042a44`
+> **集合更新时间：** 2026-12-02 19:03 UTC · 548 个请求 · 版本 `49d33c7575df`
 
 ## 如何使用
 

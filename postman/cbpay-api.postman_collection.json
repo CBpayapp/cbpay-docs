@@ -3,8 +3,8 @@
     "name": "CBPay API",
     "description": "CBPay is a multi-currency payment platform: fiat payouts and collections\nacross Latin America, internal transfers, on-chain funding and\nwithdrawals, and KYC screening. Every account holds independent\nvirtual balances — USD (the principal currency), USDT, USDC, USDCE, BTC, GOLD, SILVER and PLATINUM (grams of fine metal), plus BOB, MXN, ARS, CLP (local fiat; BOB/MXN/ARS use two decimals, CLP uses zero decimals) — convertible on demand with swaps.\nPayouts and service fees can be paid from any of the seven platform settlement balances\n(`PUT /v1/settlement` or per-payout `settlement_asset`), and payins\ncan auto-convert to the asset of your choice (`default_payin_asset`).\n\nAll amounts are decimal strings in each currency's precision (2 decimals\nfor USD/BOB/MXN/ARS, 0 for CLP, 6 for USDT/USDC/USDCE/GOLD/SILVER/PLATINUM, and 8 for BTC). Errors always return\n`{\"error\": \"<code>\", \"message\": \"<detail>\"}`.\nBreaking change (2026-11-13): BOB, MXN, ARS and CLP settlement assets and BANK_* mirrors are Banking-only. Platform fiat settlement is rejected with HTTP 400; existing fiat defaults migrate automatically to USDT (legacy accounts keep USDT; new accounts default to USD). Use Banking for fiat operations.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_generated_at": "2026-12-02 01:42 UTC",
-    "_content_sha256": "be3b60042a44efbf6afc8992a8ceb4d4d917b521d29658ce925655f94c7c1190"
+    "_generated_at": "2026-12-02 19:03 UTC",
+    "_content_sha256": "49d33c7575df8d91ef71ae43e0e28b8cbb0bbd810f61f037541102492681792e"
   },
   "auth": {
     "type": "bearer",
@@ -5245,6 +5245,211 @@
       ]
     },
     {
+      "name": "Verification",
+      "item": [
+        {
+          "name": "Get your verification domain",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/account/verify-domains",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "account",
+                "verify-domains"
+              ]
+            },
+            "description": "Reads the account verification domain (v1: zero or one, in list shape). Pure read: never triggers DNS checks. Company accounts only."
+          },
+          "response": [
+            {
+              "name": "200 Verification domains of the account.",
+              "originalRequest": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{baseUrl}}/v1/account/verify-domains",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "account",
+                    "verify-domains"
+                  ]
+                }
+              },
+              "status": "Verification domains of the account.",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"domains\": [\n    {\n      \"id\": \"vd_3f2b1a09\",\n      \"domain\": \"verify.acme.example\",\n      \"status\": \"active\",\n      \"tls_status\": \"active\",\n      \"instructions\": {\n        \"cname_target\": \"custom-verify.cbpayapp.com\",\n        \"cname_host\": \"verify.acme.example\",\n        \"txt_host\": \"_cbpay-verify.verify.acme.example\",\n        \"txt_value\": \"a1b2c3d4b5c6d7e8f90a1b2c3d4e5f60718\",\n        \"note\": \"Point the CNAME (DNS-only, no proxy) and publish the TXT, then call verify. Propagation may take a few minutes.\"\n      },\n      \"verified_at\": \"2026-12-02T14:00:00Z\",\n      \"tls_active_at\": \"2026-12-02T14:06:00Z\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Register your verification subdomain",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/account/verify-domains",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "account",
+                "verify-domains"
+              ]
+            },
+            "description": "Registers a custom subdomain (e.g. verify.yourcompany.com) so the KYC/KYB links you create are served with your host plus your brand styles (the brand travels with the invite, not the host). Returns DNS instructions: point the CNAME (DNS-only, no proxy) and publish the TXT token, then call verify. Company accounts only, owner role. One domain per account (v1): delete it first to replace. 409 domain_claimed never reveals the current owner. 503 custom_domains_unavailable while the environment has no origin target provisioned.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"domain\": \"verify.acme.example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Pending domain with DNS instructions.",
+              "originalRequest": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{baseUrl}}/v1/account/verify-domains",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "account",
+                    "verify-domains"
+                  ]
+                }
+              },
+              "status": "Pending domain with DNS instructions.",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"vd_3f2b1a09\",\n  \"domain\": \"verify.acme.example\",\n  \"status\": \"pending\",\n  \"tls_status\": \"pending\",\n  \"instructions\": {\n    \"cname_target\": \"custom-verify.cbpayapp.com\",\n    \"cname_host\": \"verify.acme.example\",\n    \"txt_host\": \"_cbpay-verify.verify.acme.example\",\n    \"txt_value\": \"a1b2c3d4e5f60718293a4b5c6d7e8f90\",\n    \"note\": \"Point the CNAME (DNS-only, no proxy) and publish the TXT, then call verify. Propagation may take a few minutes.\"\n  },\n  \"hint\": \"add the DNS records, wait for propagation, then call verify\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Remove the verification domain",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/account/verify-domains/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "account",
+                "verify-domains",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Removes the account verification domain. Links immediately fall back to the canonical host; the TLS vhost is dropped on the next agent run. Company accounts only, owner role."
+          }
+        },
+        {
+          "name": "Verify DNS and activate the domain",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/account/verify-domains/:id/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "account",
+                "verify-domains",
+                ":id",
+                "verify"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Checks the TXT token and the CNAME against live DNS and activates the domain; TLS is then provisioned automatically and links start using the custom host only after a real HTTPS probe succeeds. Always 200 with per-check details (poll-friendly); 503 dns_check_failed only when DNS itself could not be reached (state untouched). A hard failure suspends the domain and links fall back to the canonical host. Company accounts only, owner role."
+          },
+          "response": [
+            {
+              "name": "200 Verification result with per-check details.",
+              "originalRequest": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{baseUrl}}/v1/account/verify-domains/:id/verify",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "account",
+                    "verify-domains",
+                    ":id",
+                    "verify"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": ""
+                    }
+                  ]
+                }
+              },
+              "status": "Verification result with per-check details.",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"vd_3f2b1a09\",\n  \"domain\": \"verify.acme.example\",\n  \"status\": \"active\",\n  \"tls_status\": \"pending\",\n  \"instructions\": {\n    \"cname_target\": \"custom-verify.cbpayapp.com\",\n    \"cname_host\": \"verify.acme.example\",\n    \"txt_host\": \"_cbpay-verify.verify.acme.example\",\n    \"txt_value\": \"a1b2c3d4e5f60718293a4b5c6d7e8f90\",\n    \"note\": \"Point the CNAME (DNS-only, no proxy) and publish the TXT, then call verify. Propagation may take a few minutes.\"\n  },\n  \"verified_at\": \"2026-12-02T14:00:00Z\",\n  \"checks\": {\n    \"txt\": {\n      \"ok\": true,\n      \"detail\": \"token found\"\n    },\n    \"cname\": {\n      \"ok\": true,\n      \"detail\": \"points to origin\"\n    }\n  },\n  \"hint\": \"domain verified; TLS is being provisioned\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "AML/CFT screening",
       "item": [
         {
@@ -8669,6 +8874,162 @@
           ]
         },
         {
+          "name": "List unified money feed",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/movements/feed",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "movements",
+                "feed"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "from",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter from this date (YYYY-MM-DD, organization timezone, inclusive)."
+                },
+                {
+                  "key": "to",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter up to this date (YYYY-MM-DD, organization timezone, inclusive)."
+                },
+                {
+                  "key": "direction",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter by money direction (all/in/out)."
+                },
+                {
+                  "key": "product",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Comma-separated product filter (unknown values are ignored)."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Comma-separated raw source statuses."
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Free-text search over id, reference, tx hash, counterparty, network, currency, country and amount (max 128 chars)."
+                },
+                {
+                  "key": "sort",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Timeline order by business creation time."
+                }
+              ]
+            },
+            "description": "Pending + settled money movements of the calling account in one timeline (payins, payouts, crypto deposits including held-for-review, crypto withdrawals, transfers, refunds). Each row carries created_at (business creation) plus credited_at (settlement; absent while pending). Read-only; the ledger statement stays the accounting truth."
+          },
+          "response": [
+            {
+              "name": "200 Paged unified feed with honest has_more.",
+              "originalRequest": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{baseUrl}}/v1/movements/feed",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "movements",
+                    "feed"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page_size",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "from",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Filter from this date (YYYY-MM-DD, organization timezone, inclusive)."
+                    },
+                    {
+                      "key": "to",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Filter up to this date (YYYY-MM-DD, organization timezone, inclusive)."
+                    },
+                    {
+                      "key": "direction",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Filter by money direction (all/in/out)."
+                    },
+                    {
+                      "key": "product",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Comma-separated product filter (unknown values are ignored)."
+                    },
+                    {
+                      "key": "status",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Comma-separated raw source statuses."
+                    },
+                    {
+                      "key": "q",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Free-text search over id, reference, tx hash, counterparty, network, currency, country and amount (max 128 chars)."
+                    },
+                    {
+                      "key": "sort",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Timeline order by business creation time."
+                    }
+                  ]
+                }
+              },
+              "status": "Paged unified feed with honest has_more.",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"page\": 1,\n  \"page_size\": 50,\n  \"has_more\": false,\n  \"movements\": [\n    {\n      \"feed_id\": \"payins:7d5c2f0a-1e9b-4a6d-8f3c-0b2a1d9e8c7f\",\n      \"created_at\": \"2026-12-01T10:00:00Z\",\n      \"credited_at\": \"2026-12-01T10:05:00Z\",\n      \"id\": \"7d5c2f0a-1e9b-4a6d-8f3c-0b2a1d9e8c7f\",\n      \"product\": \"payins\",\n      \"direction\": \"in\",\n      \"title_key\": \"payin_received\",\n      \"asset\": \"USDT\",\n      \"amount\": \"100.000000\",\n      \"status\": \"credited\",\n      \"country\": \"CL\",\n      \"currency\": \"CLP\",\n      \"detail_path\": \"/v1/payins/7d5c2f0a-1e9b-4a6d-8f3c-0b2a1d9e8c7f\"\n    },\n    {\n      \"feed_id\": \"crypto_deposits:9a8b7c6d-5e4f-3a2b-1c0d-e9f8a7b6c5d4\",\n      \"created_at\": \"2026-12-01T11:00:00Z\",\n      \"id\": \"9a8b7c6d-5e4f-3a2b-1c0d-e9f8a7b6c5d4\",\n      \"product\": \"crypto_deposits\",\n      \"direction\": \"in\",\n      \"title_key\": \"crypto_deposit_held\",\n      \"asset\": \"USDT\",\n      \"amount\": \"50.000000\",\n      \"status\": \"held\",\n      \"network\": \"tron\",\n      \"tx_id\": \"b1946ac92492d2347c6235b4d26111\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
           "name": "Get my FX rates and fees",
           "request": {
             "method": "GET",
@@ -11409,7 +11770,7 @@
                 "virtual-ibans"
               ]
             },
-            "description": "Requests one durable virtual IBAN allocation for the authenticated account. `funding_usdt` is the default purpose; `banking_eur` requires the Banking product. The platform autofills the provider V3 registrant from the approved KYC/KYB profile. The optional document and incorporation fields below accept snake_case and camelCase aliases. Company accounts also accept trading_website, business_activity, is_micro_enterprise, expected_turnover and one document pair per UBO (ubo_{i}_document_issued_country, ubo_{i}_document_expiration_date, zero-based UBO index, camelCase aliases accepted): the corporate rail requires a full document per UBO. UBO identity corrections (ubo_{i}_first_name, ubo_{i}_last_name, ubo_{i}_birth_date) override a KYB carrying wrong owner data without re-verification; birth dates (person and UBOs) must yield age 16-85. tax_number works on BOTH branches: a US person/company must provide a valid 9-digit SSN/EIN; other countries validate known formats (CL RUT, GB NINO/UTR) and omit invalid values instead of failing. Names fold to the rail latin charset (José→Jose) and addresses validate zip format per country, with address_zip as correction when the KYC zip is malformed. Values already present in the approved KYB profile (incorporation, website, industry, UBO documents) are autofilled — overrides are only needed for what the profile lacks, and explicit overrides always win. Missing required registrant paths return `422 registrant_incomplete` with the missing paths in `message`.",
+            "description": "Requests one durable virtual IBAN allocation for the authenticated account. `funding_usdt` is the default purpose; `banking_eur` requires the Banking product. The platform autofills the provider V3 registrant from the approved KYC/KYB profile. The optional document and incorporation fields below accept snake_case and camelCase aliases. Company accounts also accept trading_website, business_activity, is_micro_enterprise, expected_turnover and one document pair per UBO (ubo_{i}_document_issued_country, ubo_{i}_document_expiration_date, zero-based UBO index, camelCase aliases accepted): the corporate rail requires a full document per UBO. UBO identity corrections (ubo_{i}_first_name, ubo_{i}_last_name, ubo_{i}_birth_date) override a KYB carrying wrong owner data without re-verification; birth dates (person and UBOs) must yield age 16-85. tax_number works on BOTH branches: a US person/company must provide a valid 9-digit SSN/EIN; other countries validate known formats (CL RUT, GB NINO/UTR) and omit invalid values instead of failing. Names fold to the rail latin charset (José→Jose) and addresses validate zip format per country, with address_zip as correction when the KYC zip is malformed. Values already present in the approved KYB profile (incorporation, website, industry, UBO documents) are autofilled — overrides are only needed for what the profile lacks, and explicit overrides always win. Values already declared in the newest previous request of the same account are reused the same way (expired document dates are re-asked). Missing required registrant paths return `422 registrant_incomplete` with the missing paths in `message`.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"purpose\": \"funding_usdt\",\n  \"idempotency_key\": \"viban-funding-2026-001\"\n}",
@@ -11471,7 +11832,7 @@
                 "virtual-ibans"
               ]
             },
-            "description": "Requests one durable virtual IBAN allocation for the authenticated account. `funding_usdt` is the default purpose; `banking_eur` requires the Banking product. The platform autofills the provider V3 registrant from the approved KYC/KYB profile. The optional document and incorporation fields below accept snake_case and camelCase aliases. Company accounts also accept trading_website, business_activity, is_micro_enterprise, expected_turnover and one document pair per UBO (ubo_{i}_document_issued_country, ubo_{i}_document_expiration_date, zero-based UBO index, camelCase aliases accepted): the corporate rail requires a full document per UBO. UBO identity corrections (ubo_{i}_first_name, ubo_{i}_last_name, ubo_{i}_birth_date) override a KYB carrying wrong owner data without re-verification; birth dates (person and UBOs) must yield age 16-85. tax_number works on BOTH branches: a US person/company must provide a valid 9-digit SSN/EIN; other countries validate known formats (CL RUT, GB NINO/UTR) and omit invalid values instead of failing. Names fold to the rail latin charset (José→Jose) and addresses validate zip format per country, with address_zip as correction when the KYC zip is malformed. Values already present in the approved KYB profile (incorporation, website, industry, UBO documents) are autofilled — overrides are only needed for what the profile lacks, and explicit overrides always win. Missing required registrant paths return `422 registrant_incomplete` with the missing paths in `message`.",
+            "description": "Requests one durable virtual IBAN allocation for the authenticated account. `funding_usdt` is the default purpose; `banking_eur` requires the Banking product. The platform autofills the provider V3 registrant from the approved KYC/KYB profile. The optional document and incorporation fields below accept snake_case and camelCase aliases. Company accounts also accept trading_website, business_activity, is_micro_enterprise, expected_turnover and one document pair per UBO (ubo_{i}_document_issued_country, ubo_{i}_document_expiration_date, zero-based UBO index, camelCase aliases accepted): the corporate rail requires a full document per UBO. UBO identity corrections (ubo_{i}_first_name, ubo_{i}_last_name, ubo_{i}_birth_date) override a KYB carrying wrong owner data without re-verification; birth dates (person and UBOs) must yield age 16-85. tax_number works on BOTH branches: a US person/company must provide a valid 9-digit SSN/EIN; other countries validate known formats (CL RUT, GB NINO/UTR) and omit invalid values instead of failing. Names fold to the rail latin charset (José→Jose) and addresses validate zip format per country, with address_zip as correction when the KYC zip is malformed. Values already present in the approved KYB profile (incorporation, website, industry, UBO documents) are autofilled — overrides are only needed for what the profile lacks, and explicit overrides always win. Values already declared in the newest previous request of the same account are reused the same way (expired document dates are re-asked). Missing required registrant paths return `422 registrant_incomplete` with the missing paths in `message`.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"purpose\": \"funding_usdt\",\n  \"document_issued_country\": \"IT\",\n  \"document_expiration_date\": \"2035-06-01\",\n  \"address_street\": \"1 Main Street\",\n  \"address_city\": \"Santiago\",\n  \"address_country\": \"CL\"\n}",
@@ -11533,7 +11894,7 @@
                 "virtual-ibans"
               ]
             },
-            "description": "Requests one durable virtual IBAN allocation for the authenticated account. `funding_usdt` is the default purpose; `banking_eur` requires the Banking product. The platform autofills the provider V3 registrant from the approved KYC/KYB profile. The optional document and incorporation fields below accept snake_case and camelCase aliases. Company accounts also accept trading_website, business_activity, is_micro_enterprise, expected_turnover and one document pair per UBO (ubo_{i}_document_issued_country, ubo_{i}_document_expiration_date, zero-based UBO index, camelCase aliases accepted): the corporate rail requires a full document per UBO. UBO identity corrections (ubo_{i}_first_name, ubo_{i}_last_name, ubo_{i}_birth_date) override a KYB carrying wrong owner data without re-verification; birth dates (person and UBOs) must yield age 16-85. tax_number works on BOTH branches: a US person/company must provide a valid 9-digit SSN/EIN; other countries validate known formats (CL RUT, GB NINO/UTR) and omit invalid values instead of failing. Names fold to the rail latin charset (José→Jose) and addresses validate zip format per country, with address_zip as correction when the KYC zip is malformed. Values already present in the approved KYB profile (incorporation, website, industry, UBO documents) are autofilled — overrides are only needed for what the profile lacks, and explicit overrides always win. Missing required registrant paths return `422 registrant_incomplete` with the missing paths in `message`.",
+            "description": "Requests one durable virtual IBAN allocation for the authenticated account. `funding_usdt` is the default purpose; `banking_eur` requires the Banking product. The platform autofills the provider V3 registrant from the approved KYC/KYB profile. The optional document and incorporation fields below accept snake_case and camelCase aliases. Company accounts also accept trading_website, business_activity, is_micro_enterprise, expected_turnover and one document pair per UBO (ubo_{i}_document_issued_country, ubo_{i}_document_expiration_date, zero-based UBO index, camelCase aliases accepted): the corporate rail requires a full document per UBO. UBO identity corrections (ubo_{i}_first_name, ubo_{i}_last_name, ubo_{i}_birth_date) override a KYB carrying wrong owner data without re-verification; birth dates (person and UBOs) must yield age 16-85. tax_number works on BOTH branches: a US person/company must provide a valid 9-digit SSN/EIN; other countries validate known formats (CL RUT, GB NINO/UTR) and omit invalid values instead of failing. Names fold to the rail latin charset (José→Jose) and addresses validate zip format per country, with address_zip as correction when the KYC zip is malformed. Values already present in the approved KYB profile (incorporation, website, industry, UBO documents) are autofilled — overrides are only needed for what the profile lacks, and explicit overrides always win. Values already declared in the newest previous request of the same account are reused the same way (expired document dates are re-asked). Missing required registrant paths return `422 registrant_incomplete` with the missing paths in `message`.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"purpose\": \"banking_eur\",\n  \"incorporation_country\": \"IT\",\n  \"incorporation_date\": \"2016-12-21\",\n  \"trading_website\": \"https://example.com\",\n  \"business_activity\": \"Bubble wholesale\",\n  \"is_micro_enterprise\": \"true\",\n  \"ubo_0_document_issued_country\": \"IT\",\n  \"ubo_0_document_expiration_date\": \"2035-06-01\"\n}",
@@ -11571,6 +11932,70 @@
                 }
               ],
               "body": "{\n  \"idempotency_hit\": true,\n  \"virtual_iban\": {\n    \"id\": \"2f8c1d4e-1111-4b22-8a33-000000000001\",\n    \"purpose\": \"funding_usdt\",\n    \"currency\": \"EUR\",\n    \"iban\": \"DE890000000000000000\",\n    \"iban_country\": \"DE\",\n    \"status\": \"active\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Preview missing holder fields for a virtual IBAN request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/banking/virtual-ibans/preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "banking",
+                "virtual-ibans",
+                "preview"
+              ]
+            },
+            "description": "Stateless dry-run of the virtual IBAN request: runs the same gates and the same registrant builder as the create call with empty request overrides and returns only key paths {known, missing} — never PII values. Values already declared in the newest previous request of the same account are reused (explicit overrides always win; expired document dates are re-asked). GB purposes return 409 corridor_disabled while the payin corridor is off.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"purpose\": \"funding_usdt\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 Known and missing registrant key paths.",
+              "originalRequest": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{baseUrl}}/v1/banking/virtual-ibans/preview",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "banking",
+                    "virtual-ibans",
+                    "preview"
+                  ]
+                }
+              },
+              "status": "Known and missing registrant key paths.",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"purpose\": \"funding_usdt\",\n  \"account_type\": \"person\",\n  \"known\": [\n    \"individual.firstName\",\n    \"individual.address.city\"\n  ],\n  \"missing\": [\n    \"individual.document.issuedCountryCode\",\n    \"individual.document.expirationDate\"\n  ]\n}"
             }
           ]
         },
