@@ -197,6 +197,10 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 | 422 | `verification_kind_mismatch` | 验证类型与产品不匹配（KYC ⇒ person/INDIVIDUAL，KYB ⇒ company/COMPANY） |
 | 422 | `verification_invalid` | 在需要第三方验证的场景引用了自身入驻的验证 |
 | 403 | `company_account_required` | 第三方验证（KYC/KYB 链接/提交）仅限企业账户 |
+| 400 | `domain_not_allowed` | 该域名不允许（自有 apex 与非公开主机名会被拒绝） |
+| 404 | `domain_not_found` | 你的账户下没有该 id 的验证域名 |
+| 409 | `domain_claimed` | 该域名已注册到其他账户 |
+| 409 | `domain_already_configured` | 你的账户已有验证域名（替换请先删除） |
 | 400 | `invalid_child` | 缺少子邀请 ID — 请传入 `GET /v1/me/verification/children` 返回的 `child_link_id` |
 | 409 | `already_verified` | 使用已通过验证的账户请求了入驻链接 |
 | 409 | `superseded` | 验证 ID 是冻结的迁移墓碑；读取内容来自活跃案件 | 不要在墓碑上作出决定、上传证据、创建活体链接、预签名/确认文档或 PATCH banking intent。读取 `migrated_to` 并操作活跃案件 |

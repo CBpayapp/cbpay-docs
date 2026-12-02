@@ -199,6 +199,10 @@ de la identidad del replay. Consulta el estado vivo con
 | 422 | `verification_kind_mismatch` | El kind de la verificación no calza con el producto (KYC ⇒ persona/INDIVIDUAL, KYB ⇒ empresa/COMPANY) |
 | 422 | `verification_invalid` | Referenciaste una verificación de onboarding propio donde se exige la de un tercero |
 | 403 | `company_account_required` | La verificación de terceros (links/submissions KYC-KYB) es solo para cuentas empresa |
+| 400 | `domain_not_allowed` | El dominio no está permitido (apex propios y hostnames no públicos se rechazan) |
+| 404 | `domain_not_found` | No hay dominio de verificación con ese id en tu cuenta |
+| 409 | `domain_claimed` | El dominio ya está registrado en otra cuenta |
+| 409 | `domain_already_configured` | Tu cuenta ya tiene un dominio de verificación (elimínalo primero para reemplazar) |
 | 400 | `invalid_child` | Falta el id de la invitación hija — pasa el `child_link_id` de `GET /v1/me/verification/children` |
 | 409 | `already_verified` | Pediste link de onboarding con la cuenta ya verificada |
 | 409 | `superseded` | El ID de verificación es una tumba migrada congelada; sus lecturas vienen del caso vivo | No decidas, subas evidencia, crees links de liveness ni hagas presign/confirm o PATCH de banking intent sobre la tumba. Lee `migrated_to` y opera el caso vivo |
