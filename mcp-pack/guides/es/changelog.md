@@ -5,6 +5,23 @@ slug: es/changelog
 lang: es
 source_url: https://docs.cbpayapp.com/es/changelog
 ---
+## v2.338 · 1 versión - 2 de diciembre de 2026
+### v2.338
+**Cambiado**
+- Los swaps volátiles (BTC/GOLD/SILVER/PLATINUM) ahora usan topes propios: 100.000 USDT equivalente por operación y 500.000 USDT de volumen 24h móvil por cuenta. Payouts y tarjetas conservan su pozo compartido aparte (10.000 / 50.000).
+- El guard de precio pre-trade de BTC ahora cotiza el mercado al tamaño real de tu operación, así las conversiones grandes ya no se rechazan por costos de una muestra chica. La protección de divergencia 1% y la guía de reintento del `422 guard_diverged` no cambian.
+## v2.337 · 1 versión - 1 de diciembre de 2026
+### v2.337
+**Cambiado**
+
+- El OCR clásico v2.13–v2.23 mejora la evidencia del titular de cartolas, la
+  plausibilidad MRZ, la continuación de etiquetas financieras, las fechas de
+  cartola, los saldos y la extracción conservadora de ciudad/ZIP.
+- El hardening de fechas rechaza boosts inseguros por calendario y texto
+  transaccional.
+- Las palabras de folio, tokens de meses y la limitación documentada de
+  apellido más siete dígitos se manejan conservadoramente. No cambió ningún
+  endpoint público, webhook ni identidad de proveedor.
 ## v2.336 · 1 versión - 29 de noviembre de 2026
 ### v2.336
 **Agregado**

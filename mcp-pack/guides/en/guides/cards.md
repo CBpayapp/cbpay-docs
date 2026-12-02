@@ -73,7 +73,7 @@ no exchange fee: a 25.00 USD purchase debits 25.000000 of the chosen asset.
   refund — you receive the equivalent in your asset at that moment's
   price, not the original quantity.
 - BTC/GOLD/SILVER/PLATINUM purchases share your account's **volatile-asset limits** (per
-  operation and 24h volume, visible in `GET /v1/settlement`).
+  operation and 24h volume, visible in `GET /v1/settlement`; swaps use their own pool).
 
 | Error / decline | Where | Cause | Solution |
 |---|---|---|---|
