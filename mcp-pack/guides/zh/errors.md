@@ -138,6 +138,8 @@ source_url: https://docs.cbpayapp.com/zh/errors
 | `invalid_locale` | `PATCH /v1/me`（或注册）发送了非空且不属于 `en` / `es` / `zh` 的 locale。空字符串会存为英语。不同于 `invalid_language`（PDF 报告的 `lang`），也不同于组织管理员在 `default_locale` 上的 `invalid_value` |
 | `invalid_format` | 验证报告的 `format` 不是 `pdf` 或 `json` |
 | `batch_too_large` | 联系人导入超过 1,000 条（请分批上传） |
+| `batch_no_mirror` | 批次 send 需要已存在的核心银行客户镜像（先调用 `POST /v1/banking/customer`） |
+| `batch_already_tracked` | 该验证已在批次中被跟踪；请使用 `resubmit` 而不是 `send` |
 | `invalid_body` | 无法读取请求体（二进制上传、webhook） |
 | `invalid_image` | 头像请求体为空或不是支持的图片格式（PNG/JPEG/WebP，最大 512 KB） |
 | `invalid_interval` | 订阅的 `interval` 必须是 `daily`、`weekly`、`monthly` 或 `yearly` |
