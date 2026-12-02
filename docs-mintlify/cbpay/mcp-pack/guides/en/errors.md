@@ -153,6 +153,8 @@ These codes come from **organization administration surfaces** (the [CBPay Admin
 | `invalid_locale` | `PATCH /v1/me` (or register) sent a non-empty locale outside `en` / `es` / `zh`. Empty string stores English. Distinct from `invalid_language` (PDF report `lang`) and from org-admin `invalid_value` on `default_locale` |
 | `invalid_format` | The verification report `format` is not `pdf` or `json` |
 | `batch_too_large` | Contact import with more than 1,000 entries (paginate the upload) |
+| `batch_no_mirror` | Batch `send` requires an existing core banking customer mirror (`POST /v1/banking/customer` first) |
+| `batch_already_tracked` | The verification is already tracked in a batch; use `resubmit` instead of `send` |
 | `invalid_body` | The request body could not be read (binary uploads, webhooks) |
 | `invalid_image` | The avatar body is empty or not a supported image (PNG/JPEG/WebP, max 512 KB) |
 | `invalid_interval` | Subscription `interval` must be `daily`, `weekly`, `monthly` or `yearly` |
@@ -223,6 +225,7 @@ part of the replay identity. Read the live status with
 | 409 | `no_screening` | AML/CFT rescreen/monitoring without a prior screening |
 | 409 | `no_banking_customer` | Classic Banking operation without a generic banking profile (`POST /v1/banking/customer` first); EUR Banking uses the direct virtual-IBAN flow |
 | 400 | `banking_eur_requires_viban` | EUR Banking accounts are opened as virtual IBANs. Request `purpose: "banking_eur"` from Operar EUR instead of creating a generic banking customer |
+| 400 | `banking_gbp_requires_viban` | GBP Banking accounts are opened as virtual IBANs. Request `purpose: "banking_gbp"` from Operar GBP instead of creating a generic banking customer |
 | 409 | `banking_customer_exists` | The account already has a banking profile (one per account) |
 | 409 | `resubmit_rejected_duplicate` | The rejected banking customer duplicates a live one (same identity document) — resubmit the surviving customer instead, or retry with explicit `acknowledge_duplicate` after human review |
 | 409 | `idempotency_conflict` | The same banking profile claim is still pending or the payload changed — keep the same request data and wait for reconciliation |

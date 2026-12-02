@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.334'
+  version: '2.338'
   description: 'CBPay 是一个多币种支付平台:覆盖拉美的法币付款(payout)与收款(payin)、内部转账、链上充值与提现,以及 KYC 筛查。每个账户持有十二个相互独立的虚拟余额——USD(主资产,可随时更改默认值)、USDT、USDC、USDCE、BTC、 GOLD(纯金克数)、SILVER(纯银克数)、PLATINUM(纯铂金克数)和 BOB、MXN、ARS、CLP(法币账本; BOB/MXN/ARS 为 2 位小数, CLP 为 0 位)——其中七个可兑换资产可通过兑换(swap)按需转换。法币余额(BOB/MXN/ARS/CLP)仅累积带 `fiat_hold_local` 标记的留存 payin 与同币种直接扣款;不可 swap。
 
     payout 和服务费可从八个结算余额中的任意一个支付(用 `PUT /v1/settlement`
@@ -957,7 +957,7 @@ paths:
       - 账户
       operationId: getAccountBranding
       summary: 获取企业品牌
-      description: 企业账户的有效品牌（名称、颜色、徽标），回退顺序为账户 → 组织 → CBPay 默认值。`custom` 表示该账户是否配置了自有品牌。`styles` 包含按产品划分的样式（`checkout` 和 `kyc`）：可编辑原始值、`custom` 标志和已解析的 `effective` 块（颜色 + `theme` light/dark）。仅企业账户；只读，无 PII。
+      description: 企业账户的有效品牌（名称、颜色、徽标），回退顺序为账户 → 组织 → CBPay 默认值。`custom` 表示该账户是否配置了自有品牌。`styles` 包含按产品划分的样式（`checkout` 和 `kyc`）：可编辑原始值（基础颜色、`theme`、可选的 `light`/`dark` 调色板覆盖）、`custom` 标志和已解析的 `effective` 块（合并颜色 + `theme` light/dark + 按模式镜像）。仅企业账户；只读，无 PII。
       responses:
         '200':
           description: 有效的账户品牌。
@@ -987,23 +987,55 @@ paths:
                     color_header: ''
                     color_accent: ''
                     theme: light
+                    light:
+                      color_primary: ''
+                      color_header: FFFFFF
+                      color_accent: ''
+                    dark:
+                      color_primary: ''
+                      color_header: ''
+                      color_accent: ''
                     custom: true
                     effective:
                       color_primary: '#1A2B3C'
-                      color_header: '#2E2E2E'
+                      color_header: '#FFFFFF'
                       color_accent: '#A16207'
                       theme: light
+                      light:
+                        color_primary: '#1A2B3C'
+                        color_header: '#FFFFFF'
+                        color_accent: '#A16207'
+                      dark:
+                        color_primary: '#1A2B3C'
+                        color_header: '#2E2E2E'
+                        color_accent: '#A16207'
                   kyc:
                     color_primary: ''
                     color_header: ''
                     color_accent: ''
                     theme: ''
+                    light:
+                      color_primary: ''
+                      color_header: ''
+                      color_accent: ''
+                    dark:
+                      color_primary: ''
+                      color_header: ''
+                      color_accent: ''
                     custom: false
                     effective:
                       color_primary: '#1A2B3C'
                       color_header: '#2E2E2E'
                       color_accent: '#A16207'
                       theme: dark
+                      light:
+                        color_primary: '#1A2B3C'
+                        color_header: '#2E2E2E'
+                        color_accent: '#A16207'
+                      dark:
+                        color_primary: '#1A2B3C'
+                        color_header: '#2E2E2E'
+                        color_accent: '#A16207'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1013,7 +1045,7 @@ paths:
       - 账户
       operationId: updateAccountBranding
       summary: 配置企业品牌
-      description: "设置共享品牌（名称、徽标）及可选的按产品样式：`styles.checkout` 和 `styles.kyc` 各包含颜色和 `theme`（`light`、`dark` 或空值表示产品默认值：checkout 为浅色，验证为深色）。缺失的产品块保持不变。空白文本依次回退到组织品牌，再到 CBPay。徽标为 base64 PNG（省略=保留，\"\"=删除；最大 512 KB、2000x2000 像素）。颜色为 6 位十六进制，可带或不带 '#'。仅企业账户。"
+      description: "设置共享品牌（名称、徽标）及可选的按产品样式：`styles.checkout` 和 `styles.kyc` 各包含基础颜色、`theme`（`light`、`dark` 或空值表示产品默认值：checkout 为浅色，验证为深色）以及可选的 `light`/`dark` 调色板覆盖（按模式颜色逐字段合并到基础色；缺失的调色板块保持不变，空值继承）。缺失的产品块保持不变。空白文本依次回退到组织品牌，再到 CBPay。徽标为 base64 PNG（省略=保留，\"\"=删除；最大 512 KB、2000x2000 像素）。颜色为 6 位十六进制，可带或不带 '#'。仅企业账户。"
       requestBody:
         required: true
         content:
@@ -1061,6 +1093,24 @@ paths:
                           - light
                           - dark
                           - ''
+                        light:
+                          type: object
+                          properties:
+                            color_primary:
+                              type: string
+                            color_header:
+                              type: string
+                            color_accent:
+                              type: string
+                        dark:
+                          type: object
+                          properties:
+                            color_primary:
+                              type: string
+                            color_header:
+                              type: string
+                            color_accent:
+                              type: string
                     kyc:
                       type: object
                       properties:
@@ -1076,6 +1126,24 @@ paths:
                           - light
                           - dark
                           - ''
+                        light:
+                          type: object
+                          properties:
+                            color_primary:
+                              type: string
+                            color_header:
+                              type: string
+                            color_accent:
+                              type: string
+                        dark:
+                          type: object
+                          properties:
+                            color_primary:
+                              type: string
+                            color_header:
+                              type: string
+                            color_accent:
+                              type: string
             example:
               brand_name: ACME Corp
               website: www.acme.example
@@ -1087,6 +1155,8 @@ paths:
                 checkout:
                   color_primary: 1A2B3C
                   theme: light
+                  light:
+                    color_header: FFFFFF
       responses:
         '200':
           description: 已更新的有效品牌。
@@ -1116,23 +1186,55 @@ paths:
                     color_header: ''
                     color_accent: ''
                     theme: light
+                    light:
+                      color_primary: ''
+                      color_header: FFFFFF
+                      color_accent: ''
+                    dark:
+                      color_primary: ''
+                      color_header: ''
+                      color_accent: ''
                     custom: true
                     effective:
                       color_primary: '#1A2B3C'
-                      color_header: '#2E2E2E'
+                      color_header: '#FFFFFF'
                       color_accent: '#A16207'
                       theme: light
+                      light:
+                        color_primary: '#1A2B3C'
+                        color_header: '#FFFFFF'
+                        color_accent: '#A16207'
+                      dark:
+                        color_primary: '#1A2B3C'
+                        color_header: '#2E2E2E'
+                        color_accent: '#A16207'
                   kyc:
                     color_primary: ''
                     color_header: ''
                     color_accent: ''
                     theme: ''
+                    light:
+                      color_primary: ''
+                      color_header: ''
+                      color_accent: ''
+                    dark:
+                      color_primary: ''
+                      color_header: ''
+                      color_accent: ''
                     custom: false
                     effective:
                       color_primary: '#1A2B3C'
                       color_header: '#2E2E2E'
                       color_accent: '#A16207'
                       theme: dark
+                      light:
+                        color_primary: '#1A2B3C'
+                        color_header: '#2E2E2E'
+                        color_accent: '#A16207'
+                      dark:
+                        color_primary: '#1A2B3C'
+                        color_header: '#2E2E2E'
+                        color_accent: '#A16207'
         '400':
           description: invalid_color、invalid_theme、text_too_long、invalid_logo、logo_too_large 或 unsupported_logo。
         '401':
@@ -29127,7 +29229,7 @@ paths:
       - 兑换(Swaps)
       operationId: createSwap
       summary: 创建 swap
-      description: 在你的两种货币之间同步、原子地兑换余额——余额即时变动,资金从不离开你的账户(无需 OTP)。波动性交易对(BTC/GOLD/SILVER/PLATINUM)与 payouts 和卡片消费共享单笔及 24 小时交易量限额。必须提供幂等键:重放会返回原始 swap,绝不重复执行。
+      description: 在你的两种货币之间同步、原子地兑换余额——余额即时变动,资金从不离开你的账户(无需 OTP)。波动性交易对(BTC/GOLD/SILVER/PLATINUM)使用独立的单笔限额(等值 100,000 USDT)及 24 小时交易量限额(每账户 500,000 USDT);payouts 和卡片消费保留其独立的共享额度池。必须提供幂等键:重放会返回原始 swap,绝不重复执行。
       parameters:
       - $ref: '#/components/parameters/idempotencyKeyHeader'
       requestBody:
@@ -29266,7 +29368,7 @@ paths:
                 error: service_disabled
                 message: this service is not enabled for your account
         '422':
-          description: guard_diverged / settlement_limit_exceeded / settlement_daily_limit_exceeded(与 payouts 和卡片共享的波动性上限)。
+          description: guard_diverged / settlement_limit_exceeded / settlement_daily_limit_exceeded(波动性 swaps 的独立限额)。
           content:
             application/json:
               schema:
@@ -31577,6 +31679,18 @@ components:
           example:
             error: insufficient_funds
             message: account balance is not enough for this operation
+            details:
+              asset: USDT
+              need: '103.930000'
+              available: '80.000000'
+              missing: '23.930000'
+              need_amount: '100.000000'
+              need_fee: '3.930000'
+              need_usd: '103.930000'
+              available_usd: '80.000000'
+              missing_usd: '23.930000'
+              need_amount_usd: '100.000000'
+              need_fee_usd: '3.930000'
     InvalidRange:
       description: 无效的 `from`/`to` 日期过滤(`invalid_range`)。
       content:
@@ -32537,6 +32651,10 @@ components:
         message:
           type: string
           description: 人类可读的说明。
+        details:
+          type: object
+          description: 可选的机器可读上下文。insufficient_funds 仅在数值精确时返回相应字段；USD 等价字段只适用于 USD、USDT 和 USDC。
+          additionalProperties: true
     Account:
       type: object
       properties:

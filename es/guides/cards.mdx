@@ -73,7 +73,7 @@ evento (el mismo precio de settlement que ves en `GET /v1/rates`, bloque
   puede variar — recibes el equivalente en tu asset al precio de ese
   momento, no la cantidad original.
 - Las compras BTC/GOLD/SILVER/PLATINUM comparten los **límites de assets volátiles** de tu
-  cuenta (por operación y volumen 24 h, visibles en `GET /v1/settlement`).
+  cuenta (por operación y volumen 24 h, visibles en `GET /v1/settlement`; los swaps usan su propio pozo).
 
 | Error / rechazo | Dónde | Causa | Solución |
 |---|---|---|---|

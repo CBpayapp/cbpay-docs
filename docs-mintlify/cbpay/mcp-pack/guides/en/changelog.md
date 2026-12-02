@@ -5,7 +5,38 @@ slug: en/changelog
 lang: en
 source_url: https://docs.cbpayapp.com/en/changelog
 ---
-## v2.334 · 2 versions - November 28, 2026
+## v2.338 · 1 version - December 2, 2026
+### v2.338
+**Changed**
+- Volatile swaps (BTC/GOLD/SILVER/PLATINUM) now use their own limits: 100,000 USDT equivalent per operation and 500,000 USDT rolling 24h volume per account. Payouts and card purchases keep their separate shared pool (10,000 / 50,000).
+- The BTC pre-trade price guard now quotes the market at your operation's real size, so large conversions are no longer rejected by small-sample venue costs. The 1% divergence protection and the `422 guard_diverged` retry guidance are unchanged.
+## v2.337 · 1 version - December 1, 2026
+### v2.337
+**Changed**
+
+- Classic OCR v2.13–v2.23 improves bank-statement holder evidence, MRZ
+  plausibility, financial label continuation, statement dates, balances, and
+  conservative city/ZIP extraction.
+- Date hardening rejects unsafe calendar and transactional-date boosts.
+- Folio-like words, month tokens, and a documented surname-plus-seven-digits
+  limitation are handled conservatively. No public endpoint, webhook, or
+  provider identity changed.
+## v2.336 · 1 version - November 29, 2026
+### v2.336
+**Added**
+- Added the fee-aware settlement guide and the additive `details` context on `402 insufficient_funds`.
+- Documented USD-canonical percentage/fixed pricing, standalone-only debit order (`default → USD → USDT → USDC`) and full-balance payout debits.
+- Added examples for payout, crypto withdrawal, internal transfer, standalone fee and Banking fiat transfer shortfalls.
+
+**Changed**
+- Effective fee views now use USD for canonical fee rows; settlement spreads remain asset-specific.
+## v2.335 · 3 versions - November 28, 2026
+### v2.335
+**Added**
+- Added company-account product styles for Checkout and KYC/KYB through `PUT`/`GET /v1/account/branding`, including independent colors, themes, inheritance and effective values.
+- Added optional `light` and `dark` palette overrides for each product, with read-modify-write preservation for omitted palettes and merged top-level/per-mode effective values.
+- Added the owner-only portal tab at `/settings?tab=styles` with merged palette previews for Checkout and KYC/KYB. Checkout reads the current style when opened; KYC/KYB links keep the style snapshot from creation.
+- Added theme inheritance for the wizard thanks, Terms and Privacy pages, failing closed to dark for unsupported values.
 ### v2.334
 **Changed**
 - Added organization-controlled deferred `wallet_creation` fees for payin-provisioned segregated wallets. With `segregated_creation_fee_defer` enabled, `get_or_create` and `new_per_payin` defer the fee (the wallet exposes `creation_fee_pending` until collected); the first on-chain funding must cover both funding and creation fees. Manual wallet creation remains upfront.

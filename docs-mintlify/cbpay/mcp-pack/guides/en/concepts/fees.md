@@ -7,8 +7,18 @@ source_url: https://docs.cbpayapp.com/en/concepts/fees
 ---
 > **Audience**
 Integrators who need to understand how CBPay charges each service and where each fee surface lives.
-Fees are configured by CBPay per **service, country and asset**. When
-nothing is configured for a combination, the fee is **0**.
+Fees are configured by CBPay per **service, country and purpose**. Percentage
+and fixed fee rows are configured canonically in **USD**; the fixed component
+is stored in cents and returned as a decimal USD amount. New fee rows —
+including `payout`, `payin`, `funding`, `withdrawal` and card transaction
+services (see the full catalog in the admin panel) — must use
+`asset: "USD"`; `USDT` and `USDC` rows are legacy transition data. Spreads
+retain their own asset dimension and are not fee rows. When nothing is
+configured for a combination, the fee is **0**.
+
+See [Fee-aware settlement and insufficient funds](https://docs.cbpayapp.com/en/guides/fee-aware-settlement)
+for the exact standalone debit order, payout settlement rule and the
+fee-aware `402` response.
 
 ## How payouts and payins are charged
 
@@ -60,7 +70,7 @@ depends on your account's rates for that country. Quoted = charged, always.
 | `banking_transfer_swift` | `%` + fixed over the amount, in the operation currency | When a SWIFT transfer is dispatched |
 | `banking_transfer_wire` | `%` + fixed over the amount, in the operation currency | When a wire (Fedwire) transfer is dispatched |
 | `banking_transfer_sepa` | `%` + fixed over the amount, in the operation currency | When a SEPA transfer is dispatched |
-| `banking_operation` | Fixed per payment — default fallback, charged only when the rail has no specific configuration | When sending each bank payment (quoting with `prepare` is free) |
+| `banking_operation` | Fixed per payment — USD-canonical default fallback, charged only when the rail has no specific configuration | When sending each bank payment (quoting with `prepare` is free) |
 | `card_creation_virtual` | Fixed per card | When issuing a virtual card ([cards](https://docs.cbpayapp.com/en/guides/cards)) |
 | `card_creation_physical` | Fixed per card | When issuing a physical card |
 | `card_monthly` | Fixed monthly | Monthly fee per active card (with no balance the card is frozen — no debt) |
@@ -147,8 +157,9 @@ Banking operations carry **transactional fees in the operation currency**
   insufficient_funds`. If the transfer is definitively rejected
   afterwards, the fee is refunded.
 - **Fallback**: a rail without its own configuration (neither on your
-  account nor as a default) uses the default `banking_operation` fixed fee
-  in USDT. A rail configured with `0%` + `0` fixed is **explicitly free**
+  account nor as a default) uses the default `banking_operation` fixed fee,
+  configured canonically in USD and charged through the standalone debit
+  order. A rail configured with `0%` + `0` fixed is **explicitly free**
   — it does not fall back.
 
 When a rail fee applies, the dispatch response exposes `banking_fee` and
@@ -186,7 +197,7 @@ currently applied to your account:
     {
       "service": "payout",
       "country": "CL",
-      "asset": "USDT",
+      "asset": "USD",
       "percent": "0",
       "fixed_amount": "0.30"
     }

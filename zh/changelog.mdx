@@ -4,6 +4,22 @@ icon: "clock-rotate-left"
 description: "API and documentation change history"
 ---
 
+<Update label="2026年12月2日" description="v2.338 · 1 个版本">
+### v2.338
+**变更**
+- 波动性 swaps（BTC/GOLD/SILVER/PLATINUM）现使用独立限额：单笔等值 100,000 USDT，每账户 24 小时滚动交易量 500,000 USDT。Payouts 和卡片消费保留其独立的共享池（10,000 / 50,000）。
+- BTC 交易前价格保护现按操作的实际规模询价，因此大额兑换不再因小样本的 venue 成本被拒绝。1% 偏离保护和 `422 guard_diverged` 的重试指引保持不变。
+</Update>
+<Update label="2026年12月1日" description="v2.337 · 1 个版本">
+### v2.337
+**变更**
+
+- 经典 OCR v2.13–v2.23 改进了对账单持有人证据、MRZ 可信度、金融标签续
+  行、对账单日期、余额以及保守的城市/ZIP 提取。
+- 日期加固会拒绝不安全的日历和交易文本日期加分。
+- 档案编号词、月份 token 以及已记录的姓氏加七位数字限制均采用保守
+  处理。没有公共 endpoint、webhook 或提供方身份变更。
+</Update>
 <Update label="2026年11月29日" description="v2.336 · 1 个版本">
 ### v2.336
 **新增**

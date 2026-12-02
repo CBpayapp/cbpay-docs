@@ -147,6 +147,23 @@ de origen y `swap_in` en la de destino, cada uno cuadrando en su sección.
 
 ## Reglas y límites
 
+### Topes para activos volátiles
+
+BTC, GOLD, SILVER y PLATINUM usan un pozo propio por cuenta:
+
+| Tope | Valor | Ventana |
+|---|---:|---|
+| Por operación | 100.000 USDT equivalente | Cada swap que toca un activo volátil |
+| Volumen móvil | 500.000 USDT equivalente | 24 horas por cuenta |
+
+Estos topes son independientes del pozo de payouts/tarjetas, que conserva
+10.000 USDT por operación y 50.000 USDT de volumen móvil en 24 horas. El
+control usa el valor equivalente en USDT de la operación. Por ejemplo, un swap
+por exactamente 100.000 USDT está dentro del tope; uno por 100.000,01 USDT
+responde `422 settlement_limit_exceeded`. `GET /v1/settlement` muestra tus
+topes.
+
+
 - **Misma cuenta**: la plata nunca sale de tu cuenta — solo cambia de
   moneda. Por eso no pide OTP.
 - **Cualquier par** entre `USDT`, `USDC`, `BTC` y `GOLD` (origen ≠ destino).
@@ -154,17 +171,20 @@ de origen y `swap_in` en la de destino, cada uno cuadrando en su sección.
   ejecución en vivo; si el precio no está disponible o está desactualizado,
   el swap se rechaza con `503 pricing_unavailable` (nunca se ejecuta con un
   precio viejo).
-- **Límites para monedas volátiles** (BTC/GOLD/SILVER/PLATINUM, compartidos con payouts y
-  compras con tarjeta): tope por operación y tope de volumen por cuenta en
-  24 h móviles (`GET /v1/settlement` muestra los tuyos). USDT ↔ USDC no
-  tiene límite.
+- **Límites para monedas volátiles** (BTC/GOLD/SILVER/PLATINUM, pozo propio de swaps:
+  100.000 USDT por operación y 500.000 USDT móviles en 24 h por cuenta; payouts y
+  tarjetas conservan su pozo separado de 10.000 / 50.000): `GET /v1/settlement`
+  muestra los tuyos. USDT ↔ USDC no tiene límite.
 - Requiere tu [verificación de identidad](/es/guides/kyc-overview) aprobada y el
   servicio `swaps` habilitado.
 
 ### Protección de precio BTC
 
 Para swaps BTC de USD 1,000 o más, CBPay compara la referencia de ejecución
-con el libro de mercado antes del swap. Si la divergencia supera el umbral
+con el libro de mercado antes del swap. La cotización del mercado se pide con
+la cantidad real de BTC del swap, no con una muestra pequeña fija. Así el guard
+es representativo para operaciones grandes y conserva el umbral de divergencia
+del 1%. Si la divergencia supera el umbral
 configurado, responde `422 guard_diverged`; espera la convergencia o divide la
 operación y reintenta con la misma `idempotency_key`. Si el mercado no está
 disponible temporalmente, el swap puede continuar con una alerta operativa y
@@ -220,10 +240,20 @@ acreditada).
 No hay "deshacer": un swap ejecutado es final (tu saldo ya cambió). Puedes
 hacer el swap inverso cuando quieras, a la tasa vigente de ese momento.
 </Accordion>
+<Accordion title="¿Cuáles son los topes de activos volátiles?">
+BTC, GOLD, SILVER y PLATINUM tienen un tope propio de 100.000 USDT
+equivalente por operación y 500.000 USDT de volumen móvil en 24 horas por
+cuenta. Payouts y tarjetas conservan su pozo separado de 10.000 / 50.000 USDT.
+El control usa el valor real de la operación.
+</Accordion>
 <Accordion title="¿Por qué mi swap BTC→GOLD fue rechazado por límite si era mi primer swap del día?">
-Los límites de monedas volátiles son compartidos entre swaps, payouts
-pagados desde BTC/GOLD/SILVER/PLATINUM y compras con tarjeta desde BTC/GOLD/SILVER/PLATINUM — todos suman
-al mismo volumen de 24 h móviles de tu cuenta. Consulta tus topes en
+Los swaps tienen su propio pozo de 24 h (500.000 USDT por cuenta), separado de
+payouts y tarjetas — solo otros swaps pudieron haberlo llenado. Lee el error:
+`settlement_limit_exceeded` significa que esta operación sola superó los 100.000 USDT;
+`settlement_daily_limit_exceeded` significa que tus swaps de las últimas 24 horas
+superaron los 500.000 USDT. Ojo que al revés no es simétrico: el pozo de
+payouts/tarjetas todavía cuenta el volumen de swaps, así que operar mucho puede
+bloquear un payout posterior por 24 horas. Consulta tus topes en
 `GET /v1/settlement`.
 </Accordion>
 <Accordion title="¿Qué gano teniendo saldo en GOLD o BTC?">

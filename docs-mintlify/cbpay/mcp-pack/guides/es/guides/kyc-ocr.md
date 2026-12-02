@@ -530,3 +530,28 @@ un email brandeado cuando la decisión sea aprobada, rechazada o pida cambios.
 Nunca incluirá el motivo detallado del rechazo. Los terceros no reciben este
 email; reciben el webhook `kyc_status_changed`/`kyb_status_changed` que ya
 integraste.
+## Delta del OCR clásico v2.13–v2.23
+
+Esta versión endurece el extractor OCR clásico sin cambiar la API pública,
+los nombres de webhooks ni el vocabulario de decisiones. `MATCH`, `REVIEW` y
+`NO_MATCH` siguen siendo los únicos resultados; la evidencia dudosa queda en
+`REVIEW`.
+
+| Versión | Comportamiento verificado |
+|---|---|
+| v2.13 | Un titular de cartola con confianza media puede subir de confianza cuando un domicilio adyacente respalda al mismo titular. |
+| v2.14 | Una MRZ plausible debe traer su firma numérica o de relleno antes de activar la validación estricta de checksums. Una línea solo de letras no se trata como MRZ. |
+| v2.15 | En documentos financieros se puede leer un valor validado en la línea siguiente a una etiqueta, y una etiqueta sola puede asociarse con su línea siguiente. Las categorías de identidad siguen fuera de este fallback. |
+| v2.16 | Se veta un `bank_name` formado solo por títulos de documento, palabras bancarias o conectores. Sigue exigiéndose un token real; por eso valores como `Banco Estado` no caen en el veto. |
+| v2.18 | Un rango estadounidense con meses primero puede entregar la fecha final si ambas fechas son válidas y el fin no es anterior al inicio. |
+| v2.19 | Una sola línea de comprobante de domicilio con ciudad y ZIP, pero sin estado, puede entregar `city` y `postal_code` con confianza conservadora. |
+| v2.20 | En cartolas, un `issue_date` huérfano se copia a `statement_date` solo si este último falta; un período o rango explícito tiene prioridad. |
+| v2.21 | Un monto `TOTAL` anclado puede entregar `balance` en cartolas y documentos de origen de fondos cuando pasa el límite de dígitos. |
+| v2.22 | El hardening de fechas está siempre activo: reconoce etiquetas de vencimiento/nacimiento con acentos, bloquea el boost ante dinero transaccional en varias monedas, valida meses y años bisiestos, y aplica la misma guarda a rangos estadounidenses. |
+| v2.23 | La extracción ciudad/ZIP rechaza palabras de folio y tokens completos de meses en español, inglés y portugués. Apellido seguido de siete dígitos sigue siendo una limitación conocida: su forma no se distingue de una señal de domicilio válida y requiere un cruce futuro con el titular. |
+
+Los flags de tuning documentados en el runbook operativo solo apagan boosts
+aditivos. Los vetos y validaciones siguen activos, por lo que apagar un flag
+deja el extractor en modo conservador y no recupera falsos positivos. La matriz
+de flags y el rollback operativo se mantienen en el runbook interno de
+monitoreo OCR.

@@ -140,6 +140,22 @@ own section.
 
 ## Rules and limits
 
+### Volatile-asset limits
+
+BTC, GOLD, SILVER and PLATINUM use a dedicated account pool:
+
+| Limit | Value | Window |
+|---|---:|---|
+| Per operation | 100,000 USDT equivalent | Each swap touching a volatile asset |
+| Rolling volume | 500,000 USDT equivalent | 24 hours per account |
+
+These limits are independent from the payout/card pool, which remains
+10,000 USDT per operation and 50,000 USDT in rolling 24-hour volume. The
+limits are checked against the operation's USDT-equivalent value. For example,
+a BTC swap worth exactly 100,000 USDT is within the per-operation cap; a swap
+worth 100,000.01 USDT is rejected with `422 settlement_limit_exceeded`.
+`GET /v1/settlement` shows the limits for your account.
+
 - **Same account**: the money never leaves your account — it only changes
   currency. That is why no OTP is required.
 - **Any pair** between `USDT`, `USDC`, `BTC` and `GOLD` (source ≠
@@ -147,16 +163,20 @@ own section.
 - **Execution rate of the moment**: BTC and GOLD use the live execution
   price; if it is unavailable or stale the swap is rejected with
   `503 pricing_unavailable` (it never executes on an old price).
-- **Volatile-currency limits** (BTC/GOLD/SILVER/PLATINUM, shared with payouts and card
-  purchases): per-operation cap and 24h rolling volume cap per account
-  (`GET /v1/settlement` shows yours). USDT ↔ USDC has no limit.
+- **Volatile-currency limits** (BTC/GOLD/SILVER/PLATINUM, own swaps pool: 100,000 USDT
+  per operation and 500,000 USDT rolling 24h per account; payouts and card purchases
+  keep a separate 10,000 / 50,000 pool): `GET /v1/settlement` shows yours.
+  USDT ↔ USDC has no limit.
 - Requires your approved [identity verification](https://docs.cbpayapp.com/en/guides/kyc-overview) and the
   `swaps` service enabled.
 
 ### BTC price protection
 
 For BTC swaps valued at USD 1,000 or more, CBPay checks the execution
-reference against the current market book before the swap. If the divergence
+reference against the current market book before the swap. The market quote
+is requested at the swap's real BTC quantity, not at a fixed small sample. This
+keeps the guard representative for large operations while preserving the
+1% divergence threshold. If the divergence
 exceeds the configured threshold, the request returns `422 guard_diverged`;
 wait for convergence or split the operation and retry with the same
 `idempotency_key`. If market data is temporarily unavailable, the swap may
@@ -206,11 +226,19 @@ response (already credited).
 #### Can I undo a swap?
 There is no undo: an executed swap is final (your balance already changed).
 You can swap back any time, at that moment's rate.
+#### What are the volatile-asset limits?
+BTC, GOLD, SILVER and PLATINUM have a dedicated limit of 100,000 USDT
+equivalent per operation and 500,000 USDT of rolling 24-hour volume per
+account. Payouts and card purchases keep their separate 10,000 / 50,000 USDT
+pool. The exact operation value is used for the check.
 #### Why was my BTC→GOLD swap rejected by limit if it was my first swap of the day?
-Volatile-currency limits are shared across swaps, payouts paid from
-BTC/GOLD/SILVER/PLATINUM and card purchases from BTC/GOLD/SILVER/PLATINUM — they all count against the same
-24h rolling volume of your account. Check your caps at
-`GET /v1/settlement`.
+Swaps have their own 24h pool (500,000 USDT per account), separate from payouts
+and card purchases — so only other swaps could have filled it. Read the error:
+`settlement_limit_exceeded` means this operation alone passed 100,000 USDT;
+`settlement_daily_limit_exceeded` means your swaps in the last 24 hours passed
+500,000 USDT. Note the reverse is not symmetric: the payout/card pool still
+counts swap volume, so heavy swapping can block a later payout for 24 hours.
+Check your caps at `GET /v1/settlement`.
 #### What do I gain by holding GOLD or BTC balance?
 GOLD represents grams of fine gold and BTC bitcoin: price exposure without
 leaving the ecosystem. You can pay payouts, fees and card purchases straight

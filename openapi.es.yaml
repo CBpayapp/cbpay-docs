@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.336'
+  version: '2.338'
   description: 'CBPay es una plataforma de pagos multimoneda: payouts y cobros fiat
 
     en toda América Latina, transferencias internas, fondeo y retiros
@@ -29370,7 +29370,7 @@ paths:
       - Swaps
       operationId: createSwap
       summary: Crear un swap
-      description: 'Convierte saldo entre dos de tus monedas, de forma síncrona y atómica — tu saldo cambia al instante y la plata nunca sale de tu cuenta (sin OTP). Los pares volátiles (BTC/GOLD/SILVER/PLATINUM) comparten los límites por operación y de volumen 24h con payouts y compras con tarjeta. Requiere clave de idempotencia: el replay devuelve el swap original y jamás re-ejecuta.'
+      description: 'Convierte saldo entre dos de tus monedas, de forma síncrona y atómica — tu saldo cambia al instante y la plata nunca sale de tu cuenta (sin OTP). Los pares volátiles (BTC/GOLD/SILVER/PLATINUM) usan topes propios por operación (100.000 USDT equivalente) y de volumen 24h (500.000 USDT por cuenta); payouts y tarjetas conservan su pozo compartido aparte. Requiere clave de idempotencia: el replay devuelve el swap original y jamás re-ejecuta.'
       parameters:
       - $ref: '#/components/parameters/idempotencyKeyHeader'
       requestBody:
@@ -29509,7 +29509,7 @@ paths:
                 error: service_disabled
                 message: this service is not enabled for your account
         '422':
-          description: guard_diverged / settlement_limit_exceeded / settlement_daily_limit_exceeded (topes volátiles compartidos con payouts y tarjetas).
+          description: guard_diverged / settlement_limit_exceeded / settlement_daily_limit_exceeded (topes propios de swaps volátiles).
           content:
             application/json:
               schema:
