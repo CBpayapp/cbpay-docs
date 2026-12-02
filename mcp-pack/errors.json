@@ -1,5 +1,5 @@
 {
-  "count": 488,
+  "count": 489,
   "errors": [
     {
       "category": {
@@ -1917,6 +1917,20 @@
         "en": "EUR Banking accounts are opened as virtual IBANs. Request `purpose: \"banking_eur\"` from Operar EUR instead of creating a generic banking customer",
         "es": "Las cuentas Banking EUR se abren como vIBAN. Solicita `purpose: \"banking_eur\"` desde Operar EUR en vez de crear un customer Banking genérico",
         "zh": "EUR Banking 账户通过虚拟 IBAN 开立。请在 Operar EUR 中请求 `purpose: \"banking_eur\"`，不要创建通用 banking customer"
+      }
+    },
+    {
+      "category": {
+        "en": "Money and state (402 / 404 / 409 / 422 / 429)",
+        "es": "Dinero y estado (402 / 404 / 409 / 422 / 429)",
+        "zh": "资金与状态（402 / 404 / 409 / 422 / 429）"
+      },
+      "code": "banking_gbp_requires_viban",
+      "http": 400,
+      "meaning": {
+        "en": "GBP Banking accounts are opened as virtual IBANs. Request `purpose: \"banking_gbp\"` from Operar GBP instead of creating a generic banking customer",
+        "es": "Las cuentas Banking GBP se abren como vIBAN. Solicita `purpose: \"banking_gbp\"` desde Operar GBP en vez de crear un customer Banking genérico",
+        "zh": "GBP Banking 账户通过虚拟 IBAN 开立。请在 Operar GBP 中请求 `purpose: \"banking_gbp\"`，不要创建通用 banking customer"
       }
     },
     {

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.336'
+  version: '2.338'
   description: 'CBPay 是一个多币种支付平台:覆盖拉美的法币付款(payout)与收款(payin)、内部转账、链上充值与提现,以及 KYC 筛查。每个账户持有十二个相互独立的虚拟余额——USD(主资产,可随时更改默认值)、USDT、USDC、USDCE、BTC、 GOLD(纯金克数)、SILVER(纯银克数)、PLATINUM(纯铂金克数)和 BOB、MXN、ARS、CLP(法币账本; BOB/MXN/ARS 为 2 位小数, CLP 为 0 位)——其中七个可兑换资产可通过兑换(swap)按需转换。法币余额(BOB/MXN/ARS/CLP)仅累积带 `fiat_hold_local` 标记的留存 payin 与同币种直接扣款;不可 swap。
 
     payout 和服务费可从八个结算余额中的任意一个支付(用 `PUT /v1/settlement`
@@ -29229,7 +29229,7 @@ paths:
       - 兑换(Swaps)
       operationId: createSwap
       summary: 创建 swap
-      description: 在你的两种货币之间同步、原子地兑换余额——余额即时变动,资金从不离开你的账户(无需 OTP)。波动性交易对(BTC/GOLD/SILVER/PLATINUM)与 payouts 和卡片消费共享单笔及 24 小时交易量限额。必须提供幂等键:重放会返回原始 swap,绝不重复执行。
+      description: 在你的两种货币之间同步、原子地兑换余额——余额即时变动,资金从不离开你的账户(无需 OTP)。波动性交易对(BTC/GOLD/SILVER/PLATINUM)使用独立的单笔限额(等值 100,000 USDT)及 24 小时交易量限额(每账户 500,000 USDT);payouts 和卡片消费保留其独立的共享额度池。必须提供幂等键:重放会返回原始 swap,绝不重复执行。
       parameters:
       - $ref: '#/components/parameters/idempotencyKeyHeader'
       requestBody:
@@ -29368,7 +29368,7 @@ paths:
                 error: service_disabled
                 message: this service is not enabled for your account
         '422':
-          description: guard_diverged / settlement_limit_exceeded / settlement_daily_limit_exceeded(与 payouts 和卡片共享的波动性上限)。
+          description: guard_diverged / settlement_limit_exceeded / settlement_daily_limit_exceeded(波动性 swaps 的独立限额)。
           content:
             application/json:
               schema:
