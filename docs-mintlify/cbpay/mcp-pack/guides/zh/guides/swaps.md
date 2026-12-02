@@ -125,16 +125,31 @@ curl https://api.qbank.cl/platform/v1/swaps/{swap_id} \
 
 ## 规则与限额
 
+### 波动性资产限额
+
+BTC、GOLD、SILVER 和 PLATINUM 使用每个账户独立的限额池：
+
+| 限额 | 数值 | 窗口 |
+|---|---:|---|
+| 单笔操作 | 等值 100,000 USDT | 每笔涉及波动性资产的 swap |
+| 滚动交易量 | 等值 500,000 USDT | 每个账户 24 小时 |
+
+该限额独立于 payout/卡片池；后者仍保留单笔 10,000 USDT、24 小时滚动
+50,000 USDT 的池。检查使用操作的实际 USDT 等值金额。例如，正好
+100,000 USDT 的 swap 在单笔限额内；100,000.01 USDT 会返回
+`422 settlement_limit_exceeded`。`GET /v1/settlement` 会显示账户限额。
+
 - **同一账户**：资金始终不离开你的账户 — 只是更换币种。因此不需要 OTP。
 - `USDT`、`USDC`、`BTC` 和 `GOLD` 之间的**任意币对**（源 ≠ 目标）。
 - **按当下的执行汇率**：BTC 和 GOLD 使用实时执行价格；如果价格不可用或已过期，兑换会被拒绝并返回 `503 pricing_unavailable`（绝不按旧价格执行）。
-- **波动性货币限额**（BTC/GOLD/SILVER/PLATINUM，与出款和银行卡消费共享）：每笔操作上限和每账户 24 小时滚动交易量上限（`GET /v1/settlement` 可查看你的限额）。USDT ↔ USDC 没有限额。
+- **波动性货币限额**（BTC/GOLD/SILVER/PLATINUM，swaps 独立池：单笔 100,000 USDT、每账户 24 小时滚动 500,000 USDT；出款和银行卡消费保留独立的 10,000 / 50,000 池）：`GET /v1/settlement` 可查看你的限额。USDT ↔ USDC 没有限额。
 - 需要你已通过的[身份核验](https://docs.cbpayapp.com/zh/guides/kyc-overview)且已启用 `swaps` 服务。
 
 ### BTC 价格保护
 
 对于金额达到 1,000 USD 的 BTC swap，CBPay 会在执行前将参考价格与当前
-市场订单簿比较。偏差超过配置阈值时返回 `422 guard_diverged`；请等待
+市场订单簿比较。市场报价使用该 swap 的实际 BTC 数量，而不是固定的小样本。
+因此大额操作也能得到有代表性的保护，同时保留 1% 的偏离阈值。偏差超过配置阈值时返回 `422 guard_diverged`；请等待
 价格收敛或拆分操作，并使用相同的 `idempotency_key` 重试。市场数据暂时
 不可用时，swap 可能在产生运营告警的情况下继续执行，同时仍保留执行价格
 保护。此保护不适用于 checkout/payin 内部转换或 OTC 流程。
@@ -170,8 +185,12 @@ Convert 页面会显示每一边的费用和有效的 `fee_total_pct`。报价�
 没有 — 它是指示性的。BTC 和 GOLD 价格会波动，因此执行时使用 POST 时刻的价格。稳定币之间（USDT ↔ USDC）差异可忽略不计。最终数额以兑换响应中的 `to_amount` 为准（已入账）。
 #### 我可以撤销一笔兑换吗？
 无法撤销：已执行的兑换是最终的（你的余额已经变动）。你可以随时按当时的汇率换回来。
+#### 波动性资产的限额是多少？
+BTC、GOLD、SILVER 和 PLATINUM 每笔等值 100,000 USDT、每账户 24 小时
+滚动等值 500,000 USDT。Payout 和卡片消费使用独立的 10,000 / 50,000 USDT
+池。检查按操作的实际金额计算。
 #### 为什么我当天的第一笔 BTC→GOLD 兑换就因限额被拒绝？
-波动性货币限额在兑换、以 BTC/GOLD/SILVER/PLATINUM 支付的出款和以 BTC/GOLD/SILVER/PLATINUM 支付的银行卡消费之间共享 — 它们全部计入你账户同一个 24 小时滚动交易量。通过 `GET /v1/settlement` 查看你的上限。
+Swaps 拥有独立的 24 小时池（每账户 500,000 USDT），与出款和银行卡消费分开 — 只有其他 swaps 才可能将其用满。请查看错误码：`settlement_limit_exceeded` 表示本次操作单独超过 100,000 USDT；`settlement_daily_limit_exceeded` 表示过去 24 小时内的 swaps 超过 500,000 USDT。注意反向并不对称：出款/卡片池仍会计入 swap 交易量，因此大量兑换可能导致之后 24 小时内的出款被拒。通过 `GET /v1/settlement` 查看你的上限。
 #### 持有 GOLD 或 BTC 余额有什么好处？
 GOLD 代表足金克数，BTC 代表比特币：在不离开生态系统的情况下获得价格敞口。你可以直接用这些余额支付出款、手续费和银行卡消费（多资产结算），并随时换回 USDT/USDC。
 ## USD 作为主账本资产

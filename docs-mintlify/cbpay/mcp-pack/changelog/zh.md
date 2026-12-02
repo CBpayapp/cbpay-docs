@@ -5,7 +5,36 @@ slug: zh/changelog
 lang: zh
 source_url: https://docs.cbpayapp.com/zh/changelog
 ---
-## v2.334 · 2 个版本 - 2026年11月28日
+## v2.338 · 1 个版本 - 2026年12月2日
+### v2.338
+**变更**
+- 波动性 swaps（BTC/GOLD/SILVER/PLATINUM）现使用独立限额：单笔等值 100,000 USDT，每账户 24 小时滚动交易量 500,000 USDT。Payouts 和卡片消费保留其独立的共享池（10,000 / 50,000）。
+- BTC 交易前价格保护现按操作的实际规模询价，因此大额兑换不再因小样本的 venue 成本被拒绝。1% 偏离保护和 `422 guard_diverged` 的重试指引保持不变。
+## v2.337 · 1 个版本 - 2026年12月1日
+### v2.337
+**变更**
+
+- 经典 OCR v2.13–v2.23 改进了对账单持有人证据、MRZ 可信度、金融标签续
+  行、对账单日期、余额以及保守的城市/ZIP 提取。
+- 日期加固会拒绝不安全的日历和交易文本日期加分。
+- 档案编号词、月份 token 以及已记录的姓氏加七位数字限制均采用保守
+  处理。没有公共 endpoint、webhook 或提供方身份变更。
+## v2.336 · 1 个版本 - 2026年11月29日
+### v2.336
+**新增**
+- 新增费用感知结算指南，并在 `402 insufficient_funds` 中记录可选的 `details` 上下文。
+- 记录 USD 规范定价、仅 standalone 费用使用的扣款顺序（`default → USD → USDT → USDC`）以及 payout 全额扣款。
+- 增加 payout、crypto 提现、内部转账、standalone 费用和 Banking fiat 转账的余额不足示例。
+
+**变更**
+- 有效费用视图对规范费用行使用 USD；结算价差仍按资产区分。
+## v2.335 · 3 个版本 - 2026年11月28日
+### v2.335
+**新增**
+- 企业账户现在可以通过 `PUT`/`GET /v1/account/branding` 为 Checkout 与 KYC/KYB 分别配置颜色、主题、继承和有效值。
+- 每个产品新增可选的 `light` 和 `dark` 调色板覆盖；省略的调色板通过 read-modify-write 保留，并返回合并后的顶层和模式有效值。
+- 新增 owner-only 的 `/settings?tab=styles` 标签页和合并调色板预览。Checkout 打开时读取当前样式；KYC/KYB 链接保留创建时的样式快照。
+- 验证向导的完成、条款和隐私页面现在继承主题；不支持的值会 fail-closed 到深色。
 ### v2.334
 **已更改**
 - 增加由组织控制的 payin 隔离钱包 `wallet_creation` 延后收费。启用 `segregated_creation_fee_defer` 后，`get_or_create` 和 `new_per_payin` 会延后收费（钱包在扣费前返回 `creation_fee_pending`）；首次资金转入必须覆盖资金转入费用和创建费。手动创建钱包仍然预先收费。

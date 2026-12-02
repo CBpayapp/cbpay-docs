@@ -138,6 +138,8 @@ source_url: https://docs.cbpayapp.com/zh/errors
 | `invalid_locale` | `PATCH /v1/me`（或注册）发送了非空且不属于 `en` / `es` / `zh` 的 locale。空字符串会存为英语。不同于 `invalid_language`（PDF 报告的 `lang`），也不同于组织管理员在 `default_locale` 上的 `invalid_value` |
 | `invalid_format` | 验证报告的 `format` 不是 `pdf` 或 `json` |
 | `batch_too_large` | 联系人导入超过 1,000 条（请分批上传） |
+| `batch_no_mirror` | 批次 send 需要已存在的核心银行客户镜像（先调用 `POST /v1/banking/customer`） |
+| `batch_already_tracked` | 该验证已在批次中被跟踪；请使用 `resubmit` 而不是 `send` |
 | `invalid_body` | 无法读取请求体（二进制上传、webhook） |
 | `invalid_image` | 头像请求体为空或不是支持的图片格式（PNG/JPEG/WebP，最大 512 KB） |
 | `invalid_interval` | 订阅的 `interval` 必须是 `daily`、`weekly`、`monthly` 或 `yearly` |
@@ -203,6 +205,7 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 | 409 | `no_screening` | 在没有先行筛查的情况下发起 AML/CFT 重新筛查/监控 |
 | 409 | `no_banking_customer` | 传统 Banking 操作没有通用 banking profile（先调用 `POST /v1/banking/customer`）；EUR Banking 走直接虚拟 IBAN 流程 |
 | 400 | `banking_eur_requires_viban` | EUR Banking 账户通过虚拟 IBAN 开立。请在 Operar EUR 中请求 `purpose: "banking_eur"`，不要创建通用 banking customer |
+| 400 | `banking_gbp_requires_viban` | GBP Banking 账户通过虚拟 IBAN 开立。请在 Operar GBP 中请求 `purpose: "banking_gbp"`，不要创建通用 banking customer |
 | 409 | `banking_customer_exists` | 该账户已有银行账户资料（每个账户仅限一个） |
 | 409 | `resubmit_rejected_duplicate` | 被拒绝的银行客户与一个有效客户重复（同一身份证件）——请重新提交存续客户，或经人工审核后使用显式的 `acknowledge_duplicate` 重试 |
 | 409 | `idempotency_conflict` | 同一 banking profile claim 仍为 pending 或 payload 已变化——保持相同请求并等待核对 |

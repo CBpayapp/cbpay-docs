@@ -3,8 +3,8 @@
     "name": "CBPay API",
     "description": "CBPay is a multi-currency payment platform: fiat payouts and collections\nacross Latin America, internal transfers, on-chain funding and\nwithdrawals, and KYC screening. Every account holds independent\nvirtual balances — USD (the principal currency), USDT, USDC, USDCE, BTC, GOLD, SILVER and PLATINUM (grams of fine metal), plus BOB, MXN, ARS, CLP (local fiat; BOB/MXN/ARS use two decimals, CLP uses zero decimals) — convertible on demand with swaps.\nPayouts and service fees can be paid from any of the seven platform settlement balances\n(`PUT /v1/settlement` or per-payout `settlement_asset`), and payins\ncan auto-convert to the asset of your choice (`default_payin_asset`).\n\nAll amounts are decimal strings in each currency's precision (2 decimals\nfor USD/BOB/MXN/ARS, 0 for CLP, 6 for USDT/USDC/USDCE/GOLD/SILVER/PLATINUM, and 8 for BTC). Errors always return\n`{\"error\": \"<code>\", \"message\": \"<detail>\"}`.\nBreaking change (2026-11-13): BOB, MXN, ARS and CLP settlement assets and BANK_* mirrors are Banking-only. Platform fiat settlement is rejected with HTTP 400; existing fiat defaults migrate automatically to USDT (legacy accounts keep USDT; new accounts default to USD). Use Banking for fiat operations.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_generated_at": "2026-11-28 23:24 UTC",
-    "_content_sha256": "7e3046dfe24f6052ef992bf880e2d22e159aa07ace40cdecb58bf873655489a7"
+    "_generated_at": "2026-12-02 01:42 UTC",
+    "_content_sha256": "be3b60042a44efbf6afc8992a8ceb4d4d917b521d29658ce925655f94c7c1190"
   },
   "auth": {
     "type": "bearer",
@@ -34456,7 +34456,7 @@
                 "swaps"
               ]
             },
-            "description": "Converts balance between two of your currencies, synchronously and atomically — your balance changes instantly and the money never leaves your account (no OTP). Volatile pairs (BTC/GOLD/SILVER/PLATINUM) share the per-operation and 24h volume limits with payouts and card purchases. Requires an idempotency key: replaying returns the original swap and never re-executes.",
+            "description": "Converts balance between two of your currencies, synchronously and atomically — your balance changes instantly and the money never leaves your account (no OTP). Volatile pairs (BTC/GOLD/SILVER/PLATINUM) use their own per-operation (100,000 USDT equivalent) and 24h volume (500,000 USDT per account) limits; payouts and card purchases keep a separate shared pool. Requires an idempotency key: replaying returns the original swap and never re-executes.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"from_asset\": \"USD\",\n  \"to_asset\": \"BTC\",\n  \"amount\": \"1000\",\n  \"idempotency_key\": \"swap-2026-07-10-a\"\n}",
@@ -34521,7 +34521,7 @@
                 "swaps"
               ]
             },
-            "description": "Converts balance between two of your currencies, synchronously and atomically — your balance changes instantly and the money never leaves your account (no OTP). Volatile pairs (BTC/GOLD/SILVER/PLATINUM) share the per-operation and 24h volume limits with payouts and card purchases. Requires an idempotency key: replaying returns the original swap and never re-executes.",
+            "description": "Converts balance between two of your currencies, synchronously and atomically — your balance changes instantly and the money never leaves your account (no OTP). Volatile pairs (BTC/GOLD/SILVER/PLATINUM) use their own per-operation (100,000 USDT equivalent) and 24h volume (500,000 USDT per account) limits; payouts and card purchases keep a separate shared pool. Requires an idempotency key: replaying returns the original swap and never re-executes.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"from_asset\": \"BTC\",\n  \"to_asset\": \"GOLD\",\n  \"amount\": \"0.01\",\n  \"idempotency_key\": \"swap-2026-07-10-b\"\n}",
@@ -34586,7 +34586,7 @@
                 "swaps"
               ]
             },
-            "description": "Converts balance between two of your currencies, synchronously and atomically — your balance changes instantly and the money never leaves your account (no OTP). Volatile pairs (BTC/GOLD/SILVER/PLATINUM) share the per-operation and 24h volume limits with payouts and card purchases. Requires an idempotency key: replaying returns the original swap and never re-executes.",
+            "description": "Converts balance between two of your currencies, synchronously and atomically — your balance changes instantly and the money never leaves your account (no OTP). Volatile pairs (BTC/GOLD/SILVER/PLATINUM) use their own per-operation (100,000 USDT equivalent) and 24h volume (500,000 USDT per account) limits; payouts and card purchases keep a separate shared pool. Requires an idempotency key: replaying returns the original swap and never re-executes.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"from_asset\": \"USD\",\n  \"to_asset\": \"USDC\",\n  \"amount\": \"500\",\n  \"idempotency_key\": \"swap-2026-07-10-c\"\n}",
