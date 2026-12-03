@@ -497,6 +497,7 @@ Se incluyen aquí para que los SDK compartidos mantengan un solo catálogo.
 | HTTP | Código | Qué hacer |
 |---:|---|---|
 | 409 | `virtual_iban_limit_reached` | La persona ya tiene un IBAN virtual para ese propósito. Reúsalo; el límite no aplica así a empresas. |
+| 409 | `shared_iban_close_blocked` | El IBAN sirve a múltiples propósitos (IBAN multipropósito compartido) y no se puede cerrar directamente — contacta a soporte para cerrarlo o desligar un propósito. |
 | 409 | `no_fee_charged` | Este IBAN virtual no tuvo cobro (el primer fondeo es gratis). Nada que devolver. |
 | 409 | `wallet_not_ready` | La wallet sigue `pending`/`provisioning`. Consulta el detalle hasta que quede `active`. |
 | 422 | `virtual_iban_limit_reached` | Se alcanzó el límite persona-por-propósito al reservar. No crees una segunda clave. |

@@ -5,7 +5,10 @@ slug: zh/changelog
 lang: zh
 source_url: https://docs.cbpayapp.com/zh/changelog
 ---
-## v2.338 · 1 个版本 - 2026年12月2日
+## v2.339 · 2 个版本 - 2026年12月2日
+### v2.339
+**新增**
+- 企业 owner 可以为 KYC/KYB 链接验证一个自定义子域名，支持 TXT 和 DNS-only CNAME 检查、自动 TLS、HTTPS probe、生命周期状态以及回退到规范主机。
 ### v2.338
 **变更**
 - 波动性 swaps（BTC/GOLD/SILVER/PLATINUM）现使用独立限额：单笔等值 100,000 USDT，每账户 24 小时滚动交易量 500,000 USDT。Payouts 和卡片消费保留其独立的共享池（10,000 / 50,000）。

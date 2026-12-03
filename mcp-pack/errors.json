@@ -1,5 +1,5 @@
 {
-  "count": 493,
+  "count": 494,
   "errors": [
     {
       "category": {
@@ -4529,6 +4529,20 @@
         "en": "A person already has a virtual IBAN for this purpose. Reuse it; companies are not subject to this per-purpose cap.",
         "es": "La persona ya tiene un IBAN virtual para ese propósito. Reúsalo; el límite no aplica así a empresas.",
         "zh": "个人账户该 purpose 已有虚拟 IBAN；请复用它，企业不受同样的 purpose 上限。"
+      }
+    },
+    {
+      "category": {
+        "en": "Service (5xx)",
+        "es": "Servicio (5xx)",
+        "zh": "服务端（5xx）"
+      },
+      "code": "shared_iban_close_blocked",
+      "http": 409,
+      "meaning": {
+        "en": "The IBAN serves multiple purposes (shared multi-purpose IBAN) and cannot be closed directly — contact support to close it or unlink a purpose.",
+        "es": "El IBAN sirve a múltiples propósitos (IBAN multipropósito compartido) y no se puede cerrar directamente — contacta a soporte para cerrarlo o desligar un propósito.",
+        "zh": "该 IBAN 服务于多个用途（共享多用途 IBAN），无法直接关闭——请联系支持关闭或解绑某个用途。"
       }
     },
     {

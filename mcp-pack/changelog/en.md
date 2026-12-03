@@ -5,7 +5,10 @@ slug: en/changelog
 lang: en
 source_url: https://docs.cbpayapp.com/en/changelog
 ---
-## v2.338 · 1 version - December 2, 2026
+## v2.339 · 2 versions - December 2, 2026
+### v2.339
+**Added**
+- Company owners can verify one custom subdomain for KYC/KYB links with TXT and DNS-only CNAME checks, automatic TLS provisioning, HTTPS probing, lifecycle states, and canonical-host fallback.
 ### v2.338
 **Changed**
 - Volatile swaps (BTC/GOLD/SILVER/PLATINUM) now use their own limits: 100,000 USDT equivalent per operation and 500,000 USDT rolling 24h volume per account. Payouts and card purchases keep their separate shared pool (10,000 / 50,000).

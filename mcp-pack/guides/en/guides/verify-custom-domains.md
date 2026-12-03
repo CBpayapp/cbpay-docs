@@ -14,7 +14,7 @@ An active company account can use one verified subdomain for hosted KYC/KYB link
 The feature is self-serve for the company owner in the portal at **Settings → Styles → Custom domain** (`/settings/styles`). The same account owner can manage it through the API.
 
 > **Note**
-Use a subdomain that you control, such as `verify.acme.example`. CBPay does not accept apex domains, IP addresses, private hostnames, or domains under CBPay-owned suffixes.
+Use a subdomain that you control, such as `verify.acme.example`. An apex domain is not supported because verification requires a CNAME and most DNS providers do not allow CNAME records at the apex. IP addresses, private hostnames, and domains under CBPay-owned suffixes are not supported.
 ## Lifecycle
 
 ```mermaid
@@ -35,7 +35,8 @@ stateDiagram-v2
 | `pending` | `pending` | The domain was registered but DNS has not passed yet. | Add both records and call `verify`. |
 | `active` | `pending` | TXT and CNAME passed; certificate provisioning is in progress. | Wait for the TLS agent and call `GET` again. |
 | `active` | `active` | DNS and HTTPS are ready. | New KYC/KYB links use the custom host. |
-| `suspended` | `pending` or `failed` | A hard DNS check failed, or TLS could not be served. | Correct DNS/TLS and call `verify` again. Links use the canonical host while suspended. |
+| `suspended` | `pending` | A hard DNS check failed. | Correct DNS and call `verify` again. Links use the canonical host while suspended. |
+| `active` | `failed` | TLS could not be issued or served. | Automatic issuance retries; correct TLS/DNS and call `verify` again. |
 
 ## Configure DNS
 
@@ -149,7 +150,7 @@ The response is `204 No Content`. Links immediately fall back to the canonical h
 
 | HTTP | Code | Solution |
 |---:|---|---|
-| 400 | `invalid_domain` | Use a public hostname with at least two labels; do not use an IP, apex, private hostname, or underscore. |
+| 400 | `invalid_domain` | Use a public hostname with at least two labels; do not use an IP, private hostname, or underscore. Use a subdomain because verification requires a CNAME and apex CNAME records are not generally supported. |
 | 400 | `domain_not_allowed` | Remove a CBPay-owned suffix or ask for an explicitly allowlisted test hostname. |
 | 401 | `unauthorized` | Refresh the credential and send it as a Bearer token. |
 | 403 | `company_account_required` | Use an active company account. |
@@ -171,9 +172,9 @@ See [Errors](https://docs.cbpayapp.com/en/errors) for the common response envelo
 #### Can I use a Cloudflare orange-cloud proxy?
     No. The CNAME must be DNS-only. A proxy hides the required CNAME target and can prevent the TLS challenge from reaching the verification origin.
 #### Can I configure an apex domain such as acme.example?
-    No. Use a delegated subdomain such as `verify.acme.example`. Apex CNAME behavior varies by DNS provider and is not accepted by this feature.
+    Use a delegated subdomain such as `verify.acme.example`. The verification flow requires a CNAME, and most DNS providers do not support CNAME records at the apex.
 #### Why does Google Maps autocomplete degrade on my custom host?
-    Add `https://verify.acme.example/*` to the referrers allowed for your Maps credential in Google Cloud Console. Without that referrer, autocomplete can fall back to manual input; this is separate from DNS verification.
+    The browser key used by Places belongs to CBPay. Ask CBPay Support or Operations to allowlist `https://verify.acme.example/*` for the custom host. Until CBPay allowlists it, autocomplete can degrade to manual input; this is separate from DNS verification.
 #### Does the custom host change my styles?
     No. The invite carries the style snapshot. The domain changes the host only, and existing invites keep their original host and style.
 #### Can I create a second domain while the first is active?

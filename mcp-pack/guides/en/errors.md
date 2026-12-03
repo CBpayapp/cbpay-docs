@@ -514,6 +514,7 @@ endpoints. They are listed here so shared SDKs can keep one error catalog.
 | HTTP | Code | What to do |
 |---:|---|---|
 | 409 | `virtual_iban_limit_reached` | A person already has a virtual IBAN for this purpose. Reuse it; companies are not subject to this per-purpose cap. |
+| 409 | `shared_iban_close_blocked` | The IBAN serves multiple purposes (shared multi-purpose IBAN) and cannot be closed directly — contact support to close it or unlink a purpose. |
 | 409 | `no_fee_charged` | No fee was charged for this virtual IBAN (the first funding IBAN is free). Nothing to refund. |
 | 409 | `wallet_not_ready` | The company wallet is still pending/provisioning. Poll the detail and wait for `active`. |
 | 422 | `virtual_iban_limit_reached` | The person-per-purpose limit was reached while reserving the request. Do not create a second key. |
