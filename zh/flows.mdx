@@ -164,7 +164,7 @@ flowchart LR
 sequenceDiagram
     participant App as 您的应用
     participant CB as CBPay
-    App->>CB: POST /v1/banking/customers（资料，一次性）
+    App->>CB: POST /v1/banking/customer（资料，一次性）
     CB-->>App: webhook banking_customer_status_changed (approved)
     App->>CB: POST /v1/banking/accounts（USD/EUR 账户）
     App->>CB: POST /v1/banking/operations/prepare（报价，免费）

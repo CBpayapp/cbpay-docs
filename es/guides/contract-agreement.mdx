@@ -87,7 +87,7 @@ curl "https://api.qbank.cl/platform/v1/me/contracts/envelopes?page=1&page_size=5
   </Step>
 
   <Step title="Descarga el documento antes de firmar">
-    `GET /v1/me/contracts/{envelopeID}/pdf` devuelve bytes PDF. Guarda el
+    `GET /v1/me/contracts/envelopes/{envelopeID}/pdf` devuelve bytes PDF. Guarda el
     archivo y revisa razón social, dirección, servicios y comisiones. El
     documento ya viene prefirmado por CBPay, pero permanece
     `pending_client` hasta completar la ceremonia.
