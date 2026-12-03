@@ -14,7 +14,7 @@ source_url: https://docs.cbpayapp.com/zh/guides/verify-custom-domains
 企业 owner 可以在门户 **Settings → Styles → Custom domain**（`/settings/styles`）中自助管理，也可以通过 API 管理。
 
 > **注**
-请使用你控制的子域名，例如 `verify.acme.example`。CBPay 不接受 apex 域名、IP 地址、私有主机名或 CBPay 自有后缀下的域名。
+请使用你控制的子域名，例如 `verify.acme.example`。不支持 apex 域名，因为验证要求使用 CNAME，而大多数 DNS 服务商不允许在 apex 上配置 CNAME。也不支持 IP 地址、私有主机名或 CBPay 自有后缀下的域名。
 ## 生命周期
 
 ```mermaid
@@ -33,7 +33,8 @@ stateDiagram-v2
 | `pending` | `pending` | 域名已登记，但 DNS 尚未通过。 | 添加两个记录并调用 `verify`。 |
 | `active` | `pending` | TXT 和 CNAME 已通过，证书正在签发。 | 等待 TLS agent，然后再次使用 `GET` 查询。 |
 | `active` | `active` | DNS 和 HTTPS 已准备好。 | 新的 KYC/KYB 链接使用自定义主机。 |
-| `suspended` | `pending` 或 `failed` | DNS 检查失败或 TLS 无法提供服务。 | 修正 DNS/TLS 后再次调用 `verify`；暂停期间链接使用规范主机。 |
+| `suspended` | `pending` | DNS 发生确定性失败。 | 修正 DNS 后再次调用 `verify`；暂停期间链接使用规范主机。 |
+| `active` | `failed` | TLS 无法签发或提供服务。 | 系统会自动重试签发；修正 TLS/DNS 后再次调用 `verify`。 |
 
 ## 配置 DNS
 
@@ -149,7 +150,7 @@ curl -X DELETE https://api.qbank.cl/platform/v1/account/verify-domains/vd_3f2b1a
 
 | HTTP | 代码 | 解决方法 |
 |---:|---|---|
-| 400 | `invalid_domain` | 使用至少两个 label 的公共 hostname；不要使用 IP、apex、私有 hostname 或 underscore。 |
+| 400 | `invalid_domain` | 使用至少两个 label 的公共 hostname；不要使用 IP、私有 hostname 或 underscore。请使用子域名，因为验证要求 CNAME，而 apex 上通常不支持 CNAME。 |
 | 400 | `domain_not_allowed` | 移除 CBPay 自有后缀，或申请明确 allowlisted 的测试 hostname。 |
 | 401 | `unauthorized` | 刷新凭证并以 Bearer 发送。 |
 | 403 | `company_account_required` | 使用活跃企业账户。 |
@@ -171,9 +172,9 @@ curl -X DELETE https://api.qbank.cl/platform/v1/account/verify-domains/vd_3f2b1a
 #### 可以使用 Cloudflare 橙色代理吗？
     不可以。CNAME 必须 DNS-only。代理会隐藏所需的 CNAME target，并可能阻止 TLS challenge 到达 origin。
 #### 可以配置 apex 域名吗？
-    不可以。请使用 `verify.acme.example` 这样的子域名。
+    请使用 `verify.acme.example` 这样的子域名。验证流程要求 CNAME，而大多数 DNS 服务商不支持在 apex 上配置 CNAME。
 #### 为什么 Google Maps autocomplete 变差了？
-    在 Google Cloud Console 中，将 `https://verify.acme.example/*` 添加到 Maps 凭证允许的 referrer。没有该 referrer 时，autocomplete 可能退回手动输入；这与 DNS 验证独立。
+    Places 使用的 browser key 属于 CBPay。请联系 CBPay 支持或运营团队，为自定义主机 allowlist `https://verify.acme.example/*`。在 CBPay 完成 allowlist 前，autocomplete 可能退回手动输入；这与 DNS 验证独立。
 #### 自定义主机会改变样式吗？
     不会。邀请携带样式快照，域名只改变主机。
 #### 为什么链接使用了规范主机？

@@ -477,6 +477,7 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 | HTTP | 代码 | 处理 |
 |---:|---|---|
 | 409 | `virtual_iban_limit_reached` | 个人账户该 purpose 已有虚拟 IBAN；请复用它，企业不受同样的 purpose 上限。 |
+| 409 | `shared_iban_close_blocked` | 该 IBAN 服务于多个用途（共享多用途 IBAN），无法直接关闭——请联系支持关闭或解绑某个用途。 |
 | 409 | `no_fee_charged` | 该虚拟 IBAN 未收费（首个注资免费），无需退款。 |
 | 409 | `wallet_not_ready` | 钱包仍为 `pending`/`provisioning`；读取详情直到变为 `active`。 |
 | 422 | `virtual_iban_limit_reached` | 预留时达到个人账户的 purpose 上限；不要创建第二个 key。 |

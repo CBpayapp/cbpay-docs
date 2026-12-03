@@ -14,7 +14,7 @@ Una cuenta empresa activa puede usar un subdominio verificado para sus links alo
 La función es self-serve para el owner de la empresa en el portal, en **Settings → Styles → Custom domain** (`/settings/styles`). El mismo owner puede gestionarla por API.
 
 > **Nota**
-Usa un subdominio que controles, por ejemplo `verify.acme.example`. CBPay no acepta dominios apex, direcciones IP, hostnames privados ni dominios bajo sufijos propios de CBPay.
+Usa un subdominio que controles, por ejemplo `verify.acme.example`. El dominio apex no está soportado porque la verificación exige un CNAME y la mayoría de los proveedores DNS no permite registros CNAME en el apex. Tampoco se soportan direcciones IP, hostnames privados ni dominios bajo sufijos propios de CBPay.
 ## Ciclo de vida
 
 ```mermaid
@@ -33,7 +33,8 @@ stateDiagram-v2
 | `pending` | `pending` | El dominio está registrado, pero DNS aún no pasa. | Agrega ambos registros y llama a `verify`. |
 | `active` | `pending` | TXT y CNAME pasaron; se está emitiendo el certificado. | Espera al agente TLS y consulta con `GET`. |
 | `active` | `active` | DNS y HTTPS están listos. | Los links nuevos usan el host propio. |
-| `suspended` | `pending` o `failed` | Falló DNS o TLS no pudo servirse. | Corrige DNS/TLS y llama a `verify` otra vez. Mientras tanto los links usan el host canónico. |
+| `suspended` | `pending` | Falló un check DNS definitivo. | Corrige DNS y llama a `verify` otra vez. Mientras tanto los links usan el host canónico. |
+| `active` | `failed` | TLS no pudo emitirse o servirse. | La emisión se reintenta automáticamente; corrige TLS/DNS y llama a `verify` otra vez. |
 
 ## Configura DNS
 
@@ -149,7 +150,7 @@ La respuesta es `204 No Content`. Los links vuelven de inmediato al host canóni
 
 | HTTP | Código | Solución |
 |---:|---|---|
-| 400 | `invalid_domain` | Usa un hostname público con al menos dos labels; no uses IP, apex, hostname privado ni underscore. |
+| 400 | `invalid_domain` | Usa un hostname público con al menos dos labels; no uses IP, hostname privado ni underscore. Usa un subdominio porque la verificación exige un CNAME y los CNAME en el apex generalmente no están soportados. |
 | 400 | `domain_not_allowed` | Quita el sufijo propio de CBPay o solicita un hostname de prueba allowlisted. |
 | 401 | `unauthorized` | Renueva la credencial y envíala como Bearer. |
 | 403 | `company_account_required` | Usa una cuenta empresa activa. |
@@ -171,9 +172,9 @@ Consulta [Errores](https://docs.cbpayapp.com/es/errors) para el envelope común.
 #### ¿Puedo usar el proxy naranja de Cloudflare?
     No. El CNAME debe ser DNS-only. Un proxy oculta el target requerido y puede impedir que el desafío TLS llegue al origen.
 #### ¿Puedo configurar un dominio apex?
-    No. Usa un subdominio como `verify.acme.example`.
+    Usa un subdominio como `verify.acme.example`. El flujo de verificación exige un CNAME y la mayoría de los proveedores DNS no soporta CNAME en el apex.
 #### ¿Por qué Google Maps autocomplete funciona peor?
-    Agrega `https://verify.acme.example/*` a los referrers permitidos para tu credencial de Maps en Google Cloud Console. Sin ese referrer, autocomplete puede volver a input manual; es independiente de DNS.
+    La browser key usada por Places pertenece a CBPay. Pide a Soporte u Operaciones de CBPay que permita `https://verify.acme.example/*` para el host propio. Mientras CBPay no lo permita, autocomplete puede degradar a input manual; es independiente de DNS.
 #### ¿El host propio cambia mis estilos?
     No. La invitación lleva el snapshot de estilo. El dominio cambia solo el host.
 #### ¿Por qué el link usó el host canónico?
