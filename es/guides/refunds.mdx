@@ -30,7 +30,7 @@ Los cobros por QR, transferencia anunciada, cuenta de depósito dedicada
 y collect **no** se devuelven por este camino (`refund_not_supported`):
 esos rieles no tienen capacidad de devolución en el procesador. Los
 cobros POS se devuelven por el riel crypto con
-`POST /v1/pos/charges/{id}/refunds`.
+`POST /v1/pos/charges/{id}/refund`.
 
 <Warning>
 La **comisión y el margen de cambio no se reembolsan**. Se debita de tu

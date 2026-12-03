@@ -168,7 +168,7 @@ Full recipe in
 sequenceDiagram
     participant App as Your app
     participant CB as CBPay
-    App->>CB: POST /v1/banking/customers (profile, once)
+    App->>CB: POST /v1/banking/customer (profile, once)
     CB-->>App: webhook banking_customer_status_changed (approved)
     App->>CB: POST /v1/banking/accounts (USD/EUR account)
     App->>CB: POST /v1/banking/operations/prepare (quote, free)
