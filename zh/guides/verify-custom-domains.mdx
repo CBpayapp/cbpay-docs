@@ -12,7 +12,7 @@ import { EnvUrls } from "/snippets/env-urls.jsx";
 
 活跃的企业账户可以为托管的 KYC/KYB 链接配置一个已验证的子域名。自定义域名只替换链接的主机名；创建邀请时，品牌和产品样式会随邀请冻结。这样可以发送类似 `https://verify.acme.example/...` 的链接，而不需要迁移验证流程。
 
-企业 owner 可以在门户 **Settings → Styles → Custom domain**（`/settings/styles`）中自助管理，也可以通过 API 管理。
+企业 owner 可以在门户**设置 → 样式 → 域名**（`/settings/styles?tab=domain`）中自助管理。**域名**标签页在尚未配置自定义域名时显示未配置 badge，也可以通过 API 管理。
 
 <Note>
 请使用你控制的子域名，例如 `verify.acme.example`。不支持 apex 域名，因为验证要求使用 CNAME，而大多数 DNS 服务商不允许在 apex 上配置 CNAME。也不支持 IP 地址、私有主机名或 CBPay 自有后缀下的域名。
