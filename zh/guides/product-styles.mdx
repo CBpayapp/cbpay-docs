@@ -10,7 +10,7 @@ import { EnvUrls } from "/snippets/env-urls.jsx";
 
 ## 此配置控制什么
 
-企业账户可以为 Checkout 和 KYC/KYB 使用独立的视觉样式，同时共享品牌名称、徽标、网站、支持邮箱和页脚地址。你可以通过 API 配置；企业 owner 也可以在门户的**设置 → 个人资料 → 样式**中配置。
+企业账户可以为 Checkout 和 KYC/KYB 使用独立的视觉样式，同时共享品牌名称、徽标、网站、支持邮箱和页脚地址。你可以通过 API 配置；企业 owner 也可以在门户的**设置 → 样式**中配置。
 
 API 和门户修改的是同一组账户设置：
 
@@ -158,9 +158,9 @@ curl https://api.qbank.cl/platform/v1/account/branding \
 ## 在企业门户中配置
 
 1. 使用企业 owner 账户登录。
-2. 打开**设置 → 个人资料 → 样式**，或直接打开 `/settings?tab=styles`。
+2. 打开**设置 → 样式**，或直接打开 `/settings/styles`。页面默认打开**品牌**标签页，并支持 `/settings/styles?tab=checkout`、`/settings/styles?tab=kyc` 和 `/settings/styles?tab=domain` 等 deep-link。
 3. 编辑共享品牌：名称、徽标、符号、网站、支持邮箱和页脚地址。
-4. 选择 **Checkout** 或 **KYC/KYB**。设置共享基础颜色，然后展开 **浅色** 和 **深色** 来配置可选的模式调色板。
+4. 使用**品牌**、**Checkout**、**KYC/KYB**和**域名**四个标签页。在对应标签页设置产品颜色，然后展开**浅色**和**深色**配置可选的模式调色板。域名尚未配置时，**域名**标签页显示未配置 badge。
 5. 查看每个产品和模式的合并预览，然后保存。
 
 此标签页仅对企业账户显示，并且更新权限仅限 owner。服务器始终负责最终授权判断。

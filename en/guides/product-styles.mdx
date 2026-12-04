@@ -10,7 +10,7 @@ import { EnvUrls } from "/snippets/env-urls.jsx";
 
 ## What this controls
 
-Company accounts can give Checkout and KYC/KYB their own presentation while keeping one shared brand name, logo, website, support email and footer address. Configure it through the API or, if you are the company owner, in the portal at **Settings → Profile → Styles**.
+Company accounts can give Checkout and KYC/KYB their own presentation while keeping one shared brand name, logo, website, support email and footer address. Configure it through the API or, if you are the company owner, in the portal at **Settings → Styles**.
 
 The API and portal configure the same account-owned settings:
 
@@ -160,9 +160,9 @@ Use `styles.<product>.effective` for a preview of the rendered product, or use i
 ## Configure in the company portal
 
 1. Sign in with the company owner account.
-2. Open **Settings → Profile → Styles**, or go directly to `/settings?tab=styles`.
+2. Open **Settings → Styles**, or go directly to `/settings/styles`. The page opens on the **Brand** tab and supports deep links such as `/settings/styles?tab=checkout`, `/settings/styles?tab=kyc`, and `/settings/styles?tab=domain`.
 3. Edit the shared brand: name, logo, symbol, website, support email and footer address.
-4. Choose **Checkout** or **KYC/KYB**. Set the shared base colors, then expand **Light** and **Dark** to set optional per-mode palettes.
+4. Use the **Brand**, **Checkout**, **KYC/KYB**, and **Domain** tabs. Set product colors in the relevant tab, then expand **Light** and **Dark** to set optional per-mode palettes. **Domain** shows a not-configured badge until a custom domain is set up.
 5. Check the merged preview for each product and mode, then save.
 
 The tab is available only to company accounts and is owner-only. A member or a person account must use the API with the appropriate owner context; the server remains the authority for authorization.

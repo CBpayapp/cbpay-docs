@@ -10,7 +10,7 @@ import { EnvUrls } from "/snippets/env-urls.jsx";
 
 ## Qué controla esta configuración
 
-Las cuentas empresa pueden dar una presentación propia a Checkout y KYC/KYB, manteniendo una marca compartida con nombre, logo, sitio web, correo de soporte y dirección del pie. Puedes configurarlo por API o, si eres owner de la empresa, en el portal en **Ajustes → Perfil → Estilos**.
+Las cuentas empresa pueden dar una presentación propia a Checkout y KYC/KYB, manteniendo una marca compartida con nombre, logo, sitio web, correo de soporte y dirección del pie. Puedes configurarlo por API o, si eres owner de la empresa, en el portal en **Ajustes → Estilos**.
 
 La API y el portal modifican la misma configuración:
 
@@ -158,9 +158,9 @@ Usa `styles.<producto>.effective` para mostrar el resultado real, o sus espejos 
 ## Configurar en el portal empresa
 
 1. Entra con el usuario owner de la empresa.
-2. Abre **Ajustes → Perfil → Estilos** o entra directo a `/settings?tab=styles`.
+2. Abre **Ajustes → Estilos** o entra directo a `/settings/styles`. La página abre en la pestaña **Marca** y admite deep-links como `/settings/styles?tab=checkout`, `/settings/styles?tab=kyc` y `/settings/styles?tab=domain`.
 3. Edita la marca compartida: nombre, logo, símbolo, sitio web, correo de soporte y dirección del pie.
-4. Elige **Checkout** o **KYC/KYB**. Define los colores base compartidos y abre **Claro** y **Oscuro** para configurar paletas opcionales por modo.
+4. Usa las pestañas **Marca**, **Checkout**, **KYC/KYB** y **Dominio**. Define los colores del producto en la pestaña correspondiente y abre **Claro** y **Oscuro** para configurar paletas opcionales por modo. **Dominio** muestra un badge de “sin configurar” hasta que se configure un dominio propio.
 5. Revisa el preview mergeado de cada producto y modo, y guarda.
 
 La pestaña solo aparece para cuentas empresa y es owner-only. El servidor sigue siendo la autoridad para autorización.

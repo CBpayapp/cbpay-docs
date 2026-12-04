@@ -12,7 +12,7 @@ import { EnvUrls } from "/snippets/env-urls.jsx";
 
 Una cuenta empresa activa puede usar un subdominio verificado para sus links alojados de KYC/KYB. El host propio reemplaza solo el host del link; la marca y el estilo del producto quedan congelados en la invitación al crear el link. Así puedes enviar un link como `https://verify.acme.example/...` sin mover el flujo de verificación ni exponer infraestructura del proveedor.
 
-La función es self-serve para el owner de la empresa en el portal, en **Settings → Styles → Custom domain** (`/settings/styles`). El mismo owner puede gestionarla por API.
+La función es self-serve para el owner de la empresa en el portal, en **Ajustes → Estilos → Dominio** (`/settings/styles?tab=domain`). La pestaña **Dominio** muestra un badge de “sin configurar” hasta que se configure un dominio propio. El mismo owner puede gestionarla por API.
 
 <Note>
 Usa un subdominio que controles, por ejemplo `verify.acme.example`. El dominio apex no está soportado porque la verificación exige un CNAME y la mayoría de los proveedores DNS no permite registros CNAME en el apex. Tampoco se soportan direcciones IP, hostnames privados ni dominios bajo sufijos propios de CBPay.
