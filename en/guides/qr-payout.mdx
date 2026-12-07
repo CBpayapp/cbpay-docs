@@ -94,10 +94,10 @@ carries a fixed one:
   on confirm. With a fixed amount, the confirm must send exactly that
   amount.
 - **Static** PIX QRs are supported (the printed/reusable ones with the key
-  embedded). A **dynamic** QR (payload carrying the PSP's URL instead of a
-  key) answers `400` with
-  `dynamic pix qr codes are not supported yet` — ask the beneficiary for
-  their PIX key and use the [`pix`](/en/guides/payout-corridors#examples-by-country) method.
+  embedded). BACEN **dynamic** COB and COBV QRs are supported too: the scan
+  resolves the signed location and returns a `provider_reference` ending in
+  `#txid`. Follow the [dynamic PIX guide](/en/guides/pix-dynamic) for the
+  resolution, due-date and rail rules.
 - A tampered or truncated payload answers `400` (invalid CRC checksum).
 
 </Tab>
@@ -249,7 +249,7 @@ payload when reconciling an ambiguous response.
 
 | HTTP | Code | What to do |
 |---|---|---|
-| 400 | `invalid_qr_payload` | The QR is unreadable, corrupt or a dynamic QR (not supported) — nothing was created and your key was not consumed; ask the payer for a static QR |
+| 400 | `invalid_qr_payload` | The QR is unreadable, corrupt, expired, paid, removed or has an invalid signature. If the active rail cannot carry a dynamic `txid`, the rejection is pre-insert and your key is not consumed; use a compatible DICT/txid rail and do not retry the same key. Ask for a fresh QR only if the QR was corrupt. |
 | 400 | `idempotency_key_required` | Reusable static QRs require an explicit `idempotency_key` on confirm |
 | 402 | `insufficient_funds` | Top up your balance and retry with the same key |
 | 403 | `compliance_hold` | The payout was held for review and was not processed: no funds moved and your `idempotency_key` was not consumed. The portal shows a copyable reference line with UTC time, error code and short request ID; the exact compliance reason is not disclosed |
@@ -273,8 +273,9 @@ can be paid legitimately more than once — that is why the confirm requires
 an explicit `idempotency_key` per payment.
 </Accordion>
 <Accordion title="Are dynamic QRs supported?">
-Not yet — a dynamic QR answers `invalid_qr_payload` (400) with guidance.
-Ask the payer for the static QR of the destination.
+Yes. BACEN COB and COBV QRs resolve during scan and are re-resolved during
+confirm. Use the exact scanned reference, including `#txid`; see the
+[dynamic PIX guide](/en/guides/pix-dynamic).
 </Accordion>
 <Accordion title="Which FX rate applies?">
 The same as a regular payout: the rate quoted at confirm, frozen for that

@@ -164,7 +164,7 @@ final result is unknown.
 | Location cannot resolve temporarily | `502 payout_provider_failed` | Do not resend. Read the payout; if transient, scan again and use a new key. |
 | Same location now has another `txid` | `202` pending then failed/refunded | Scan the QR again and confirm the new `provider_reference`. |
 | Amount changed | Failed payout, refunded | Show the new amount from a fresh scan; use a new key. |
-| Dynamic confirm without txid passthrough | `400 invalid_qr_payload` (pre-insert) | Use a compatible DICT/txid rail; do not retry the same key. Ask for a fresh QR only if the QR was corrupt. |
+| Dynamic confirm without txid passthrough | `422` rail error | Use a supported rail or a static QR; never remove the txid. |
 
 For any post-insert ambiguity, the client—not CBPay—decides when to retry.
 Never re-enqueue or resend a money operation with the same key after a
@@ -191,7 +191,7 @@ curl https://api.qbank.cl/platform/v1/payouts/<payoutID> \
 | 400 | `invalid_request` | Send `country`, `currency` and the required `qr_payload`/reference fields. |
 | 409 | `idempotency_conflict` | Keep the original key and payload; use a new key only for a new scan. |
 | 422 | `core_rejected` | Read the failed payout; the debit was refunded. Resolve the returned business reason. |
-| 400 | `invalid_qr_payload` | The active rail cannot carry the dynamic txid. This is rejected before insert and does not consume the idempotency key. Use a compatible DICT/txid rail; do not retry the same key. Ask for a fresh QR only if the QR was corrupt. |
+| 422 | `rail_unsupported` | The active rail cannot carry the dynamic txid. Do not pay the bare key. |
 | 502 | `payout_provider_failed` | Treat the result as unknown, read the payout, then follow the scan-again path. |
 
 See the [central error catalog](/en/errors) for authentication and account

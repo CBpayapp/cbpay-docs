@@ -4,6 +4,30 @@ icon: "clock-rotate-left"
 description: "API and documentation change history"
 ---
 
+<Update label="2026年12月6日" description="v2.343 · 1 个版本">
+### v2.343
+**新增**
+- 支持 COB 与 COBV BACEN 动态 PIX 二维码：scan 解析签名收款，confirm
+  重新解析并保留 `#txid`，通过兼容通道付款。过期、已付款、已移除或签名
+  无效的收款会被拒绝；insert 后的不明确结果会对账为失败并退款。
+</Update>
+<Update label="2026年12月4日" description="v2.342 · 1 个版本">
+### v2.342
+**变更**
+
+- 经典 OCR v2.24–v2.27 增加了日期、城市/ZIP 和持有人证据的保守拒绝规则
+  与别名。公共 endpoint、webhook、结果和提供方身份均未改变。
+- OCV Unknown Watch 继续观察低置信度、near-miss、人工 override 和单一阻断
+  项计数。F3 结论为 **NO-MOVE**；持有人工作转入 F2-holder。
+</Update>
+<Update label="2026年12月3日" description="v2.341 · 2 个版本">
+### v2.341
+**修复**
+- 失败的虚拟 IBAN 申请现会保留其真实的提供方原因（例如拒绝详情），而不会在未收费时显示误导性的费用退款错误。已受影响的行会在下次读取时自动修复。
+### v2.340
+**变更**
+- 托管式银行卡结账（`/pay/cards/`）现已应用完整品牌样式：三种品牌颜色作用于页眉、支付按钮、焦点状态、计时器、链接和图标（对比度符合可读性），银行卡表单（含 Kushki 托管字段）继承结账主题。
+</Update>
 <Update label="2026年12月2日" description="v2.339 · 2 个版本">
 ### v2.339
 **新增**
