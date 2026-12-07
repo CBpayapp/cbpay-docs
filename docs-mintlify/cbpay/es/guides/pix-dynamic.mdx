@@ -138,7 +138,7 @@ curl https://api.qbank.cl/platform/v1/payouts/<payoutID> \
 | 400 | `invalid_request` | Completa país, moneda y campos obligatorios. |
 | 409 | `idempotency_conflict` | Conserva la clave y payload originales. |
 | 422 | `core_rejected` | Lee el payout; el débito fue devuelto. |
-| 422 | `rail_unsupported` | El riel no lleva el txid; no pagues la llave sola. |
+| 400 | `invalid_qr_payload` | El riel no puede llevar el txid. Se rechaza antes del insert y no consume la clave de idempotencia. Usa un riel compatible con DICT/txid; no reintentes la misma clave. Pide un QR fresco solo si el QR venía corrupto. |
 | 502 | `payout_provider_failed` | Trátalo como desconocido, lee y sigue el flujo de re-scan. |
 
 ## FAQ
