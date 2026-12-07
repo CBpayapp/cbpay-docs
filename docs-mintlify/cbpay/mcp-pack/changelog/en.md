@@ -5,7 +5,34 @@ slug: en/changelog
 lang: en
 source_url: https://docs.cbpayapp.com/en/changelog
 ---
-## v2.338 · 1 version - December 2, 2026
+## v2.343 · 1 version - December 6, 2026
+### v2.343
+**Added**
+- Dynamic BACEN PIX QR support for COB and COBV: scan resolves the signed
+  charge and confirm re-resolves it, preserves the `#txid`, and pays through
+  the supported rail. Expired, paid, removed or invalidly signed charges are
+  rejected; ambiguous post-insert outcomes reconcile to failed with refund.
+## v2.342 · 1 version - December 4, 2026
+### v2.342
+**Changed**
+
+- Classic OCR v2.24–v2.27 adds conservative date, city/ZIP, and holder
+  evidence vetoes and aliases. Public endpoints, webhooks, outcomes, and
+  provider identity are unchanged.
+- OCV Unknown Watch now remains the observability path for low-confidence,
+  near-miss, human override, and single-blocker counts. F3 is **NO-MOVE**;
+  holder work redirects to F2-holder.
+## v2.341 · 2 versions - December 3, 2026
+### v2.341
+**Fixed**
+- Failed virtual IBAN requests now keep their real provider reason (e.g. the decline detail) instead of showing a misleading fee-refund error when no fee was charged. Rows already affected repair themselves the next time they are read.
+### v2.340
+**Changed**
+- Hosted card checkout (`/pay/cards/`) now applies the full brand style: the three brand colors theme the header, pay button, focus states, timer, links and icons with readable contrast, and the card form (including Kushki hosted fields) inherits the checkout theme.
+## v2.339 · 2 versions - December 2, 2026
+### v2.339
+**Added**
+- Company owners can verify one custom subdomain for KYC/KYB links with TXT and DNS-only CNAME checks, automatic TLS provisioning, HTTPS probing, lifecycle states, and canonical-host fallback.
 ### v2.338
 **Changed**
 - Volatile swaps (BTC/GOLD/SILVER/PLATINUM) now use their own limits: 100,000 USDT equivalent per operation and 500,000 USDT rolling 24h volume per account. Payouts and card purchases keep their separate shared pool (10,000 / 50,000).

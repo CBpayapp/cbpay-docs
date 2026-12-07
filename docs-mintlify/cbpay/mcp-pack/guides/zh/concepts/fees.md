@@ -237,6 +237,7 @@ The following service identifiers are present in the product configuration:
 | `banking_return` | 每次成功对账后收取银行退回或召回费用；按操作幂等 |
 | `banking_monthly` | 具有活跃 banking 档案的账户月费；每日 worker 按 `YYYY-MM` 周期收取一次固定费用 |
 | `banking_transfer_sepa_instant` | SEPA Instant transfer; charged only when configured |
+| `banking_transfer_fps` | 英国 Faster Payments 出账转账；仅在配置后收取 |
 | `banking_virtual_iban` | Virtual IBAN lifecycle service; charged only when configured |
 
 Amounts, payer, settlement timing and provider onboarding terms remain

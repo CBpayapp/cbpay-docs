@@ -199,6 +199,10 @@ de la identidad del replay. Consulta el estado vivo con
 | 422 | `verification_kind_mismatch` | El kind de la verificación no calza con el producto (KYC ⇒ persona/INDIVIDUAL, KYB ⇒ empresa/COMPANY) |
 | 422 | `verification_invalid` | Referenciaste una verificación de onboarding propio donde se exige la de un tercero |
 | 403 | `company_account_required` | La verificación de terceros (links/submissions KYC-KYB) es solo para cuentas empresa |
+| 400 | `domain_not_allowed` | El dominio no está permitido (apex propios y hostnames no públicos se rechazan) |
+| 404 | `domain_not_found` | No hay dominio de verificación con ese id en tu cuenta |
+| 409 | `domain_claimed` | El dominio ya está registrado en otra cuenta |
+| 409 | `domain_already_configured` | Tu cuenta ya tiene un dominio de verificación (elimínalo primero para reemplazar) |
 | 400 | `invalid_child` | Falta el id de la invitación hija — pasa el `child_link_id` de `GET /v1/me/verification/children` |
 | 409 | `already_verified` | Pediste link de onboarding con la cuenta ya verificada |
 | 409 | `superseded` | El ID de verificación es una tumba migrada congelada; sus lecturas vienen del caso vivo | No decidas, subas evidencia, crees links de liveness ni hagas presign/confirm o PATCH de banking intent sobre la tumba. Lee `migrated_to` y opera el caso vivo |
@@ -493,6 +497,7 @@ Se incluyen aquí para que los SDK compartidos mantengan un solo catálogo.
 | HTTP | Código | Qué hacer |
 |---:|---|---|
 | 409 | `virtual_iban_limit_reached` | La persona ya tiene un IBAN virtual para ese propósito. Reúsalo; el límite no aplica así a empresas. |
+| 409 | `shared_iban_close_blocked` | El IBAN sirve a múltiples propósitos (IBAN multipropósito compartido) y no se puede cerrar directamente — contacta a soporte para cerrarlo o desligar un propósito. |
 | 409 | `no_fee_charged` | Este IBAN virtual no tuvo cobro (el primer fondeo es gratis). Nada que devolver. |
 | 409 | `wallet_not_ready` | La wallet sigue `pending`/`provisioning`. Consulta el detalle hasta que quede `active`. |
 | 422 | `virtual_iban_limit_reached` | Se alcanzó el límite persona-por-propósito al reservar. No crees una segunda clave. |
