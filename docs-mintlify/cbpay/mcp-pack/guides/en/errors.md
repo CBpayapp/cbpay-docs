@@ -217,6 +217,10 @@ part of the replay identity. Read the live status with
 | 422 | `verification_kind_mismatch` | The verification kind does not match the product (KYC ⇒ person/INDIVIDUAL, KYB ⇒ company/COMPANY) |
 | 422 | `verification_invalid` | You referenced an own-onboarding verification where a third-party one is required |
 | 403 | `company_account_required` | Third-party verification (KYC/KYB links/submissions) is for company accounts only |
+| 400 | `domain_not_allowed` | The domain is not allowed (own apexes and non-public hostnames are rejected) |
+| 404 | `domain_not_found` | No verification domain with that id on your account |
+| 409 | `domain_claimed` | The domain is already registered to another account |
+| 409 | `domain_already_configured` | Your account already has a verification domain (delete it first to replace) |
 | 400 | `invalid_child` | The child invite id is missing — pass the `child_link_id` from `GET /v1/me/verification/children` |
 | 409 | `already_verified` | Onboarding link requested with an already-verified account |
 | 409 | `superseded` | The verification ID is a frozen migrated tombstone; its data is served from the live case | Do not decide, upload evidence, create liveness links, presign/confirm documents, or patch banking intent on the tombstone. Read the response's `migrated_to` ID and operate that live case instead |
@@ -510,6 +514,7 @@ endpoints. They are listed here so shared SDKs can keep one error catalog.
 | HTTP | Code | What to do |
 |---:|---|---|
 | 409 | `virtual_iban_limit_reached` | A person already has a virtual IBAN for this purpose. Reuse it; companies are not subject to this per-purpose cap. |
+| 409 | `shared_iban_close_blocked` | The IBAN serves multiple purposes (shared multi-purpose IBAN) and cannot be closed directly — contact support to close it or unlink a purpose. |
 | 409 | `no_fee_charged` | No fee was charged for this virtual IBAN (the first funding IBAN is free). Nothing to refund. |
 | 409 | `wallet_not_ready` | The company wallet is still pending/provisioning. Poll the detail and wait for `active`. |
 | 422 | `virtual_iban_limit_reached` | The person-per-purpose limit was reached while reserving the request. Do not create a second key. |

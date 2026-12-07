@@ -95,7 +95,10 @@ carries a fixed one:
   key) answers `400` with
   `dynamic pix qr codes are not supported yet` — ask the beneficiary for
   their PIX key and use the [`pix`](https://docs.cbpayapp.com/en/guides/payout-corridors#examples-by-country) method.
-- A tampered or truncated payload answers `400` (invalid CRC checksum).
+- A tampered or truncated payload answers `400` (invalid CRC checksum). For
+  generic BACEN dynamic COB/COBV QRs, follow the dedicated
+  [dynamic PIX guide](https://docs.cbpayapp.com/en/guides/pix-dynamic): the scan resolves the signed
+  location and returns a `provider_reference` ending in `#txid`.
 
 ## 2. Confirm the payment (charged here)
 
@@ -259,8 +262,9 @@ One-time QRs (fixed reference) admit a single payment. Reusable static QRs
 can be paid legitimately more than once — that is why the confirm requires
 an explicit `idempotency_key` per payment.
 #### Are dynamic QRs supported?
-Not yet — a dynamic QR answers `invalid_qr_payload` (400) with guidance.
-Ask the payer for the static QR of the destination.
+Yes. BACEN COB and COBV QRs resolve during scan and are re-resolved during
+confirm. Use the exact scanned reference, including `#txid`; see the
+[dynamic PIX guide](https://docs.cbpayapp.com/en/guides/pix-dynamic).
 #### Which FX rate applies?
 The same as a regular payout: the rate quoted at confirm, frozen for that
 operation, with your spread already inside.

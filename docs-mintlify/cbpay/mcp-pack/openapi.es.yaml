@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.338'
+  version: '2.339'
   description: 'CBPay es una plataforma de pagos multimoneda: payouts y cobros fiat
 
     en toda América Latina, transferencias internas, fondeo y retiros
@@ -1278,6 +1278,155 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           description: account_required o account_blocked.
+  /v1/account/verify-domains:
+    post:
+      tags:
+      - Verification
+      operationId: createVerifyDomain
+      summary: Registra tu subdominio de verificación
+      description: 'Registra un subdominio propio (ej. verifica.tuempresa.cl) para que los links KYC/KYB que crees se sirvan con tu host más tus estilos de marca (la marca viaja con el invite, no con el host). Devuelve instrucciones DNS: apunta el CNAME (solo DNS, sin proxy) y publica el TXT, luego llama a verify. Solo cuentas empresa, rol owner. Un dominio por cuenta (v1): elimínalo primero para reemplazar. 409 domain_claimed nunca revela al dueño actual. 503 custom_domains_unavailable mientras el ambiente no tenga target de origen.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - domain
+              properties:
+                domain:
+                  type: string
+                  example: verifica.acme.example
+            example:
+              domain: verifica.acme.example
+      responses:
+        '201':
+          description: Dominio pendiente con instrucciones DNS.
+          content:
+            application/json:
+              example:
+                id: vd_3f2b1a09
+                domain: verifica.acme.example
+                status: pending
+                tls_status: pending
+                instructions:
+                  cname_target: custom-verify.cbpayapp.com
+                  cname_host: verifica.acme.example
+                  txt_host: _cbpay-verify.verifica.acme.example
+                  txt_value: a1b2c3d4e5f60718293a4b5c6d7e8f90
+                  note: Point the CNAME (DNS-only, no proxy) and publish the TXT, then call verify. Propagation may take a few minutes.
+                hint: add the DNS records, wait for propagation, then call verify
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: company_account_required, account_blocked u owner_required.
+        '409':
+          description: domain_claimed o domain_already_configured.
+        '429':
+          description: too_many_requests (10 creaciones/hora por cuenta).
+        '503':
+          description: custom_domains_unavailable (ambiente sin provisionar).
+    get:
+      tags:
+      - Verification
+      operationId: listVerifyDomains
+      summary: Lee tu dominio de verificación
+      description: 'Lee el dominio de verificación de la cuenta (v1: cero o uno, en forma de lista). Lectura pura: nunca gatilla chequeos DNS. Solo cuentas empresa.'
+      responses:
+        '200':
+          description: Dominios de verificación de la cuenta.
+          content:
+            application/json:
+              example:
+                domains:
+                - id: vd_3f2b1a09
+                  domain: verifica.acme.example
+                  status: active
+                  tls_status: active
+                  instructions:
+                    cname_target: custom-verify.cbpayapp.com
+                    cname_host: verifica.acme.example
+                    txt_host: _cbpay-verify.verifica.acme.example
+                    txt_value: a1b2c3d4b5c6d7e8f90a1b2c3d4e5f60718
+                    note: Point the CNAME (DNS-only, no proxy) and publish the TXT, then call verify. Propagation may take a few minutes.
+                  verified_at: '2026-12-02T14:00:00Z'
+                  tls_active_at: '2026-12-02T14:06:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: company_account_required o account_blocked.
+  /v1/account/verify-domains/{id}:
+    delete:
+      tags:
+      - Verification
+      operationId: deleteVerifyDomain
+      summary: Elimina el dominio de verificación
+      description: Elimina el dominio de verificación de la cuenta. Los links vuelven al canónico de inmediato; el vhost TLS cae en la siguiente corrida del agente. Solo cuentas empresa, rol owner.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Dominio eliminado.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: company_account_required, account_blocked u owner_required.
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/account/verify-domains/{id}/verify:
+    post:
+      tags:
+      - Verification
+      operationId: verifyVerifyDomain
+      summary: Verifica el DNS y activa el dominio
+      description: Revisa el TXT y el CNAME contra DNS vivo y activa el dominio; el TLS se emite solo y los links usan el host propio solo tras un probe HTTPS real exitoso. Siempre 200 con el detalle por check (apto para polling); 503 dns_check_failed solo cuando no se pudo contactar al DNS (estado intacto). Una falla dura suspende el dominio y los links vuelven al canónico. Solo cuentas empresa, rol owner.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Resultado de la verificación con detalle por check.
+          content:
+            application/json:
+              example:
+                id: vd_3f2b1a09
+                domain: verifica.acme.example
+                status: active
+                tls_status: pending
+                instructions:
+                  cname_target: custom-verify.cbpayapp.com
+                  cname_host: verifica.acme.example
+                  txt_host: _cbpay-verify.verifica.acme.example
+                  txt_value: a1b2c3d4e5f60718293a4b5c6d7e8f90
+                  note: Point the CNAME (DNS-only, no proxy) and publish the TXT, then call verify. Propagation may take a few minutes.
+                verified_at: '2026-12-02T14:00:00Z'
+                checks:
+                  txt:
+                    ok: true
+                    detail: token found
+                  cname:
+                    ok: true
+                    detail: points to origin
+                hint: domain verified; TLS is being provisioned
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: company_account_required, account_blocked u owner_required.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          description: too_many_requests (10 verificaciones/hora por cuenta).
+        '503':
+          description: dns_check_failed o custom_domains_unavailable.
   /v1/aml/catalogs:
     get:
       tags:
@@ -5977,7 +6126,7 @@ paths:
       - Banca
       operationId: createVirtualIBAN
       summary: Solicitar un IBAN virtual EUR
-      description: 'Solicita una asignación durable de IBAN virtual para la cuenta autenticada. `funding_usdt` es el propósito por defecto; `banking_eur` exige el producto Banca. La plataforma completa el registrant V3 desde el perfil KYC/KYB aprobado. Los campos opcionales de documento e incorporación aceptan aliases snake_case y camelCase. Las cuentas empresa también aceptan trading_website, business_activity, is_micro_enterprise, expected_turnover y un par documental por UBO (ubo_{i}_document_issued_country, ubo_{i}_document_expiration_date, índice de UBO base cero, aliases camelCase aceptados): el riel corporativo exige un documento completo por UBO. Las correcciones de identidad del UBO (ubo_{i}_first_name, ubo_{i}_last_name, ubo_{i}_birth_date) pisan un KYB con datos erróneos sin re-verificar; las fechas de nacimiento (persona y UBOs) deben dar edad 16–85. tax_number funciona en AMBAS ramas: una persona/empresa US debe dar un SSN/EIN válido de 9 dígitos; otros países validan formatos conocidos (RUT CL, NINO/UTR GB) y omiten valores inválidos en vez de fallar. Los nombres se pliegan al charset latino del riel (José→Jose) y las direcciones validan el zip por país, con address_zip como corrección cuando el zip del KYC viene malo. Los valores ya presentes en el perfil KYB aprobado (incorporación, sitio web, industria, documentos UBO) se autocompletan — los overrides solo cubren lo que el perfil no trae, y el override explícito siempre gana. Si faltan rutas requeridas responde `422 registrant_incomplete` y lista las rutas faltantes en `message`.'
+      description: 'Solicita una asignación durable de IBAN virtual para la cuenta autenticada. `funding_usdt` es el propósito por defecto; `banking_eur` exige el producto Banca. La plataforma completa el registrant V3 desde el perfil KYC/KYB aprobado. Los campos opcionales de documento e incorporación aceptan aliases snake_case y camelCase. Las cuentas empresa también aceptan trading_website, business_activity, is_micro_enterprise, expected_turnover y un par documental por UBO (ubo_{i}_document_issued_country, ubo_{i}_document_expiration_date, índice de UBO base cero, aliases camelCase aceptados): el riel corporativo exige un documento completo por UBO. Las correcciones de identidad del UBO (ubo_{i}_first_name, ubo_{i}_last_name, ubo_{i}_birth_date) pisan un KYB con datos erróneos sin re-verificar; las fechas de nacimiento (persona y UBOs) deben dar edad 16–85. tax_number funciona en AMBAS ramas: una persona/empresa US debe dar un SSN/EIN válido de 9 dígitos; otros países validan formatos conocidos (RUT CL, NINO/UTR GB) y omiten valores inválidos en vez de fallar. Los nombres se pliegan al charset latino del riel (José→Jose) y las direcciones validan el zip por país, con address_zip como corrección cuando el zip del KYC viene malo. Los valores ya presentes en el perfil KYB aprobado (incorporación, sitio web, industria, documentos UBO) se autocompletan — los overrides solo cubren lo que el perfil no trae, y el override explícito siempre gana. Los valores ya declarados en la solicitud previa más reciente de la misma cuenta se reutilizan igual (fechas vencidas se vuelven a pedir). Si faltan rutas requeridas responde `422 registrant_incomplete` y lista las rutas faltantes en `message`.'
       requestBody:
         required: true
         content:
@@ -6268,6 +6417,57 @@ paths:
           description: invalid_range.
         '403':
           description: Account or service permission denied.
+        '503':
+          description: Banca is unavailable.
+  /v1/banking/virtual-ibans/preview:
+    post:
+      tags:
+      - Banca
+      operationId: previewVirtualIBAN
+      summary: Previsualizar campos faltantes del titular para un IBAN virtual
+      description: 'Dry-run sin estado de la solicitud de IBAN virtual: ejecuta los mismos gates y el mismo builder que create con overrides vacíos y devuelve solo rutas de llaves {known, missing} — jamás valores PII. Los valores ya declarados en la solicitud previa más reciente de la misma cuenta se reutilizan (los overrides explícitos siempre ganan; fechas vencidas se vuelven a pedir). Los purposes GB devuelven 409 corridor_disabled con el corredor apagado.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                purpose:
+                  type: string
+                  enum:
+                  - funding_usdt
+                  - banking_eur
+                  - funding_gbp
+                  - banking_gbp
+                  default: funding_usdt
+            examples:
+              funding:
+                value:
+                  purpose: funding_usdt
+      responses:
+        '200':
+          description: Rutas de llaves conocidas y faltantes del registrant.
+          content:
+            application/json:
+              examples:
+                partial:
+                  value:
+                    purpose: funding_usdt
+                    account_type: person
+                    known:
+                    - individual.firstName
+                    - individual.address.city
+                    missing:
+                    - individual.document.issuedCountryCode
+                    - individual.document.expirationDate
+        '400':
+          description: invalid_json o invalid_purpose.
+        '403':
+          description: Account or service permission denied.
+        '409':
+          description: corridor_disabled (corredor payin GB apagado).
         '503':
           description: Banca is unavailable.
   /v1/banking/virtual-ibans/{virtualIBANID}:
@@ -15579,6 +15779,128 @@ paths:
           $ref: '#/components/responses/AccountRequired'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /v1/movements/feed:
+    get:
+      tags:
+      - Saldos
+      operationId: listMovementsFeed
+      summary: Listar feed unificado de dinero
+      description: Movimientos pendientes + liquidados de la cuenta que llama en una sola línea de tiempo (cobros, pagos, depósitos crypto incluyendo retenidos en revisión, retiros crypto, transferencias, devoluciones). Cada fila trae created_at (creación del negocio) más credited_at (liquidación; ausente mientras está pendiente). Solo lectura; la cartola del ledger sigue siendo la verdad contable.
+      parameters:
+      - $ref: '#/components/parameters/page'
+      - $ref: '#/components/parameters/pageSize'
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date
+        description: Filtra desde esta fecha (YYYY-MM-DD, zona horaria de la organización, inclusiva).
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date
+        description: Filtra hasta esta fecha (YYYY-MM-DD, zona horaria de la organización, inclusiva).
+      - name: direction
+        in: query
+        description: Filtra por dirección del dinero (all/in/out).
+        schema:
+          type: string
+          enum:
+          - all
+          - in
+          - out
+      - name: product
+        in: query
+        description: Filtro de producto separado por comas (los valores desconocidos se ignoran).
+        schema:
+          type: string
+          example: payins,crypto_deposits,payin_refunds
+      - name: status
+        in: query
+        description: Estados crudos de origen separados por comas.
+        schema:
+          type: string
+          example: pending,processing,held
+      - name: q
+        in: query
+        description: Búsqueda libre por id, referencia, hash tx, contraparte, red, moneda, país y monto (máx 128 caracteres).
+        schema:
+          type: string
+          maxLength: 128
+      - name: sort
+        in: query
+        description: Orden cronológico por creación del negocio.
+        schema:
+          type: string
+          enum:
+          - newest
+          - oldest
+      responses:
+        '200':
+          description: Feed unificado paginado con has_more honesto.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - page
+                - page_size
+                - has_more
+                - movements
+                properties:
+                  page:
+                    type: integer
+                  page_size:
+                    type: integer
+                  has_more:
+                    type: boolean
+                  movements:
+                    type: array
+                    items:
+                      type: object
+              example:
+                page: 1
+                page_size: 50
+                has_more: false
+                movements:
+                - feed_id: payins:7d5c2f0a-1e9b-4a6d-8f3c-0b2a1d9e8c7f
+                  created_at: '2026-12-01T10:00:00Z'
+                  credited_at: '2026-12-01T10:05:00Z'
+                  id: 7d5c2f0a-1e9b-4a6d-8f3c-0b2a1d9e8c7f
+                  product: payins
+                  direction: in
+                  title_key: payin_received
+                  asset: USDT
+                  amount: '100.000000'
+                  status: credited
+                  country: CL
+                  currency: CLP
+                  detail_path: /v1/payins/7d5c2f0a-1e9b-4a6d-8f3c-0b2a1d9e8c7f
+                - feed_id: crypto_deposits:9a8b7c6d-5e4f-3a2b-1c0d-e9f8a7b6c5d4
+                  created_at: '2026-12-01T11:00:00Z'
+                  id: 9a8b7c6d-5e4f-3a2b-1c0d-e9f8a7b6c5d4
+                  product: crypto_deposits
+                  direction: in
+                  title_key: crypto_deposit_held
+                  asset: USDT
+                  amount: '50.000000'
+                  status: held
+                  network: tron
+                  tx_id: b1946ac92492d2347c6235b4d26111
+        '400':
+          description: Rango, dirección, orden o búsqueda inválidos (invalid_range/invalid_direction/invalid_sort/invalid_q).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: invalid_direction
+                message: direction must be in, out or all
+        '403':
+          $ref: '#/components/responses/AccountRequired'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /v1/otp/challenges:
     post:
       tags:
@@ -20319,7 +20641,7 @@ paths:
       - Payouts
       operationId: payoutQrConfirm
       summary: Confirmar un payout por QR (Bolivia, Brasil)
-      description: 'Paso 2 del payout por QR (Bolivia y Brasil/PIX), cobrado exactamente igual que un payout normal: el monto local se convierte a **la tasa de tu cuenta** y se debita `usdt_amount + comisión fija`. El resultado es **síncrono** — la respuesta trae el estado final (`completed`, o `failed` con reembolso automático). Requiere una llave de idempotencia como toda operación que mueve dinero. En Bolivia la referencia escaneada es de un solo uso (un QR = un pago); en Brasil un **QR PIX estático es reutilizable por diseño** — págalo de nuevo con una llave distinta, y un intento fallido jamás inutiliza el QR. `amount` es siempre obligatorio; en Brasil, si el QR PIX trae monto fijo debe coincidir exacto — un mismatch responde `422` con el payout en `status: failed` y el reembolso ya aplicado (los QR de monto abierto pagan lo que envíes).'
+      description: 'Paso 2 del payout por QR (Bolivia y Brasil/PIX), cobrado exactamente igual que un payout normal: el monto local se convierte a **la tasa de tu cuenta** y se debita `usdt_amount + comisión fija`. El resultado es **síncrono** — la respuesta trae el estado final (`completed`, o `failed` con reembolso automático). Requiere una llave de idempotencia como toda operación que mueve dinero. En Bolivia la referencia escaneada es de un solo uso (un QR = un pago); en Brasil un **QR PIX estático es reutilizable por diseño** — págalo de nuevo con una llave distinta, y un intento fallido jamás inutiliza el QR. `amount` es siempre obligatorio; en Brasil, si el QR PIX trae monto fijo debe coincidir exacto — un mismatch responde `422` con el payout en `status: failed` y el reembolso ya aplicado (los QR de monto abierto pagan lo que envíes). Los QR PIX dinámicos (COB inmediato, COBV con vencimiento) se resuelven en vivo en el scan y se re-resuelven en fresco en el confirm: el monto debe coincidir con el final resuelto. Una cuenta que cambió, venció o dejó de resolver falla post-insert y se concilia a failed con reembolso automático — lee el mensaje del payout y escanea de nuevo con una llave nueva. Las referencias dinámicas son de un solo uso (a diferencia de los estáticos reutilizables).'
       parameters:
       - $ref: '#/components/parameters/idempotencyKeyHeader'
       requestBody:
@@ -20347,7 +20669,7 @@ paths:
                   default: BOB
                 provider_reference:
                   type: string
-                  description: Del paso de escaneo.
+                  description: Del paso de escaneo (las referencias dinámicas llevan sufijo `#txid=`).
                 amount:
                   type: string
                   description: Monto local como string decimal positivo.
@@ -20447,14 +20769,21 @@ paths:
                 updated_at: '2026-07-07T12:00:01Z'
                 idempotency_hit: true
         '400':
-          description: invalid_request / idempotency_key_required / invalid_amount
+          description: invalid_request / idempotency_key_required / invalid_amount / invalid_qr_payload (fallas estructurales dinámicas)
           content:
             application/json:
               schema: &id011
                 $ref: '#/components/schemas/Error'
-              example:
-                error: invalid_request
-                message: provider_reference (from the scan) is required
+              examples:
+                invalid_request:
+                  value:
+                    error: invalid_request
+                    message: provider_reference (from the scan) is required
+                invalid_qr_payload:
+                  summary: Referencia dinámica sin scan previo
+                  value:
+                    error: invalid_qr_payload
+                    message: dynamic qr requires the provider_reference from qr/scan
         '401':
           $ref: '#/components/responses/Unauthorized'
         '402':
@@ -20519,7 +20848,7 @@ paths:
       - Payouts
       operationId: payoutQrScan
       summary: Escanear un QR de payout (Bolivia, Brasil)
-      description: 'Paso 1 del payout por QR — Bolivia (QR interoperable local) y Brasil (QR PIX, incluyendo el código "copia e cola"): lee un QR de cobro y devuelve los datos del destinatario más el `provider_reference` necesario para confirmar. **Sin costo** — no se debita nada hasta el paso de confirmación. Por defecto es Bolivia; para Brasil envía `country: "BR"` y `currency: "BRL"`. Brasil soporta QR PIX **estáticos** (con la llave embebida); un QR dinámico (payload con URL del PSP) responde `400` — pide al beneficiario su llave PIX y usa el método `pix`. Un `amount` vacío en la respuesta del scan significa QR de monto abierto.'
+      description: 'Paso 1 del payout por QR — Bolivia (QR interoperable local) y Brasil (QR PIX, incluyendo el código "copia e cola"): lee un QR de cobro y devuelve los datos del destinatario más el `provider_reference` necesario para confirmar. **Sin costo** — no se debita nada hasta el paso de confirmación. Por defecto es Bolivia; para Brasil envía `country: "BR"` y `currency: "BRL"`. Brasil soporta QR PIX **estáticos** (con la llave embebida) y **dinámicos** (cobros COB inmediatos y COBV con vencimiento, resueltos en vivo contra el banco beneficiario con firma verificada — solo se pagan cuentas vigentes). Un `amount` vacío en la respuesta del scan significa QR de monto abierto.'
       requestBody:
         required: true
         content:
@@ -20584,37 +20913,115 @@ paths:
                   requires_document:
                     type: boolean
                     description: Indica si el confirm PIX debe incluir `document_type` y `document_id`.
-              example:
-                scan_id: 5c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f
-                provider_reference: QR-REF-889923
-                beneficiary_name: LOJA DA MARIA
-                destination_account: '****4521'
-                amount: '75.00'
-                currency: BRL
-                glosa: ''
-                status: scanned
-                key_type: tax_id
-                requires_document: false
+                  qr_type:
+                    type: string
+                    enum:
+                    - static
+                    - dynamic
+                    description: Camino PIX del scan (vacío en rails sin Pix).
+                  cob_type:
+                    type: string
+                    enum:
+                    - cob
+                    - cobv
+                    description: Tipo de cobranza dinámica — inmediata (cob) o con vencimiento (cobv).
+                  due_date:
+                    type: string
+                    description: dataDeVencimento YYYY-MM-DD (solo cobv).
+                  expires_at:
+                    type: string
+                    description: RFC3339 del vencimiento de lectura (expiracao del cob).
+                  amount_mutable:
+                    type: boolean
+                    description: Cob de monto alterable — el pagador fija el monto.
+                  amount_breakdown:
+                    type: object
+                    description: Final calculado por el banco beneficiario (solo cobv).
+                    properties:
+                      original:
+                        type: string
+                      abatimento:
+                        type: string
+                      discount:
+                        type: string
+                      interest:
+                        type: string
+                      fine:
+                        type: string
+                      final:
+                        type: string
+              examples:
+                static:
+                  summary: QR PIX estático de Brasil
+                  value:
+                    scan_id: 5c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f
+                    provider_reference: QR-REF-889923
+                    beneficiary_name: LOJA DA MARIA
+                    destination_account: '****4521'
+                    amount: '75.00'
+                    currency: BRL
+                    glosa: ''
+                    status: scanned
+                    key_type: tax_id
+                    requires_document: false
+                    qr_type: static
+                    cob_type: ''
+                    due_date: ''
+                    expires_at: ''
+                    amount_mutable: false
+                    amount_breakdown: null
+                dynamic:
+                  summary: QR PIX dinámico de Brasil (COBV con vencimiento)
+                  value:
+                    scan_id: PIXSCAN-9F2C41AA0B7D3E55
+                    provider_reference: <EMV>#txid=a1b2c3d4e5f6478890abcdef12345678
+                    beneficiary_name: GV EVENTOS LTDA
+                    destination_account: contato@eventos.com
+                    amount: '103.00'
+                    currency: BRL
+                    glosa: ''
+                    status: scanned
+                    key_type: email
+                    requires_document: false
+                    qr_type: dynamic
+                    cob_type: cobv
+                    due_date: '2030-01-15'
+                    expires_at: ''
+                    amount_mutable: false
+                    amount_breakdown:
+                      original: '100.00'
+                      abatimento: ''
+                      discount: '0.00'
+                      interest: '1.00'
+                      fine: '2.00'
+                      final: '103.00'
         '400':
-          description: Falta qr_payload (invalid_request) o QR ilegible/no soportado (invalid_qr_payload — BR Code corrupto, checksum inválido o QR PIX dinámico; el mensaje explica la razón exacta).
+          description: 'Falta qr_payload (invalid_request) o QR ilegible/no pagable (invalid_qr_payload — BR Code corrupto, checksum inválido o cobranza dinámica no pagable: vencida, pagada, removida o firma inválida; el mensaje explica la razón exacta).'
           content:
             application/json:
               schema: *id011
               example:
                 error: invalid_qr_payload
-                message: 'dynamic pix qr codes are not supported yet: pay with method pix using the beneficiary pix key'
+                message: the pix charge is expired
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/AccountRequired'
         '502':
-          description: Core no disponible (core_unavailable).
+          description: Core no disponible (core_unavailable) o banco beneficiario sin respuesta (payout_provider_failed, transitorio).
           content:
             application/json:
               schema: *id011
-              example:
-                error: core_unavailable
-                message: could not scan the QR
+              examples:
+                core_unavailable:
+                  value:
+                    error: core_unavailable
+                    message: could not scan the QR
+                beneficiary_unavailable:
+                  summary: Banco beneficiario sin respuesta (transitorio)
+                  value:
+                    error: payout_provider_failed
+                    message: request could not be processed
   /v1/payouts/{payoutID}:
     get:
       tags:

@@ -530,7 +530,7 @@ un email brandeado cuando la decisión sea aprobada, rechazada o pida cambios.
 Nunca incluirá el motivo detallado del rechazo. Los terceros no reciben este
 email; reciben el webhook `kyc_status_changed`/`kyb_status_changed` que ya
 integraste.
-## Delta del OCR clásico v2.13–v2.23
+## Delta del OCR clásico v2.13–v2.27
 
 Esta versión endurece el extractor OCR clásico sin cambiar la API pública,
 los nombres de webhooks ni el vocabulario de decisiones. `MATCH`, `REVIEW` y
@@ -549,9 +549,16 @@ los nombres de webhooks ni el vocabulario de decisiones. `MATCH`, `REVIEW` y
 | v2.21 | Un monto `TOTAL` anclado puede entregar `balance` en cartolas y documentos de origen de fondos cuando pasa el límite de dígitos. |
 | v2.22 | El hardening de fechas está siempre activo: reconoce etiquetas de vencimiento/nacimiento con acentos, bloquea el boost ante dinero transaccional en varias monedas, valida meses y años bisiestos, y aplica la misma guarda a rangos estadounidenses. |
 | v2.23 | La extracción ciudad/ZIP rechaza palabras de folio y tokens completos de meses en español, inglés y portugués. Apellido seguido de siete dígitos sigue siendo una limitación conocida: su forma no se distingue de una señal de domicilio válida y requiere un cruce futuro con el titular. |
+| v2.24 | Los boosts de fecha se vetan cuando el texto contiene `expired`, `expirado`, `expirada` o `birthday`; el dinero transaccional también reconoce el símbolo `₹` y `INR`. Son vetos siempre activos (tests 110–111). |
+| v2.25 | Los candidatos de ciudad/ZIP rechazan las abreviaturas completas `JAN`, `OUT`, `DEZ`, `FEV` y `MAI` (test 112). |
+| v2.26 | Un apellido de un solo token que coincide con el apellido del titular, seguido de un ZIP de siete dígitos, se rechaza como evidencia de ciudad. Se excluye el primer nombre, se conservan nombres compuestos y el alcance es de siete dígitos (tests 113–114). |
+| v2.27 | Las etiquetas `ACCOUNTHOLDER`, `ACCOUNTOWNER` y `CUSTOMERNAME` se mapean a `holder_name`. Solo en categorías holder, un `holder_name` ausente puede heredar `full_name` con el flag `V227`; las categorías de identidad quedan excluidas (tests 115–117). |
 
 Los flags de tuning documentados en el runbook operativo solo apagan boosts
 aditivos. Los vetos y validaciones siguen activos, por lo que apagar un flag
-deja el extractor en modo conservador y no recupera falsos positivos. La matriz
-de flags y el rollback operativo se mantienen en el runbook interno de
-monitoreo OCR.
+deja el extractor en modo conservador y no recupera falsos positivos. OCV
+Unknown Watch mide conteos de baja confianza, near-miss, override humano y
+bloqueador único. El backtest F3 termina en **NO-MOVE**: el volumen y la
+precisión medidos no justifican mover el umbral; las mejoras del titular se
+redirigen a F2-holder. Los conteos de falsos positivos de ciudad y la señal
+forense del titular son detalles de monitoreo interno.
