@@ -234,7 +234,7 @@ core_rejected`，并提示使用收款人证件重新确认。与 `tax_id` 密�
 
 | HTTP | 代码 | 处理方式 |
 |---|---|---|
-| 400 | `invalid_qr_payload` | QR 无法读取、损坏、过期、已付款、已移除或签名无效。若通道无法传递动态 `txid`，请求会在 insert 前被拒绝且不会消耗幂等 key；请使用支持 DICT/txid 的通道，不要重试同一个 key。只有二维码本身损坏时才请求新的二维码。 |
+| 400 | `invalid_qr_payload` | QR 无法读取、损坏、过期或无法解析；请重新扫描 |
 | 400 | `idempotency_key_required` | 可复用的静态 QR 在 confirm 时必须显式提供 `idempotency_key` |
 | 402 | `insufficient_funds` | 充值余额后用相同的 key 重试 |
 | 403 | `compliance_hold` | payout 被保留审核且未被处理：没有资金移动，`idempotency_key` 也未被消耗。门户会显示一行可复制的参考信息，包含 UTC 时间、错误代码和短请求 ID；不会披露具体的合规原因 |

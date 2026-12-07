@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.339'
+  version: '2.343'
   description: "CBPay is a multi-currency payment platform: fiat payouts and collections\nacross Latin America, internal transfers, on-chain funding and\nwithdrawals, and KYC screening. Every account holds independent\nvirtual balances — USD (the principal currency), USDT, USDC, USDCE, BTC, GOLD, SILVER and PLATINUM (grams of fine metal), plus BOB, MXN, ARS, CLP (local fiat; BOB/MXN/ARS use two decimals, CLP uses zero decimals) — convertible on demand with swaps.\nPayouts and service fees can be paid from any of the seven platform settlement balances\n(`PUT /v1/settlement` or per-payout `settlement_asset`), and payins\ncan auto-convert to the asset of your choice (`default_payin_asset`).\n\nAll amounts are decimal strings in each currency's precision (2 decimals\nfor USD/BOB/MXN/ARS, 0 for CLP, 6 for USDT/USDC/USDCE/GOLD/SILVER/PLATINUM, and 8 for BTC). Errors always return\n`{\"error\": \"<code>\", \"message\": \"<detail>\"}`.\nBreaking change (2026-11-13): BOB, MXN, ARS and CLP settlement assets and BANK_* mirrors are Banking-only. Platform fiat settlement is rejected with HTTP 400; existing fiat defaults migrate automatically to USDT (legacy accounts keep USDT; new accounts default to USD). Use Banking for fiat operations.\n"
 servers:
 - url: https://api.qbank.cl/platform
@@ -20536,7 +20536,7 @@ paths:
       - Payouts
       operationId: payoutQrConfirm
       summary: Confirm a QR payout (Bolivia, Brazil)
-      description: "Step 2 of the QR payout (Bolivia and Brazil/PIX), charged exactly like a regular payout: the local amount converts at **your account's rate** and `usdt_amount + fixed fee` is debited. The result is **synchronous** — the response carries the final state (`completed`, or `failed` with an automatic refund). Requires an idempotency key like every money-moving operation. In Bolivia the scanned reference is single-use (one QR = one payment); in Brazil a **static PIX QR is reusable by design** — pay it again with a different key, and a failed attempt never burns the QR. `amount` is always required; in Brazil, if the PIX QR carries a fixed amount it must match exactly — a mismatch answers `422` with the payout in `status: failed` and the refund already applied (open-amount QRs pay whatever you send)."
+      description: "Step 2 of the QR payout (Bolivia and Brazil/PIX), charged exactly like a regular payout: the local amount converts at **your account's rate** and `usdt_amount + fixed fee` is debited. The result is **synchronous** — the response carries the final state (`completed`, or `failed` with an automatic refund). Requires an idempotency key like every money-moving operation. In Bolivia the scanned reference is single-use (one QR = one payment); in Brazil a **static PIX QR is reusable by design** — pay it again with a different key, and a failed attempt never burns the QR. `amount` is always required; in Brazil, if the PIX QR carries a fixed amount it must match exactly — a mismatch answers `422` with the payout in `status: failed` and the refund already applied (open-amount QRs pay whatever you send). Dynamic PIX QRs (COB immediate, COBV due-date) resolve live at scan and re-resolve fresh at confirm: the confirm amount must match the resolved final. A bill that drifted, expired, or stopped resolving fails post-insert and reconciles to failed with an automatic refund — read the payout message and scan again with a new key. Dynamic references are one-time (unlike reusable static QRs)."
       parameters:
       - $ref: '#/components/parameters/idempotencyKeyHeader'
       requestBody:
@@ -20564,7 +20564,7 @@ paths:
                   default: BOB
                 provider_reference:
                   type: string
-                  description: From the scan step.
+                  description: From the scan step (dynamic QR references carry a `#txid=` suffix).
                 amount:
                   type: string
                   description: Local amount as a positive decimal string.
@@ -20664,14 +20664,21 @@ paths:
                 updated_at: '2026-07-07T12:00:01Z'
                 idempotency_hit: true
         '400':
-          description: invalid_request / idempotency_key_required / invalid_amount
+          description: invalid_request / idempotency_key_required / invalid_amount / invalid_qr_payload (structural dynamic failures)
           content:
             application/json:
               schema: &id011
                 $ref: '#/components/schemas/Error'
-              example:
-                error: invalid_request
-                message: provider_reference (from the scan) is required
+              examples:
+                invalid_request:
+                  value:
+                    error: invalid_request
+                    message: provider_reference (from the scan) is required
+                invalid_qr_payload:
+                  summary: Dynamic reference without a prior scan
+                  value:
+                    error: invalid_qr_payload
+                    message: dynamic qr requires the provider_reference from qr/scan
         '401':
           $ref: '#/components/responses/Unauthorized'
         '402':
@@ -20736,7 +20743,7 @@ paths:
       - Payouts
       operationId: payoutQrScan
       summary: Scan a payout QR (Bolivia, Brazil)
-      description: "Step 1 of the QR payout — Bolivia (local interoperable QR) and Brazil (PIX QR, including the \"copia e cola\" code): reads a collection QR and returns the recipient's data plus the `provider_reference` needed to confirm. **Free of charge** — nothing is debited until the confirm step. Defaults to Bolivia; for Brazil send `country: \"BR\"` and `currency: \"BRL\"`. Brazil supports **static** PIX QRs (key embedded); a dynamic QR (PSP URL payload) answers `400` — ask the beneficiary for their PIX key and use the `pix` method. An empty `amount` in the scan response means an open-amount QR."
+      description: "Step 1 of the QR payout — Bolivia (local interoperable QR) and Brazil (PIX QR, including the \"copia e cola\" code): reads a collection QR and returns the recipient's data plus the `provider_reference` needed to confirm. **Free of charge** — nothing is debited until the confirm step. Defaults to Bolivia; for Brazil send `country: \"BR\"` and `currency: \"BRL\"`. Brazil supports **static** PIX QRs (key embedded) and **dynamic** QRs (COB immediate and COBV due-date charges, resolved live against the beneficiary bank with signature verification — only current charges pay). An empty `amount` in the scan response means an open-amount QR."
       requestBody:
         required: true
         content:
@@ -20801,37 +20808,115 @@ paths:
                   requires_document:
                     type: boolean
                     description: Whether Brazil PIX confirm must include both `document_type` and `document_id`.
-              example:
-                scan_id: 5c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f
-                provider_reference: QR-REF-889923
-                beneficiary_name: LOJA DA MARIA
-                destination_account: '****4521'
-                amount: '75.00'
-                currency: BRL
-                glosa: ''
-                status: scanned
-                key_type: tax_id
-                requires_document: false
+                  qr_type:
+                    type: string
+                    enum:
+                    - static
+                    - dynamic
+                    description: PIX path taken by the scan (empty on rails without Pix).
+                  cob_type:
+                    type: string
+                    enum:
+                    - cob
+                    - cobv
+                    description: Dynamic charge kind — immediate (cob) or due-date (cobv).
+                  due_date:
+                    type: string
+                    description: dataDeVencimento YYYY-MM-DD (cobv only).
+                  expires_at:
+                    type: string
+                    description: Read-expiry RFC3339 (cob expiracao).
+                  amount_mutable:
+                    type: boolean
+                    description: Alterable-amount cob — the payer sets the amount.
+                  amount_breakdown:
+                    type: object
+                    description: Final as calculated by the beneficiary bank (cobv only).
+                    properties:
+                      original:
+                        type: string
+                      abatimento:
+                        type: string
+                      discount:
+                        type: string
+                      interest:
+                        type: string
+                      fine:
+                        type: string
+                      final:
+                        type: string
+              examples:
+                static:
+                  summary: Brazil static PIX QR
+                  value:
+                    scan_id: 5c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f
+                    provider_reference: QR-REF-889923
+                    beneficiary_name: LOJA DA MARIA
+                    destination_account: '****4521'
+                    amount: '75.00'
+                    currency: BRL
+                    glosa: ''
+                    status: scanned
+                    key_type: tax_id
+                    requires_document: false
+                    qr_type: static
+                    cob_type: ''
+                    due_date: ''
+                    expires_at: ''
+                    amount_mutable: false
+                    amount_breakdown: null
+                dynamic:
+                  summary: Brazil dynamic PIX QR (COBV due-date)
+                  value:
+                    scan_id: PIXSCAN-9F2C41AA0B7D3E55
+                    provider_reference: <EMV>#txid=a1b2c3d4e5f6478890abcdef12345678
+                    beneficiary_name: GV EVENTOS LTDA
+                    destination_account: contato@eventos.com
+                    amount: '103.00'
+                    currency: BRL
+                    glosa: ''
+                    status: scanned
+                    key_type: email
+                    requires_document: false
+                    qr_type: dynamic
+                    cob_type: cobv
+                    due_date: '2030-01-15'
+                    expires_at: ''
+                    amount_mutable: false
+                    amount_breakdown:
+                      original: '100.00'
+                      abatimento: ''
+                      discount: '0.00'
+                      interest: '1.00'
+                      fine: '2.00'
+                      final: '103.00'
         '400':
-          description: qr_payload missing (invalid_request) or unreadable/unsupported QR (invalid_qr_payload — corrupt BR Code, bad checksum, or a dynamic PIX QR; the message explains the exact reason).
+          description: 'qr_payload missing (invalid_request) or unreadable/unpayable QR (invalid_qr_payload — corrupt BR Code, bad checksum, or a dynamic charge that cannot pay: expired, paid, removed, bad signature; the message explains the exact reason).'
           content:
             application/json:
               schema: *id011
               example:
                 error: invalid_qr_payload
-                message: 'dynamic pix qr codes are not supported yet: pay with method pix using the beneficiary pix key'
+                message: the pix charge is expired
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/AccountRequired'
         '502':
-          description: Core unavailable (core_unavailable).
+          description: Core unavailable (core_unavailable) or beneficiary bank silent (payout_provider_failed — transient, retry with the same key).
           content:
             application/json:
               schema: *id011
-              example:
-                error: core_unavailable
-                message: could not scan the QR
+              examples:
+                core_unavailable:
+                  value:
+                    error: core_unavailable
+                    message: could not scan the QR
+                beneficiary_unavailable:
+                  summary: Beneficiary bank did not answer (transient)
+                  value:
+                    error: payout_provider_failed
+                    message: request could not be processed
   /v1/payouts/{payoutID}:
     get:
       tags:

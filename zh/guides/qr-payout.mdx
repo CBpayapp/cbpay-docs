@@ -90,10 +90,8 @@ curl -X POST https://api.qbank.cl/platform/v1/payouts/qr/scan \
 
 - `amount` 为空表示**开放金额**二维码：由您在确认步骤决定支付多少。
   固定金额时，确认必须发送完全一致的金额。
-- 支持**静态** PIX 二维码（印刷/可重复使用、密钥内嵌的那种）。
-  **动态**二维码（payload 携带 PSP 的 URL 而非密钥）会返回 `400`
-  和 `dynamic pix qr codes are not supported yet` —— 请向收款方索取其
-  PIX 密钥并使用 [`pix`](/zh/guides/payout-corridors#各国示例) 方法。
+- 支持**静态** PIX 二维码以及 BACEN COB/COBV 动态二维码。动态二维码会在
+  scan 时解析并返回带 `#txid` 的引用；请查看[动态 PIX 指南](/zh/guides/pix-dynamic)。
 - 被篡改或截断的 payload 会返回 `400`（CRC 校验和无效）。
 
 </Tab>
@@ -236,7 +234,7 @@ core_rejected`，并提示使用收款人证件重新确认。与 `tax_id` 密�
 
 | HTTP | 代码 | 处理方式 |
 |---|---|---|
-| 400 | `invalid_qr_payload` | QR 无法读取、已损坏或为动态 QR（暂不支持）—— 未创建任何内容，你的 key 也未被消耗；请向付款人索取静态 QR |
+| 400 | `invalid_qr_payload` | QR 无法读取、损坏、过期、已付款、已移除或签名无效。若通道无法传递动态 `txid`，请求会在 insert 前被拒绝且不会消耗幂等 key；请使用支持 DICT/txid 的通道，不要重试同一个 key。只有二维码本身损坏时才请求新的二维码。 |
 | 400 | `idempotency_key_required` | 可复用的静态 QR 在 confirm 时必须显式提供 `idempotency_key` |
 | 402 | `insufficient_funds` | 充值余额后用相同的 key 重试 |
 | 403 | `compliance_hold` | payout 被保留审核且未被处理：没有资金移动，`idempotency_key` 也未被消耗。门户会显示一行可复制的参考信息，包含 UTC 时间、错误代码和短请求 ID；不会披露具体的合规原因 |
@@ -258,8 +256,8 @@ core_rejected`，并提示使用收款人证件重新确认。与 `tax_id` 密�
 支付多次 —— 因此 confirm 要求每次支付提供显式的 `idempotency_key`。
 </Accordion>
 <Accordion title="支持动态 QR 吗？">
-暂不支持 —— 动态 QR 返回 `invalid_qr_payload`（400）并附带指引。请向
-付款人索取目标账户的静态 QR。
+支持。COB 和 COBV 会在 scan 和 confirm 时解析。请使用带 `#txid` 的完整引用，
+并查看[动态 PIX 指南](/zh/guides/pix-dynamic)。
 </Accordion>
 <Accordion title="适用哪个汇率？">
 与普通 payout 相同：confirm 时报价的汇率，对该笔操作冻结，你的点差已

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.339'
+  version: '2.343'
   description: 'CBPay 是一个多币种支付平台:覆盖拉美的法币付款(payout)与收款(payin)、内部转账、链上充值与提现,以及 KYC 筛查。每个账户持有十二个相互独立的虚拟余额——USD(主资产,可随时更改默认值)、USDT、USDC、USDCE、BTC、 GOLD(纯金克数)、SILVER(纯银克数)、PLATINUM(纯铂金克数)和 BOB、MXN、ARS、CLP(法币账本; BOB/MXN/ARS 为 2 位小数, CLP 为 0 位)——其中七个可兑换资产可通过兑换(swap)按需转换。法币余额(BOB/MXN/ARS/CLP)仅累积带 `fiat_hold_local` 标记的留存 payin 与同币种直接扣款;不可 swap。
 
     payout 和服务费可从八个结算余额中的任意一个支付(用 `PUT /v1/settlement`
@@ -20589,7 +20589,7 @@ paths:
       - 付款(Payouts)
       operationId: payoutQrConfirm
       summary: 确认 QR payout(玻利维亚、巴西)
-      description: 'QR payout 第 2 步(玻利维亚与巴西/PIX),计费方式与常规 payout 完全相同:本地金额按**你账户的汇率**转换,扣除 `usdt_amount + 固定费用`。结果为**同步**——响应携带最终状态(`completed`,或 `failed` 并自动退款)。与所有资金操作一样需要幂等键。在玻利维亚,扫码引用为一次性(一个 QR = 一笔支付);在巴西,**静态 PIX 二维码天生可复用**——用不同的幂等键即可再次支付,失败的尝试绝不会作废该二维码。`amount` 始终必填;在巴西,若 PIX 二维码带固定金额,则必须与之完全一致——不一致时返回 `422`,出金处于 `status: failed` 且退款已自动完成(开放金额的二维码按您发送的金额支付)。'
+      description: 'QR payout 第 2 步(玻利维亚与巴西/PIX),计费方式与常规 payout 完全相同:本地金额按**你账户的汇率**转换,扣除 `usdt_amount + 固定费用`。结果为**同步**——响应携带最终状态(`completed`,或 `failed` 并自动退款)。与所有资金操作一样需要幂等键。在玻利维亚,扫码引用为一次性(一个 QR = 一笔支付);在巴西,**静态 PIX 二维码天生可复用**——用不同的幂等键即可再次支付,失败的尝试绝不会作废该二维码。`amount` 始终必填;在巴西,若 PIX 二维码带固定金额,则必须与之完全一致——不一致时返回 `422`,出金处于 `status: failed` 且退款已自动完成(开放金额的二维码按您发送的金额支付)。动态 PIX 二维码（即时 COB、到期 COBV）在扫码时实时解析、在确认时重新实时解析：金额必须与解析出的最终金额一致。发生变化、过期或无法解析的账单会在插入后失败并对账为 failed 且自动退款——请读取 payout 消息并用新 key 重新扫码。动态引用为一次性（与可复用的静态码不同）。'
       parameters:
       - $ref: '#/components/parameters/idempotencyKeyHeader'
       requestBody:
@@ -20617,7 +20617,7 @@ paths:
                   default: BOB
                 provider_reference:
                   type: string
-                  description: 来自扫码步骤。
+                  description: 来自扫码步骤（动态 QR 引用带 `#txid=` 后缀）。
                 amount:
                   type: string
                   description: 本地金额,正数十进制字符串。
@@ -20717,14 +20717,21 @@ paths:
                 updated_at: '2026-07-07T12:00:01Z'
                 idempotency_hit: true
         '400':
-          description: invalid_request / idempotency_key_required / invalid_amount
+          description: invalid_request / idempotency_key_required / invalid_amount / invalid_qr_payload（动态结构失败）
           content:
             application/json:
               schema: &id011
                 $ref: '#/components/schemas/Error'
-              example:
-                error: invalid_request
-                message: provider_reference (from the scan) is required
+              examples:
+                invalid_request:
+                  value:
+                    error: invalid_request
+                    message: provider_reference (from the scan) is required
+                invalid_qr_payload:
+                  summary: 未经扫码的动态引用
+                  value:
+                    error: invalid_qr_payload
+                    message: dynamic qr requires the provider_reference from qr/scan
         '401':
           $ref: '#/components/responses/Unauthorized'
         '402':
@@ -20789,7 +20796,7 @@ paths:
       - 付款(Payouts)
       operationId: payoutQrScan
       summary: 扫描 payout QR(玻利维亚、巴西)
-      description: 'QR payout 第 1 步——玻利维亚(本地互通 QR)与巴西(PIX QR,含 "copia e cola" 代码):读取收款 QR 并返回收款人数据及确认所需的 `provider_reference`。**免费**——确认步骤之前不会有任何扣款。默认玻利维亚;巴西请传 `country: "BR"` 和 `currency: "BRL"`。巴西支持**静态** PIX 二维码(内嵌收款密钥);动态二维码(载荷为 PSP URL)返回 `400`——请向收款人索取其 PIX 密钥并改用 `pix` 方式。扫码响应中 `amount` 为空表示该二维码为开放金额。'
+      description: 'QR payout 第 1 步——玻利维亚(本地互通 QR)与巴西(PIX QR,含 "copia e cola" 代码):读取收款 QR 并返回收款人数据及确认所需的 `provider_reference`。**免费**——确认步骤之前不会有任何扣款。默认玻利维亚;巴西请传 `country: "BR"` 和 `currency: "BRL"`。巴西支持**静态** PIX 二维码(内嵌收款密钥)与**动态**二维码(即时 COB 与到期 COBV 账单,向收款银行实时解析并验签——仅可支付有效期内的账单)。扫码响应中 `amount` 为空表示该二维码为开放金额。'
       requestBody:
         required: true
         content:
@@ -20854,37 +20861,115 @@ paths:
                   requires_document:
                     type: boolean
                     description: 巴西 PIX confirm 是否必须同时提供 `document_type` 和 `document_id`。
-              example:
-                scan_id: 5c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f
-                provider_reference: QR-REF-889923
-                beneficiary_name: LOJA DA MARIA
-                destination_account: '****4521'
-                amount: '75.00'
-                currency: BRL
-                glosa: ''
-                status: scanned
-                key_type: tax_id
-                requires_document: false
+                  qr_type:
+                    type: string
+                    enum:
+                    - static
+                    - dynamic
+                    description: PIX 路径:static 或 dynamic(无 PIX 的通道为空)。
+                  cob_type:
+                    type: string
+                    enum:
+                    - cob
+                    - cobv
+                    description: 动态账单类型:即时(cob)或到期(cobv)。
+                  due_date:
+                    type: string
+                    description: dataDeVencimento,YYYY-MM-DD(仅 cobv)。
+                  expires_at:
+                    type: string
+                    description: 读取有效期 RFC3339(cob 的 expiracao)。
+                  amount_mutable:
+                    type: boolean
+                    description: 金额可改的 cob:由付款人确定金额。
+                  amount_breakdown:
+                    type: object
+                    description: 收款银行计算的最终金额明细(仅 cobv)。
+                    properties:
+                      original:
+                        type: string
+                      abatimento:
+                        type: string
+                      discount:
+                        type: string
+                      interest:
+                        type: string
+                      fine:
+                        type: string
+                      final:
+                        type: string
+              examples:
+                static:
+                  summary: 巴西静态 PIX 二维码
+                  value:
+                    scan_id: 5c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f
+                    provider_reference: QR-REF-889923
+                    beneficiary_name: LOJA DA MARIA
+                    destination_account: '****4521'
+                    amount: '75.00'
+                    currency: BRL
+                    glosa: ''
+                    status: scanned
+                    key_type: tax_id
+                    requires_document: false
+                    qr_type: static
+                    cob_type: ''
+                    due_date: ''
+                    expires_at: ''
+                    amount_mutable: false
+                    amount_breakdown: null
+                dynamic:
+                  summary: 巴西动态 PIX 二维码(到期 COBV)
+                  value:
+                    scan_id: PIXSCAN-9F2C41AA0B7D3E55
+                    provider_reference: <EMV>#txid=a1b2c3d4e5f6478890abcdef12345678
+                    beneficiary_name: GV EVENTOS LTDA
+                    destination_account: contato@eventos.com
+                    amount: '103.00'
+                    currency: BRL
+                    glosa: ''
+                    status: scanned
+                    key_type: email
+                    requires_document: false
+                    qr_type: dynamic
+                    cob_type: cobv
+                    due_date: '2030-01-15'
+                    expires_at: ''
+                    amount_mutable: false
+                    amount_breakdown:
+                      original: '100.00'
+                      abatimento: ''
+                      discount: '0.00'
+                      interest: '1.00'
+                      fine: '2.00'
+                      final: '103.00'
         '400':
-          description: 缺少 qr_payload(invalid_request),或二维码不可读/不受支持(invalid_qr_payload——BR Code 损坏、校验和无效或动态 PIX 二维码;message 说明具体原因)。
+          description: 缺少 qr_payload(invalid_request),或二维码不可读/不可支付(invalid_qr_payload——BR Code 损坏、校验和无效或动态账单不可支付:已过期、已支付、已移除或签名无效;message 说明具体原因)。
           content:
             application/json:
               schema: *id011
               example:
                 error: invalid_qr_payload
-                message: 'dynamic pix qr codes are not supported yet: pay with method pix using the beneficiary pix key'
+                message: the pix charge is expired
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/AccountRequired'
         '502':
-          description: 核心不可用(core_unavailable)。
+          description: 核心不可用(core_unavailable)或收款银行无响应(payout_provider_failed,可重试)。
           content:
             application/json:
               schema: *id011
-              example:
-                error: core_unavailable
-                message: could not scan the QR
+              examples:
+                core_unavailable:
+                  value:
+                    error: core_unavailable
+                    message: could not scan the QR
+                beneficiary_unavailable:
+                  summary: 收款银行无响应(瞬时)
+                  value:
+                    error: payout_provider_failed
+                    message: request could not be processed
   /v1/payouts/{payoutID}:
     get:
       tags:
