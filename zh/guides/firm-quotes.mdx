@@ -223,7 +223,7 @@ curl "https://api.qbank.cl/platform/v1/quotes?from=2026-12-08&to=2026-12-08&stat
 | HTTP | 代码 | 解决方案 |
 |---|---|---|
 | 400 | `idempotency_key_required` | 在 body 或 `Idempotency-Key` header 中发送非空键。 |
-| 400 | `quote_unsupported` | 只为 BO/BOB 的 `bank_transfer` 或 `qr` 报价；其他通道省略 `quote_id`。 |
+| 422 | `quote_unsupported` | 只为 BO/BOB 的 `bank_transfer` 或 `qr` 报价；其他通道省略 `quote_id`。 |
 | 409 | `quote_mismatch` | 使用完全相同的国家、货币、方式、金额和结算资产，或请求新报价。 |
 | 409 | `quote_consumed` | 不要用该报价创建第二笔 payout；先对账原 payout。 |
 | 422 | `quote_expired` | 请求新报价，并在 `expires_at` 前执行。 |
