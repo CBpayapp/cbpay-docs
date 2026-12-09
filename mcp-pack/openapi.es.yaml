@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.339'
+  version: '2.343'
   description: 'CBPay es una plataforma de pagos multimoneda: payouts y cobros fiat
 
     en toda América Latina, transferencias internas, fondeo y retiros
@@ -19401,6 +19401,9 @@ paths:
                   description: Selector del origen banking BO/BOB. Envíalo solo cuando el payout liquide en BOB — con cualquier otro asset de settlement el request se rechaza con 422 invalid_source_instrument (fail-closed en vez de debitar la madre). Fuera de BO/BOB se rechaza. El settlement en BOB no está disponible actualmente (los saldos fiat son solo Banking), así que omite este campo; el payout debita tu saldo de settlement desde la madre.
                 idempotency_key:
                   type: string
+                quote_id:
+                  type: string
+                  description: Quote congelado de POST /v1/quotes (solo BO/BOB). Al enviarlo, el payout se cobra al precio congelado en vez de la pizarra viva; country, currency, method, amount y settlement asset deben coincidir exacto con el quote. Quotes vencidos responden `422 quote_expired`, usados `409 quote_consumed`, con parámetros distintos `409 quote_mismatch`. Omítelo para ejecutar a precio vivo.
                 options:
                   type: object
                   description: Optional rail-specific options. For a deliberate retry after a recent bank rejection, set destination_retry_ack to the most recent prior case ID.
@@ -20641,7 +20644,7 @@ paths:
       - Payouts
       operationId: payoutQrConfirm
       summary: Confirmar un payout por QR (Bolivia, Brasil)
-      description: 'Paso 2 del payout por QR (Bolivia y Brasil/PIX), cobrado exactamente igual que un payout normal: el monto local se convierte a **la tasa de tu cuenta** y se debita `usdt_amount + comisión fija`. El resultado es **síncrono** — la respuesta trae el estado final (`completed`, o `failed` con reembolso automático). Requiere una llave de idempotencia como toda operación que mueve dinero. En Bolivia la referencia escaneada es de un solo uso (un QR = un pago); en Brasil un **QR PIX estático es reutilizable por diseño** — págalo de nuevo con una llave distinta, y un intento fallido jamás inutiliza el QR. `amount` es siempre obligatorio; en Brasil, si el QR PIX trae monto fijo debe coincidir exacto — un mismatch responde `422` con el payout en `status: failed` y el reembolso ya aplicado (los QR de monto abierto pagan lo que envíes).'
+      description: 'Paso 2 del payout por QR (Bolivia y Brasil/PIX), cobrado exactamente igual que un payout normal: el monto local se convierte a **la tasa de tu cuenta** y se debita `usdt_amount + comisión fija`. El resultado es **síncrono** — la respuesta trae el estado final (`completed`, o `failed` con reembolso automático). Requiere una llave de idempotencia como toda operación que mueve dinero. En Bolivia la referencia escaneada es de un solo uso (un QR = un pago); en Brasil un **QR PIX estático es reutilizable por diseño** — págalo de nuevo con una llave distinta, y un intento fallido jamás inutiliza el QR. `amount` es siempre obligatorio; en Brasil, si el QR PIX trae monto fijo debe coincidir exacto — un mismatch responde `422` con el payout en `status: failed` y el reembolso ya aplicado (los QR de monto abierto pagan lo que envíes). Los QR PIX dinámicos (COB inmediato, COBV con vencimiento) se resuelven en vivo en el scan y se re-resuelven en fresco en el confirm: el monto debe coincidir con el final resuelto. Una cuenta que cambió, venció o dejó de resolver falla post-insert y se concilia a failed con reembolso automático — lee el mensaje del payout y escanea de nuevo con una llave nueva. Las referencias dinámicas son de un solo uso (a diferencia de los estáticos reutilizables).'
       parameters:
       - $ref: '#/components/parameters/idempotencyKeyHeader'
       requestBody:
@@ -20669,7 +20672,7 @@ paths:
                   default: BOB
                 provider_reference:
                   type: string
-                  description: Del paso de escaneo.
+                  description: Del paso de escaneo (las referencias dinámicas llevan sufijo `#txid=`).
                 amount:
                   type: string
                   description: Monto local como string decimal positivo.
@@ -20701,6 +20704,9 @@ paths:
                   description: Selector del origen banking BO/BOB. Envíalo solo cuando el payout liquide en BOB — con cualquier otro asset de settlement el request se rechaza con 422 invalid_source_instrument (fail-closed en vez de debitar la madre). El settlement en BOB no está disponible actualmente (los saldos fiat son solo Banking), así que omite este campo; el payout debita tu saldo de settlement desde la madre.
                 idempotency_key:
                   type: string
+                quote_id:
+                  type: string
+                  description: Quote congelado de POST /v1/quotes con method qr (solo BO/BOB). El monto del QR debe coincidir exacto con el cotizado; vencidos responden 422 quote_expired, usados 409 quote_consumed, mismatches 409 quote_mismatch. Omítelo para ejecutar a precio vivo.
             example:
               provider_reference: QR-REF-889923
               amount: '700.00'
@@ -20769,14 +20775,21 @@ paths:
                 updated_at: '2026-07-07T12:00:01Z'
                 idempotency_hit: true
         '400':
-          description: invalid_request / idempotency_key_required / invalid_amount
+          description: invalid_request / idempotency_key_required / invalid_amount / invalid_qr_payload (fallas estructurales dinámicas)
           content:
             application/json:
               schema: &id011
                 $ref: '#/components/schemas/Error'
-              example:
-                error: invalid_request
-                message: provider_reference (from the scan) is required
+              examples:
+                invalid_request:
+                  value:
+                    error: invalid_request
+                    message: provider_reference (from the scan) is required
+                invalid_qr_payload:
+                  summary: Referencia dinámica sin scan previo
+                  value:
+                    error: invalid_qr_payload
+                    message: dynamic qr requires the provider_reference from qr/scan
         '401':
           $ref: '#/components/responses/Unauthorized'
         '402':
@@ -20841,7 +20854,7 @@ paths:
       - Payouts
       operationId: payoutQrScan
       summary: Escanear un QR de payout (Bolivia, Brasil)
-      description: 'Paso 1 del payout por QR — Bolivia (QR interoperable local) y Brasil (QR PIX, incluyendo el código "copia e cola"): lee un QR de cobro y devuelve los datos del destinatario más el `provider_reference` necesario para confirmar. **Sin costo** — no se debita nada hasta el paso de confirmación. Por defecto es Bolivia; para Brasil envía `country: "BR"` y `currency: "BRL"`. Brasil soporta QR PIX **estáticos** (con la llave embebida); un QR dinámico (payload con URL del PSP) responde `400` — pide al beneficiario su llave PIX y usa el método `pix`. Un `amount` vacío en la respuesta del scan significa QR de monto abierto.'
+      description: 'Paso 1 del payout por QR — Bolivia (QR interoperable local) y Brasil (QR PIX, incluyendo el código "copia e cola"): lee un QR de cobro y devuelve los datos del destinatario más el `provider_reference` necesario para confirmar. **Sin costo** — no se debita nada hasta el paso de confirmación. Por defecto es Bolivia; para Brasil envía `country: "BR"` y `currency: "BRL"`. Brasil soporta QR PIX **estáticos** (con la llave embebida) y **dinámicos** (cobros COB inmediatos y COBV con vencimiento, resueltos en vivo contra el banco beneficiario con firma verificada — solo se pagan cuentas vigentes). Un `amount` vacío en la respuesta del scan significa QR de monto abierto.'
       requestBody:
         required: true
         content:
@@ -20906,37 +20919,115 @@ paths:
                   requires_document:
                     type: boolean
                     description: Indica si el confirm PIX debe incluir `document_type` y `document_id`.
-              example:
-                scan_id: 5c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f
-                provider_reference: QR-REF-889923
-                beneficiary_name: LOJA DA MARIA
-                destination_account: '****4521'
-                amount: '75.00'
-                currency: BRL
-                glosa: ''
-                status: scanned
-                key_type: tax_id
-                requires_document: false
+                  qr_type:
+                    type: string
+                    enum:
+                    - static
+                    - dynamic
+                    description: Camino PIX del scan (vacío en rails sin Pix).
+                  cob_type:
+                    type: string
+                    enum:
+                    - cob
+                    - cobv
+                    description: Tipo de cobranza dinámica — inmediata (cob) o con vencimiento (cobv).
+                  due_date:
+                    type: string
+                    description: dataDeVencimento YYYY-MM-DD (solo cobv).
+                  expires_at:
+                    type: string
+                    description: RFC3339 del vencimiento de lectura (expiracao del cob).
+                  amount_mutable:
+                    type: boolean
+                    description: Cob de monto alterable — el pagador fija el monto.
+                  amount_breakdown:
+                    type: object
+                    description: Final calculado por el banco beneficiario (solo cobv).
+                    properties:
+                      original:
+                        type: string
+                      abatimento:
+                        type: string
+                      discount:
+                        type: string
+                      interest:
+                        type: string
+                      fine:
+                        type: string
+                      final:
+                        type: string
+              examples:
+                static:
+                  summary: QR PIX estático de Brasil
+                  value:
+                    scan_id: 5c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f
+                    provider_reference: QR-REF-889923
+                    beneficiary_name: LOJA DA MARIA
+                    destination_account: '****4521'
+                    amount: '75.00'
+                    currency: BRL
+                    glosa: ''
+                    status: scanned
+                    key_type: tax_id
+                    requires_document: false
+                    qr_type: static
+                    cob_type: ''
+                    due_date: ''
+                    expires_at: ''
+                    amount_mutable: false
+                    amount_breakdown: null
+                dynamic:
+                  summary: QR PIX dinámico de Brasil (COBV con vencimiento)
+                  value:
+                    scan_id: PIXSCAN-9F2C41AA0B7D3E55
+                    provider_reference: <EMV>#txid=a1b2c3d4e5f6478890abcdef12345678
+                    beneficiary_name: GV EVENTOS LTDA
+                    destination_account: contato@eventos.com
+                    amount: '103.00'
+                    currency: BRL
+                    glosa: ''
+                    status: scanned
+                    key_type: email
+                    requires_document: false
+                    qr_type: dynamic
+                    cob_type: cobv
+                    due_date: '2030-01-15'
+                    expires_at: ''
+                    amount_mutable: false
+                    amount_breakdown:
+                      original: '100.00'
+                      abatimento: ''
+                      discount: '0.00'
+                      interest: '1.00'
+                      fine: '2.00'
+                      final: '103.00'
         '400':
-          description: Falta qr_payload (invalid_request) o QR ilegible/no soportado (invalid_qr_payload — BR Code corrupto, checksum inválido o QR PIX dinámico; el mensaje explica la razón exacta).
+          description: 'Falta qr_payload (invalid_request) o QR ilegible/no pagable (invalid_qr_payload — BR Code corrupto, checksum inválido o cobranza dinámica no pagable: vencida, pagada, removida o firma inválida; el mensaje explica la razón exacta).'
           content:
             application/json:
               schema: *id011
               example:
                 error: invalid_qr_payload
-                message: 'dynamic pix qr codes are not supported yet: pay with method pix using the beneficiary pix key'
+                message: the pix charge is expired
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/AccountRequired'
         '502':
-          description: Core no disponible (core_unavailable).
+          description: Core no disponible (core_unavailable) o banco beneficiario sin respuesta (payout_provider_failed, transitorio).
           content:
             application/json:
               schema: *id011
-              example:
-                error: core_unavailable
-                message: could not scan the QR
+              examples:
+                core_unavailable:
+                  value:
+                    error: core_unavailable
+                    message: could not scan the QR
+                beneficiary_unavailable:
+                  summary: Banco beneficiario sin respuesta (transitorio)
+                  value:
+                    error: payout_provider_failed
+                    message: request could not be processed
   /v1/payouts/{payoutID}:
     get:
       tags:
@@ -24483,6 +24574,301 @@ paths:
               example:
                 error: no_score
                 message: no score has been computed for this subject yet
+  /v1/quotes:
+    post:
+      tags:
+      - Payouts
+      operationId: createPayoutQuote
+      summary: Congelar un precio de payout (BO/BOB)
+      description: 'Congela el precio exacto de un off-ramp BO/BOB (bank_transfer o QR) por 3 minutos: la `rate`, `fee` y `total_debit` devueltas son lo que se cobrará al payout ejecutado con este `quote_id` — aunque la pizarra viva se mueva. Muestra el precio cotizado a tu cliente y, al aceptar, crea el payout (o confirma el QR) con el mismo `quote_id` antes de `expires_at`. Un solo uso: la primera ejecución consume el quote. Requiere llave de idempotencia; un replay devuelve el quote original con `idempotency_hit: true`.'
+      parameters:
+      - $ref: '#/components/parameters/idempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - country
+              - currency
+              - method
+              - amount
+              properties:
+                country:
+                  type: string
+                  enum:
+                  - BO
+                  description: v1 soporta solo Bolivia.
+                currency:
+                  type: string
+                  enum:
+                  - BOB
+                  description: v1 soporta solo BOB.
+                method:
+                  type: string
+                  enum:
+                  - bank_transfer
+                  - qr
+                  description: Debe coincidir con el endpoint de ejecución (payouts para bank_transfer, qr/confirm para qr).
+                amount:
+                  type: string
+                  description: Monto local como decimal positivo en string. Debe coincidir exacto con el ejecutado.
+                settlement_asset:
+                  type: string
+                  enum:
+                  - USD
+                  - USDT
+                  - USDC
+                  - BTC
+                  - GOLD
+                  - SILVER
+                  - PLATINUM
+                  description: Balance virtual que debitará la ejecución. Omítelo para usar el default de tu cuenta. Debe coincidir en la ejecución (se compara el asset efectivo resuelto, así que un cambio de default entre cotizar y ejecutar es mismatch).
+                idempotency_key:
+                  type: string
+            example:
+              country: BO
+              currency: BOB
+              method: bank_transfer
+              amount: '700.00'
+              settlement_asset: USDT
+              idempotency_key: quote-2026-12-08-a
+      responses:
+        '201':
+          description: Quote congelado (válido por 3 minutos).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutQuote'
+              example:
+                quote_id: q_k7m2x9p4v6bdh2s8t0w1z4e6
+                account_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                idempotency_key: quote-2026-12-08-a
+                country: BO
+                currency: BOB
+                method: bank_transfer
+                local_amount: '700.00'
+                rate: '6.910000'
+                rate_source: lot
+                usdt_amount: '101.302460'
+                fee: '0.300000'
+                total_debit: '101.602460'
+                settlement_asset: USDT
+                settlement_amount: '101.602460'
+                settlement_rate: '1'
+                status: open
+                expires_at: '2026-12-08T18:03:00Z'
+                created_at: '2026-12-08T18:00:00Z'
+        '200':
+          description: Replay de idempotencia de un quote existente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutQuote'
+              example:
+                quote_id: q_k7m2x9p4v6bdh2s8t0w1z4e6
+                account_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                idempotency_key: quote-2026-12-08-a
+                country: BO
+                currency: BOB
+                method: bank_transfer
+                local_amount: '700.00'
+                rate: '6.910000'
+                rate_source: lot
+                usdt_amount: '101.302460'
+                fee: '0.300000'
+                total_debit: '101.602460'
+                settlement_asset: USDT
+                settlement_amount: '101.602460'
+                settlement_rate: '1'
+                status: open
+                expires_at: '2026-12-08T18:03:00Z'
+                created_at: '2026-12-08T18:00:00Z'
+                idempotency_hit: true
+        '400':
+          description: invalid_request / idempotency_key_required / invalid_amount / invalid_settlement_asset
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid_request:
+                  value:
+                    error: invalid_request
+                    message: method must be bank_transfer or qr
+                idempotency_key_required:
+                  value:
+                    error: idempotency_key_required
+                    message: provide idempotency_key (body or Idempotency-Key header)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Cuenta no activa (account_blocked).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: account_blocked
+                message: account is not active
+        '409':
+          description: La misma llave de idempotencia se reusó con parámetros distintos (`idempotency_conflict`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: idempotency_conflict
+                message: the idempotency key was already used for a different quote
+        '422':
+          description: currency_not_supported (no BO/BOB) / too_many_open_quotes (tope de 20 quotes vivos por cuenta) / quote_unsupported (corredor cotizable solo a precio de ejecución)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                currency_not_supported:
+                  value:
+                    error: currency_not_supported
+                    message: firm quotes are only supported for BO/BOB in v1
+                too_many_open_quotes:
+                  value:
+                    error: too_many_open_quotes
+                    message: 'too many open quotes: execute or wait for expiry before quoting again'
+        '502':
+          description: Tasas FX temporalmente no disponibles (`rates_unavailable`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: rates_unavailable
+                message: could not fetch fx rates
+    get:
+      tags:
+      - Payouts
+      operationId: listPayoutQuotes
+      summary: Listar mis quotes de payout
+      description: Historial paginado de tus quotes congelados, newest first. Filtra por `status` (open, expired, consumed). Los quotes son efímeros (TTL 3 minutos); la conciliación vive en el payout ejecutado (`firm_quote_id`).
+      parameters:
+      - $ref: '#/components/parameters/page'
+      - $ref: '#/components/parameters/pageSize'
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date
+        description: Filtrar desde esta fecha (YYYY-MM-DD, zona horaria de la organización, inclusivo).
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date
+        description: Filtrar hasta esta fecha (YYYY-MM-DD, zona horaria de la organización, inclusivo).
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - open
+          - expired
+          - consumed
+      responses:
+        '200':
+          description: Quotes paginados.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  page:
+                    type: integer
+                  page_size:
+                    type: integer
+                  quotes:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PayoutQuote'
+              example:
+                page: 1
+                page_size: 50
+                quotes:
+                - quote_id: q_k7m2x9p4v6bdh2s8t0w1z4e6
+                  account_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                  idempotency_key: quote-2026-12-08-a
+                  country: BO
+                  currency: BOB
+                  method: bank_transfer
+                  local_amount: '700.00'
+                  rate: '6.910000'
+                  rate_source: lot
+                  usdt_amount: '101.302460'
+                  fee: '0.300000'
+                  total_debit: '101.602460'
+                  settlement_asset: USDT
+                  settlement_amount: '101.602460'
+                  settlement_rate: '1'
+                  status: consumed
+                  consumed_at: '2026-12-08T18:01:12Z'
+                  consumed_by_payout: 8e2a1b0c-9d8e-7f60-5a4b-3c2d1e0f9a8b
+                  expires_at: '2026-12-08T18:03:00Z'
+                  created_at: '2026-12-08T18:00:00Z'
+        '400':
+          description: invalid_range (from/to malos) / invalid_request (status malo)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: invalid_range
+                message: from must be YYYY-MM-DD
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/quotes/{quoteID}:
+    get:
+      tags:
+      - Payouts
+      operationId: getPayoutQuote
+      summary: Ver un quote de payout
+      description: Detalle de un quote congelado, incluyendo su `status` vivo (open, expired, consumed) y, una vez ejecutado, `consumed_by_payout`. Los quotes de otras cuentas responden `404`.
+      parameters:
+      - name: quoteID
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: El quote.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutQuote'
+              example:
+                quote_id: q_k7m2x9p4v6bdh2s8t0w1z4e6
+                account_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                idempotency_key: quote-2026-12-08-a
+                country: BO
+                currency: BOB
+                method: bank_transfer
+                local_amount: '700.00'
+                rate: '6.910000'
+                rate_source: lot
+                usdt_amount: '101.302460'
+                fee: '0.300000'
+                total_debit: '101.602460'
+                settlement_asset: USDT
+                settlement_amount: '101.602460'
+                settlement_rate: '1'
+                status: open
+                expires_at: '2026-12-08T18:03:00Z'
+                created_at: '2026-12-08T18:00:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/rates:
     get:
       tags:
@@ -33390,6 +33776,77 @@ components:
           type: string
           format: uri
           description: Presente solo cuando existe un comprobante, normalmente después del débito y del estado final. Se omite mientras el payout espera screening técnico antes del débito.
+        firm_quote_id:
+          type: string
+          description: Quote congelado honrado por este payout (POST /v1/quotes), cuando se ejecutó con `quote_id`. Se omite en ejecuciones a precio vivo. Úsalo para conciliar cotizado vs ejecutado.
+    PayoutQuote:
+      type: object
+      properties:
+        quote_id:
+          type: string
+          description: Referencia del quote congelado. Envíala como `quote_id` al crear el payout (o confirmar el QR) para ejecutar al precio congelado.
+        account_id:
+          type: string
+          format: uuid
+        idempotency_key:
+          type: string
+        country:
+          type: string
+        currency:
+          type: string
+        method:
+          type: string
+          enum:
+          - bank_transfer
+          - qr
+        local_amount:
+          type: string
+        rate:
+          type: string
+          description: Tasa marcada congelada que se honra en la ejecución (unidades locales por 1 USDT).
+        rate_source:
+          type: string
+          enum:
+          - lot
+          - spot
+          description: Procedencia del mercado al cotizar. La atribución de ejecución se registra aparte en el payout.
+        usdt_amount:
+          type: string
+        fee:
+          type: string
+        total_debit:
+          type: string
+        settlement_asset:
+          type: string
+        settlement_amount:
+          type: string
+          description: Monto exacto que se debitará del balance de settlement al ejecutar dentro de la ventana.
+        settlement_rate:
+          type: string
+        status:
+          type: string
+          enum:
+          - open
+          - expired
+          - consumed
+          description: Estado vivo. Los quotes `open` se pueden ejecutar; `expired` y `consumed` no.
+        consumed_at:
+          type: string
+          format: date-time
+        consumed_by_payout:
+          type: string
+          format: uuid
+          description: Payout que consumió el quote, una vez ejecutado.
+        expires_at:
+          type: string
+          format: date-time
+          description: El precio congelado se honra hasta este momento (3 minutos tras la creación).
+        created_at:
+          type: string
+          format: date-time
+        idempotency_hit:
+          type: boolean
+          description: Presente (true) cuando la respuesta es un replay idempotente.
     Payin:
       type: object
       properties:

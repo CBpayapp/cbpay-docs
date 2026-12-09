@@ -90,11 +90,9 @@ QR lo trae fijo:
 
 - `amount` vacío = QR de **monto abierto**: tú decides cuánto pagar en el
   confirm. Con monto fijo, el confirm debe enviar exactamente ese monto.
-- Se soportan QR PIX **estáticos** (los impresos/reutilizables, con la
-  llave embebida). Un QR **dinámico** (payload con URL del PSP en vez de
-  llave) responde `400` con el mensaje
-  `dynamic pix qr codes are not supported yet` —   pídele al beneficiario su
-  llave PIX y usa el método [`pix`](https://docs.cbpayapp.com/es/guides/payout-corridors#ejemplos-por-pais).
+- Se soportan QR PIX **estáticos** y QR dinámicos BACEN COB/COBV. El dinámico
+  se resuelve durante el scan y devuelve una referencia terminada en `#txid`;
+  usa la [guía de PIX dinámico](https://docs.cbpayapp.com/es/guides/pix-dynamic).
 - Un payload alterado o incompleto responde `400` (checksum CRC inválido).
 
 ## 2. Confirma el pago (se cobra aquí)
@@ -238,7 +236,7 @@ originales al reconciliar una respuesta ambigua.
 
 | HTTP | Código | Qué hacer |
 |---|---|---|
-| 400 | `invalid_qr_payload` | El QR es ilegible, está corrupto o es un QR dinámico (no soportado) — nada se creó y tu clave no se consumió; pide al pagador un QR estático |
+| 400 | `invalid_qr_payload` | El QR es ilegible, corrupto, vencido, pagado, removido o tiene una firma inválida. Si el riel no puede llevar el `txid` dinámico, se rechaza antes del insert y no consume la clave; usa un riel compatible con DICT/txid y no reintentes la misma clave. Pide un QR fresco solo si el QR venía corrupto. |
 | 400 | `idempotency_key_required` | Los QR estáticos reusables exigen `idempotency_key` explícita en el confirm |
 | 402 | `insufficient_funds` | Fondea tu saldo y reintenta con la misma clave |
 | 403 | `compliance_hold` | El payout quedó retenido para revisión y no fue procesado: no se movieron fondos y tu `idempotency_key` no se consumió. El portal muestra una línea de referencia copiable con hora UTC, código del error y request ID corto; la razón exacta de compliance no se informa |
@@ -259,8 +257,8 @@ Los QR de un solo uso (referencia fija) admiten un único pago. Los QR
 estáticos reusables pueden pagarse legítimamente más de una vez — por eso
 el confirm exige una `idempotency_key` explícita por pago.
 #### ¿Se soportan QR dinámicos?
-Todavía no — un QR dinámico responde `invalid_qr_payload` (400) con la
-guía. Pide al pagador el QR estático del destino.
+Sí. COB y COBV se resuelven en scan y nuevamente en confirm. Usa la referencia
+exacta con `#txid`; revisa la [guía de PIX dinámico](https://docs.cbpayapp.com/es/guides/pix-dynamic).
 #### ¿Qué tasa FX aplica?
 La misma que un payout normal: la tasa cotizada en el confirm, congelada
 para esa operación, con tu spread ya incluido.

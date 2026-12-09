@@ -15,6 +15,13 @@ cuenta** (la de `GET /v1/rates`) y se descuenta de ese saldo el equivalente repo
 más la comisión fija, si está configurada. Las cuentas legacy con default USDT
 explícito siguen descontando USDT.
 
+Para el off-ramp de Bolivia `BO`/`BOB`, puedes mostrarle al cliente un precio
+congelado antes de crear el payout. Revisa [Quotes firmes para
+payouts](https://docs.cbpayapp.com/es/guides/firm-quotes) para el flujo de cotizar, aceptar y ejecutar.
+`quote_id` es opcional en `POST /v1/payouts`, pero debe coincidir exactamente
+en país, moneda, método, monto y activo de settlement; el payout ejecutado y
+su webhook exponen `firm_quote_id`.
+
 Así se ve el ciclo completo, incluido qué pasa con tu saldo en cada paso:
 
 ```mermaid

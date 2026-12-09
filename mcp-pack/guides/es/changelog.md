@@ -5,6 +5,51 @@ slug: es/changelog
 lang: es
 source_url: https://docs.cbpayapp.com/es/changelog
 ---
+## v2.346 · 2 versiones - 8 de diciembre de 2026
+### v2.346
+**Agregado**
+- Se agregaron quotes firmes de un solo uso para los métodos `bank_transfer` y `qr` de `BO`/`BOB`. `POST /v1/quotes` congela el precio de ejecución por tres minutos; los payouts y confirmaciones QR que calzan devuelven `firm_quote_id` para conciliar.
+### v2.344
+**Cambiado**
+
+- El OCR clásico v2.26 rechaza falsos positivos de ciudad por apellido del
+  titular más ZIP de siete dígitos; v2.27 agrega etiquetas holder y el alias
+  `full_name` cuando falta el titular.
+- El esquema KYB v0 `wolfsberg` exige `legal_name` e `issue_date`, con un
+  carve-out para el membrete de una carta bancaria. Los tests 113–118 cubren
+  el delta verificado.
+- OCV Unknown Watch sigue siendo la vía para conteos de baja confianza,
+  near-miss, override humano y bloqueador único. F3 queda en **NO-MOVE** y
+  el trabajo del titular se redirige a F2-holder. No cambian endpoints
+  públicos ni webhooks.
+## v2.345 · 2 versiones - 6 de diciembre de 2026
+### v2.345
+**Cambiado**
+- Los links directos de pago con tarjeta (`POST /v1/payins` con `method: card`) ahora se ven con la marca checkout de la empresa, igual que los links universales. Antes siempre salían con marca default. Los links ya emitidos no cambian; las cuentas sin marca no ven diferencia.
+### v2.343
+**Agregado**
+- Soporte para QR PIX BACEN dinámico COB y COBV: el scan resuelve la cobranza
+  firmada y el confirm la vuelve a resolver, conserva `#txid` y paga por el
+  riel compatible. Los casos vencidos, pagados, removidos o con firma inválida
+  se rechazan; los casos ambiguos posteriores al insert terminan fallidos con
+  devolución.
+## v2.342 · 1 versión - 4 de diciembre de 2026
+### v2.342
+**Cambiado**
+
+- El OCR clásico v2.24–v2.27 agrega vetos y alias conservadores para fechas,
+  ciudad/ZIP y evidencia del titular. No cambian endpoints públicos, webhooks,
+  resultados ni identidad de proveedor.
+- OCV Unknown Watch sigue siendo la vía de observabilidad para conteos de baja
+  confianza, near-miss, override humano y bloqueador único. F3 queda en
+  **NO-MOVE**; el trabajo del titular se redirige a F2-holder.
+## v2.341 · 2 versiones - 3 de diciembre de 2026
+### v2.341
+**Corregido**
+- Las solicitudes fallidas de IBAN virtual ahora conservan su motivo real del proveedor (por ejemplo el detalle del rechazo) en vez de mostrar un error de devolución de fee engañoso cuando no se cobró nada. Las filas ya afectadas se reparan solas la próxima vez que se lean.
+### v2.340
+**Cambiado**
+- El checkout hosted de tarjetas (`/pay/cards/`) ahora aplica el estilo completo de marca: los tres colores visten header, botón de pago, focos, timer, links e iconos con contraste legible, y el formulario de tarjeta (incluidos los campos hosted de Kushki) hereda el tema del checkout.
 ## v2.339 · 2 versiones - 2 de diciembre de 2026
 ### v2.339
 **Agregado**

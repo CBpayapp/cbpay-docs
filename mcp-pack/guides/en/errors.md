@@ -676,6 +676,16 @@ destination. A retry with the same key but different `options` is an
 `idempotency_conflict` (`409`). Other payout methods and destinations without
 a recent rejection continue through their normal validation and dispatch path.
 
+## Frozen payout quotes
+
+| HTTP | `error` | Meaning and fix |
+|---|---|---|
+| 422 | `quote_expired` | The frozen quote is older than its 3-minute window. Request a new quote with POST /v1/quotes and execute before it expires. |
+| 409 | `quote_consumed` | The quote was already used by a payout (single-use). Request a new quote for the next execution. |
+| 409 | `quote_mismatch` | The payout parameters (country, currency, method, amount or settlement asset) differ from the quoted ones. Match them exactly or request a new quote. |
+| 422 | `too_many_open_quotes` | The account holds 20 live quotes (the cap). Execute or let some expire before quoting again. |
+| 422 | `quote_unsupported` | The corridor is temporarily quotable only at execution price. Omit `quote_id` and execute at the live board. |
+
 ## Authentication attack-hardening errors
 
 | HTTP | `error` | Meaning and action |

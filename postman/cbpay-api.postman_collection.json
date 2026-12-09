@@ -3,8 +3,8 @@
     "name": "CBPay API",
     "description": "CBPay is a multi-currency payment platform: fiat payouts and collections\nacross Latin America, internal transfers, on-chain funding and\nwithdrawals, and KYC screening. Every account holds independent\nvirtual balances — USD (the principal currency), USDT, USDC, USDCE, BTC, GOLD, SILVER and PLATINUM (grams of fine metal), plus BOB, MXN, ARS, CLP (local fiat; BOB/MXN/ARS use two decimals, CLP uses zero decimals) — convertible on demand with swaps.\nPayouts and service fees can be paid from any of the seven platform settlement balances\n(`PUT /v1/settlement` or per-payout `settlement_asset`), and payins\ncan auto-convert to the asset of your choice (`default_payin_asset`).\n\nAll amounts are decimal strings in each currency's precision (2 decimals\nfor USD/BOB/MXN/ARS, 0 for CLP, 6 for USDT/USDC/USDCE/GOLD/SILVER/PLATINUM, and 8 for BTC). Errors always return\n`{\"error\": \"<code>\", \"message\": \"<detail>\"}`.\nBreaking change (2026-11-13): BOB, MXN, ARS and CLP settlement assets and BANK_* mirrors are Banking-only. Platform fiat settlement is rejected with HTTP 400; existing fiat defaults migrate automatically to USDT (legacy accounts keep USDT; new accounts default to USD). Use Banking for fiat operations.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_generated_at": "2026-12-02 19:03 UTC",
-    "_content_sha256": "49d33c7575df8d91ef71ae43e0e28b8cbb0bbd810f61f037541102492681792e"
+    "_generated_at": "2026-12-08 21:37 UTC",
+    "_content_sha256": "cefa0a0d622e33477f989f1b00a4189944a887ed19ddd2865ed45c9ec1fe9aa9"
   },
   "auth": {
     "type": "bearer",
@@ -25948,7 +25948,7 @@
                 "confirm"
               ]
             },
-            "description": "Step 2 of the QR payout (Bolivia and Brazil/PIX), charged exactly like a regular payout: the local amount converts at **your account's rate** and `usdt_amount + fixed fee` is debited. The result is **synchronous** — the response carries the final state (`completed`, or `failed` with an automatic refund). Requires an idempotency key like every money-moving operation. In Bolivia the scanned reference is single-use (one QR = one payment); in Brazil a **static PIX QR is reusable by design** — pay it again with a different key, and a failed attempt never burns the QR. `amount` is always required; in Brazil, if the PIX QR carries a fixed amount it must match exactly — a mismatch answers `422` with the payout in `status: failed` and the refund already applied (open-amount QRs pay whatever you send).",
+            "description": "Step 2 of the QR payout (Bolivia and Brazil/PIX), charged exactly like a regular payout: the local amount converts at **your account's rate** and `usdt_amount + fixed fee` is debited. The result is **synchronous** — the response carries the final state (`completed`, or `failed` with an automatic refund). Requires an idempotency key like every money-moving operation. In Bolivia the scanned reference is single-use (one QR = one payment); in Brazil a **static PIX QR is reusable by design** — pay it again with a different key, and a failed attempt never burns the QR. `amount` is always required; in Brazil, if the PIX QR carries a fixed amount it must match exactly — a mismatch answers `422` with the payout in `status: failed` and the refund already applied (open-amount QRs pay whatever you send). Dynamic PIX QRs (COB immediate, COBV due-date) resolve live at scan and re-resolve fresh at confirm: the confirm amount must match the resolved final. A bill that drifted, expired, or stopped resolving fails post-insert and reconciles to failed with an automatic refund — read the payout message and scan again with a new key. Dynamic references are one-time (unlike reusable static QRs).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"provider_reference\": \"QR-REF-889923\",\n  \"amount\": \"700.00\",\n  \"currency\": \"BOB\",\n  \"description\": \"QR lunch payment\",\n  \"idempotency_key\": \"qr-2026-07-07-a\"\n}",
@@ -26012,7 +26012,7 @@
                 "scan"
               ]
             },
-            "description": "Step 1 of the QR payout — Bolivia (local interoperable QR) and Brazil (PIX QR, including the \"copia e cola\" code): reads a collection QR and returns the recipient's data plus the `provider_reference` needed to confirm. **Free of charge** — nothing is debited until the confirm step. Defaults to Bolivia; for Brazil send `country: \"BR\"` and `currency: \"BRL\"`. Brazil supports **static** PIX QRs (key embedded); a dynamic QR (PSP URL payload) answers `400` — ask the beneficiary for their PIX key and use the `pix` method. An empty `amount` in the scan response means an open-amount QR.",
+            "description": "Step 1 of the QR payout — Bolivia (local interoperable QR) and Brazil (PIX QR, including the \"copia e cola\" code): reads a collection QR and returns the recipient's data plus the `provider_reference` needed to confirm. **Free of charge** — nothing is debited until the confirm step. Defaults to Bolivia; for Brazil send `country: \"BR\"` and `currency: \"BRL\"`. Brazil supports **static** PIX QRs (key embedded) and **dynamic** QRs (COB immediate and COBV due-date charges, resolved live against the beneficiary bank with signature verification — only current charges pay). An empty `amount` in the scan response means an open-amount QR.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"country\": \"BR\",\n  \"qr_payload\": \"<QR content>\",\n  \"currency\": \"BRL\"\n}",
@@ -26050,7 +26050,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"scan_id\": \"5c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f\",\n  \"provider_reference\": \"QR-REF-889923\",\n  \"beneficiary_name\": \"LOJA DA MARIA\",\n  \"destination_account\": \"****4521\",\n  \"amount\": \"75.00\",\n  \"currency\": \"BRL\",\n  \"glosa\": \"\",\n  \"status\": \"scanned\",\n  \"key_type\": \"tax_id\",\n  \"requires_document\": false\n}"
+              "body": "{\n  \"scan_id\": \"5c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f\",\n  \"provider_reference\": \"QR-REF-889923\",\n  \"beneficiary_name\": \"LOJA DA MARIA\",\n  \"destination_account\": \"****4521\",\n  \"amount\": \"75.00\",\n  \"currency\": \"BRL\",\n  \"glosa\": \"\",\n  \"status\": \"scanned\",\n  \"key_type\": \"tax_id\",\n  \"requires_document\": false,\n  \"qr_type\": \"static\",\n  \"cob_type\": \"\",\n  \"due_date\": \"\",\n  \"expires_at\": \"\",\n  \"amount_mutable\": false,\n  \"amount_breakdown\": null\n}"
             }
           ]
         },
@@ -26111,6 +26111,237 @@
                 }
               ],
               "body": "{\n  \"payout_id\": \"7d5c2f0a-1e9b-4a6d-8f3c-0b2a1d9e8c7f\",\n  \"account_id\": \"9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d\",\n  \"idempotency_key\": \"invoice-8841\",\n  \"country\": \"MX\",\n  \"currency\": \"MXN\",\n  \"method\": \"bank_transfer\",\n  \"local_amount\": \"1500.00\",\n  \"fx_rate\": \"17.50\",\n  \"rate_source\": \"lot\",\n  \"usdt_amount\": \"85.714286\",\n  \"fee\": \"0.300000\",\n  \"total_debit\": \"86.014286\",\n  \"settlement_asset\": \"USD\",\n  \"settlement_amount\": \"86.01\",\n  \"settlement_rate\": \"1\",\n  \"beneficiary\": {\n    \"name\": \"Maria Lopez\",\n    \"account_type\": \"clabe\",\n    \"account_number\": \"012180001234567895\"\n  },\n  \"description\": \"Invoice 8841\",\n  \"status\": \"completed\",\n  \"status_code\": \"\",\n  \"status_message\": \"\",\n  \"bank_reference\": \"00761123456\",\n  \"created_at\": \"2026-07-07T12:00:00Z\",\n  \"updated_at\": \"2026-07-07T12:00:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "List my payout quotes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/quotes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "quotes"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "from",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter from this date (YYYY-MM-DD, organization timezone, inclusive)."
+                },
+                {
+                  "key": "to",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter up to this date (YYYY-MM-DD, organization timezone, inclusive)."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Paginated history of your frozen payout quotes, newest first. Filter by `status` (open, expired, consumed). Quotes are ephemeral (3-minute TTL); reconciliation lives on the executed payout (`firm_quote_id`)."
+          },
+          "response": [
+            {
+              "name": "200 Paginated quotes.",
+              "originalRequest": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{baseUrl}}/v1/quotes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "quotes"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page_size",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "from",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Filter from this date (YYYY-MM-DD, organization timezone, inclusive)."
+                    },
+                    {
+                      "key": "to",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Filter up to this date (YYYY-MM-DD, organization timezone, inclusive)."
+                    },
+                    {
+                      "key": "status",
+                      "value": "",
+                      "disabled": true,
+                      "description": ""
+                    }
+                  ]
+                }
+              },
+              "status": "Paginated quotes.",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"page\": 1,\n  \"page_size\": 50,\n  \"quotes\": [\n    {\n      \"quote_id\": \"q_k7m2x9p4v6bdh2s8t0w1z4e6\",\n      \"account_id\": \"9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d\",\n      \"idempotency_key\": \"quote-2026-12-08-a\",\n      \"country\": \"BO\",\n      \"currency\": \"BOB\",\n      \"method\": \"bank_transfer\",\n      \"local_amount\": \"700.00\",\n      \"rate\": \"6.910000\",\n      \"rate_source\": \"lot\",\n      \"usdt_amount\": \"101.302460\",\n      \"fee\": \"0.300000\",\n      \"total_debit\": \"101.602460\",\n      \"settlement_asset\": \"USDT\",\n      \"settlement_amount\": \"101.602460\",\n      \"settlement_rate\": \"1\",\n      \"status\": \"consumed\",\n      \"consumed_at\": \"2026-12-08T18:01:12Z\",\n      \"consumed_by_payout\": \"8e2a1b0c-9d8e-7f60-5a4b-3c2d1e0f9a8b\",\n      \"expires_at\": \"2026-12-08T18:03:00Z\",\n      \"created_at\": \"2026-12-08T18:00:00Z\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Freeze a payout price (BO/BOB)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/quotes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "quotes"
+              ]
+            },
+            "description": "Freezes the exact price of a BO/BOB off-ramp (bank_transfer or QR) for 3 minutes: the returned `rate`, `fee` and `total_debit` are what a payout executed with this `quote_id` will be charged — even if the live board moves. Show the quoted price to your customer, and on acceptance create the payout (or confirm the QR) with the same `quote_id` before `expires_at`. Single-use: the first execution consumes the quote. Requires an idempotency key; a replay returns the original quote with `idempotency_hit: true`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"country\": \"BO\",\n  \"currency\": \"BOB\",\n  \"method\": \"bank_transfer\",\n  \"amount\": \"700.00\",\n  \"settlement_asset\": \"USDT\",\n  \"idempotency_key\": \"quote-2026-12-08-a\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 Idempotency replay of an existing quote.",
+              "originalRequest": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{baseUrl}}/v1/quotes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "quotes"
+                  ]
+                }
+              },
+              "status": "Idempotency replay of an existing quote.",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"quote_id\": \"q_k7m2x9p4v6bdh2s8t0w1z4e6\",\n  \"account_id\": \"9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d\",\n  \"idempotency_key\": \"quote-2026-12-08-a\",\n  \"country\": \"BO\",\n  \"currency\": \"BOB\",\n  \"method\": \"bank_transfer\",\n  \"local_amount\": \"700.00\",\n  \"rate\": \"6.910000\",\n  \"rate_source\": \"lot\",\n  \"usdt_amount\": \"101.302460\",\n  \"fee\": \"0.300000\",\n  \"total_debit\": \"101.602460\",\n  \"settlement_asset\": \"USDT\",\n  \"settlement_amount\": \"101.602460\",\n  \"settlement_rate\": \"1\",\n  \"status\": \"open\",\n  \"expires_at\": \"2026-12-08T18:03:00Z\",\n  \"created_at\": \"2026-12-08T18:00:00Z\",\n  \"idempotency_hit\": true\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get a payout quote",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/quotes/:quoteID",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "quotes",
+                ":quoteID"
+              ],
+              "variable": [
+                {
+                  "key": "quoteID",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Detail of one frozen quote, including its live `status` (open, expired, consumed) and, once executed, `consumed_by_payout`. Quotes from other accounts answer `404`."
+          },
+          "response": [
+            {
+              "name": "200 The quote.",
+              "originalRequest": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{baseUrl}}/v1/quotes/:quoteID",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "quotes",
+                    ":quoteID"
+                  ],
+                  "variable": [
+                    {
+                      "key": "quoteID",
+                      "value": ""
+                    }
+                  ]
+                }
+              },
+              "status": "The quote.",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"quote_id\": \"q_k7m2x9p4v6bdh2s8t0w1z4e6\",\n  \"account_id\": \"9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d\",\n  \"idempotency_key\": \"quote-2026-12-08-a\",\n  \"country\": \"BO\",\n  \"currency\": \"BOB\",\n  \"method\": \"bank_transfer\",\n  \"local_amount\": \"700.00\",\n  \"rate\": \"6.910000\",\n  \"rate_source\": \"lot\",\n  \"usdt_amount\": \"101.302460\",\n  \"fee\": \"0.300000\",\n  \"total_debit\": \"101.602460\",\n  \"settlement_asset\": \"USDT\",\n  \"settlement_amount\": \"101.602460\",\n  \"settlement_rate\": \"1\",\n  \"status\": \"open\",\n  \"expires_at\": \"2026-12-08T18:03:00Z\",\n  \"created_at\": \"2026-12-08T18:00:00Z\"\n}"
             }
           ]
         }

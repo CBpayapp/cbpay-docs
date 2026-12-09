@@ -81,7 +81,21 @@ payout 可能改变结果。`marked_rate` 可选。校验错误作为正常 `200
 `quote_unavailable`。
 
 报价不保证未来 payout 价格。payout 响应和最终
-`payout_status_changed` 事件才是权威记录。对于 payin，报价在异步入账
+`payout_status_changed` 事件才是权威记录。
+
+### BO/BOB 固定报价
+
+`GET /v1/rates` 和 `lot_quote` 都是指示性的。对于玻利维亚
+`BO`/`BOB` off-ramp，如需面向客户且执行时保证一致的价格，请使用
+[Payout 固定报价](https://docs.cbpayapp.com/zh/guides/firm-quotes)。`POST /v1/quotes` 会将
+`rate`、费用和扣款冻结三分钟，并返回 `lot` 或 `spot` 的 `rate_source`。
+执行时使用相同的 `quote_id`；payout 及最终 webhook 会提供
+`firm_quote_id`。
+
+固定报价只能使用一次，不会锁定资金。v1 仅支持 `bank_transfer` 和 `qr`；
+执行前账户必须预存足够余额。
+
+对于 payin，报价在异步入账
 边界之前固定；FIFO 消费在入账时记录库存归因。库存不足时回退到 spot，
 并发送运维告警，但不会改变已经报价的入账金额。
 

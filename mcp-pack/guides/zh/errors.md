@@ -637,6 +637,16 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 `options` 会返回 `idempotency_conflict`（`409`）。其他 payout 方式以及没有
 近期拒绝记录的目的地继续走正常的校验和发送流程。
 
+## 冻结 payout 报价
+
+| HTTP | `error` | 含义与处理 |
+|---|---|---|
+| 422 | `quote_expired` | 冻结报价已超过 3 分钟窗口。请用 POST /v1/quotes 申请新报价，并在过期前执行。 |
+| 409 | `quote_consumed` | 该报价已被一笔 payout 使用（一次性）。下次执行请申请新报价。 |
+| 409 | `quote_mismatch` | payout 参数（country、currency、method、amount 或 settlement asset）与报价不一致。请完全对齐或申请新报价。 |
+| 422 | `too_many_open_quotes` | 账户已有 20 个有效报价（上限）。请先执行或等待部分过期后再报价。 |
+| 422 | `quote_unsupported` | 该通道暂仅支持执行价。请省略 `quote_id`，按实时牌价执行。 |
+
 ## 身份验证抗攻击加固错误
 
 | HTTP | `error` | 含义与处理 |

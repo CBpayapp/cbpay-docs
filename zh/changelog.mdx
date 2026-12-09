@@ -4,7 +4,25 @@ icon: "clock-rotate-left"
 description: "API and documentation change history"
 ---
 
-<Update label="2026年12月6日" description="v2.343 · 1 个版本">
+<Update label="2026年12月8日" description="v2.346 · 2 个版本">
+### v2.346
+**新增**
+- 新增 `BO`/`BOB` 的 `bank_transfer` 和 `qr` 一次性固定 payout 报价。`POST /v1/quotes` 将执行价格冻结三分钟；匹配的 payout 和 QR 确认会返回 `firm_quote_id` 以便对账。
+### v2.344
+**变更**
+
+- 经典 OCR v2.26 拒绝持有人姓氏加七位 ZIP 导致的城市误报；v2.27 增加
+  持有人标签以及缺失 `full_name` 的别名。
+- KYB v0 `wolfsberg` schema 要求 `legal_name` 和 `issue_date`，并为银行
+  函件信头提供例外。测试 113–118 覆盖已验证的变更。
+- OCV Unknown Watch 继续观察低置信度、near-miss、人工 override 和单一
+  阻断项。F3 结论为 **NO-MOVE**，持有人工作转入 F2-holder。公共
+  endpoint 和 webhook 保持不变。
+</Update>
+<Update label="2026年12月6日" description="v2.345 · 2 个版本">
+### v2.345
+**变更**
+- 直接银行卡支付链接（`POST /v1/payins`，`method: card`）现已使用企业的结账品牌，与通用链接一致。此前始终显示默认品牌。已生成的链接不受影响；未设置品牌的账户无任何变化。
 ### v2.343
 **新增**
 - 支持 COB 与 COBV BACEN 动态 PIX 二维码：scan 解析签名收款，confirm

@@ -5,6 +5,47 @@ slug: en/changelog
 lang: en
 source_url: https://docs.cbpayapp.com/en/changelog
 ---
+## v2.346 · 2 versions - December 8, 2026
+### v2.346
+**Added**
+- Added single-use firm payout quotes for the `BO`/`BOB` `bank_transfer` and `qr` methods. `POST /v1/quotes` freezes the execution price for three minutes; matching payouts and QR confirmations return `firm_quote_id` for reconciliation.
+### v2.344
+**Changed**
+
+- Classic OCR v2.26 rejects holder-surname plus seven-digit ZIP city false
+  positives; v2.27 adds holder labels and the absent `full_name` alias.
+- The v0 `wolfsberg` KYB schema requires `legal_name` and `issue_date`, with
+  a bank-letterhead carve-out. Tests 113–118 cover the verified delta.
+- OCV Unknown Watch remains the path for low-confidence, near-miss, human
+  override, and single-blocker counts. F3 is **NO-MOVE** and holder work
+  redirects to F2-holder. Public endpoints and webhooks are unchanged.
+## v2.345 · 2 versions - December 6, 2026
+### v2.345
+**Changed**
+- Direct card payment links (`POST /v1/payins` with `method: card`) now render with the company's checkout brand, matching universal checkout links. Previously they always rendered with default branding. Links already issued are unchanged; accounts without a brand see no difference.
+### v2.343
+**Added**
+- Dynamic BACEN PIX QR support for COB and COBV: scan resolves the signed
+  charge and confirm re-resolves it, preserves the `#txid`, and pays through
+  the supported rail. Expired, paid, removed or invalidly signed charges are
+  rejected; ambiguous post-insert outcomes reconcile to failed with refund.
+## v2.342 · 1 version - December 4, 2026
+### v2.342
+**Changed**
+
+- Classic OCR v2.24–v2.27 adds conservative date, city/ZIP, and holder
+  evidence vetoes and aliases. Public endpoints, webhooks, outcomes, and
+  provider identity are unchanged.
+- OCV Unknown Watch now remains the observability path for low-confidence,
+  near-miss, human override, and single-blocker counts. F3 is **NO-MOVE**;
+  holder work redirects to F2-holder.
+## v2.341 · 2 versions - December 3, 2026
+### v2.341
+**Fixed**
+- Failed virtual IBAN requests now keep their real provider reason (e.g. the decline detail) instead of showing a misleading fee-refund error when no fee was charged. Rows already affected repair themselves the next time they are read.
+### v2.340
+**Changed**
+- Hosted card checkout (`/pay/cards/`) now applies the full brand style: the three brand colors theme the header, pay button, focus states, timer, links and icons with readable contrast, and the card form (including Kushki hosted fields) inherits the checkout theme.
 ## v2.339 · 2 versions - December 2, 2026
 ### v2.339
 **Added**
