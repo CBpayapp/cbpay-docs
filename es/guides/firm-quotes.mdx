@@ -230,7 +230,7 @@ Consulta la [referencia completa de errores](/es/errors).
 | HTTP | Código | Solución |
 |---|---|---|
 | 400 | `idempotency_key_required` | Envía una clave no vacía en el body o en `Idempotency-Key`. |
-| 400 | `quote_unsupported` | Cotiza solo BO/BOB `bank_transfer` o `qr`; omite `quote_id` en otros corredores. |
+| 422 | `quote_unsupported` | Cotiza solo BO/BOB `bank_transfer` o `qr`; omite `quote_id` en otros corredores. |
 | 409 | `quote_mismatch` | Repite país, moneda, método, monto y activo de settlement exactos, o pide un quote nuevo. |
 | 409 | `quote_consumed` | No crees otro payout con ese quote; concilia el original. |
 | 422 | `quote_expired` | Pide un quote nuevo y ejecútalo antes de `expires_at`. |

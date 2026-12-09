@@ -226,7 +226,7 @@ format.
 | HTTP | Code | Solution |
 |---|---|---|
 | 400 | `idempotency_key_required` | Send a non-empty key in the body or `Idempotency-Key` header. |
-| 400 | `quote_unsupported` | Request a quote only for BO/BOB `bank_transfer` or `qr`; omit `quote_id` for live pricing on other corridors. |
+| 422 | `quote_unsupported` | Request a quote only for BO/BOB `bank_transfer` or `qr`; omit `quote_id` for live pricing on other corridors. |
 | 409 | `quote_mismatch` | Reuse the exact country, currency, method, amount and settlement asset, or request a new quote. |
 | 409 | `quote_consumed` | Do not create another payout with that quote; reconcile the original payout and request a new quote if needed. |
 | 422 | `quote_expired` | Request a new quote and execute it before `expires_at`. |
