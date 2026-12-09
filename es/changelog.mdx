@@ -4,6 +4,36 @@ icon: "clock-rotate-left"
 description: "Historial de cambios de la API y de esta documentación"
 ---
 
+<Update label="8 de diciembre de 2026" description="v2.347 · 1 versión">
+### v2.347
+**Cambiado**
+
+- El OCR clásico v2.26 rechaza falsos positivos de ciudad por apellido del
+  titular más ZIP de siete dígitos; v2.27 agrega etiquetas holder y el alias
+  `full_name` cuando falta el titular.
+- El esquema KYB v0 `wolfsberg` exige `legal_name` e `issue_date`, con un
+  carve-out para el membrete de una carta bancaria. Los tests 113–118 cubren
+  el delta verificado.
+- OCV Unknown Watch sigue siendo la vía para conteos de baja confianza,
+  near-miss, override humano y bloqueador único. F3 queda en **NO-MOVE** y
+  el trabajo del titular se redirige a F2-holder. No cambian endpoints
+  públicos ni webhooks.
+</Update>
+<Update label="8 de diciembre de 2026" description="v2.347 · 1 versión">
+### v2.347
+**Cambiado**
+
+- El OCR clásico v2.26 rechaza falsos positivos de ciudad por apellido del
+  titular más ZIP de siete dígitos; v2.27 agrega etiquetas holder y el alias
+  `full_name` cuando falta el titular.
+- El esquema KYB v0 `wolfsberg` exige `legal_name` e `issue_date`, con un
+  carve-out para el membrete de una carta bancaria. Los tests 113–118 cubren
+  el delta verificado.
+- OCV Unknown Watch sigue siendo la vía para conteos de baja confianza,
+  near-miss, override humano y bloqueador único. F3 queda en **NO-MOVE** y
+  el trabajo del titular se redirige a F2-holder. No cambian endpoints
+  públicos ni webhooks.
+</Update>
 <Update label="8 de diciembre de 2026" description="v2.346 · 2 versiones">
 ### v2.346
 **Agregado**
