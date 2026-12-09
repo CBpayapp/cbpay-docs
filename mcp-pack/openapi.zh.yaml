@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.339'
+  version: '2.343'
   description: 'CBPay 是一个多币种支付平台:覆盖拉美的法币付款(payout)与收款(payin)、内部转账、链上充值与提现,以及 KYC 筛查。每个账户持有十二个相互独立的虚拟余额——USD(主资产,可随时更改默认值)、USDT、USDC、USDCE、BTC、 GOLD(纯金克数)、SILVER(纯银克数)、PLATINUM(纯铂金克数)和 BOB、MXN、ARS、CLP(法币账本; BOB/MXN/ARS 为 2 位小数, CLP 为 0 位)——其中七个可兑换资产可通过兑换(swap)按需转换。法币余额(BOB/MXN/ARS/CLP)仅累积带 `fiat_hold_local` 标记的留存 payin 与同币种直接扣款;不可 swap。
 
     payout 和服务费可从八个结算余额中的任意一个支付(用 `PUT /v1/settlement`
@@ -19353,6 +19353,9 @@ paths:
                   description: BO/BOB banking 来源选择器。仅在 payout 以 BOB 结算时发送——以其他资产结算时请求会被 422 invalid_source_instrument 拒绝（fail-closed，而非从母账户扣款）。其他通道拒绝此字段。BOB 结算目前不可用（法币余额仅限 Banking），请省略该字段；payout 从母账户扣除你的结算余额。
                 idempotency_key:
                   type: string
+                quote_id:
+                  type: string
+                  description: 来自 POST /v1/quotes 的冻结报价（仅 BO/BOB）。传入后 payout 按冻结价格计费，而非实时牌价；country、currency、method、amount 与 settlement asset 必须与报价完全一致。过期报价返回 `422 quote_expired`，已使用返回 `409 quote_consumed`，参数不一致返回 `409 quote_mismatch`。不填则按实时价格执行。
                 options:
                   type: object
                   description: Optional rail-specific options. For a deliberate retry after a recent bank rejection, set destination_retry_ack to the most recent prior case ID.
@@ -20589,7 +20592,7 @@ paths:
       - 付款(Payouts)
       operationId: payoutQrConfirm
       summary: 确认 QR payout(玻利维亚、巴西)
-      description: 'QR payout 第 2 步(玻利维亚与巴西/PIX),计费方式与常规 payout 完全相同:本地金额按**你账户的汇率**转换,扣除 `usdt_amount + 固定费用`。结果为**同步**——响应携带最终状态(`completed`,或 `failed` 并自动退款)。与所有资金操作一样需要幂等键。在玻利维亚,扫码引用为一次性(一个 QR = 一笔支付);在巴西,**静态 PIX 二维码天生可复用**——用不同的幂等键即可再次支付,失败的尝试绝不会作废该二维码。`amount` 始终必填;在巴西,若 PIX 二维码带固定金额,则必须与之完全一致——不一致时返回 `422`,出金处于 `status: failed` 且退款已自动完成(开放金额的二维码按您发送的金额支付)。'
+      description: 'QR payout 第 2 步(玻利维亚与巴西/PIX),计费方式与常规 payout 完全相同:本地金额按**你账户的汇率**转换,扣除 `usdt_amount + 固定费用`。结果为**同步**——响应携带最终状态(`completed`,或 `failed` 并自动退款)。与所有资金操作一样需要幂等键。在玻利维亚,扫码引用为一次性(一个 QR = 一笔支付);在巴西,**静态 PIX 二维码天生可复用**——用不同的幂等键即可再次支付,失败的尝试绝不会作废该二维码。`amount` 始终必填;在巴西,若 PIX 二维码带固定金额,则必须与之完全一致——不一致时返回 `422`,出金处于 `status: failed` 且退款已自动完成(开放金额的二维码按您发送的金额支付)。动态 PIX 二维码（即时 COB、到期 COBV）在扫码时实时解析、在确认时重新实时解析：金额必须与解析出的最终金额一致。发生变化、过期或无法解析的账单会在插入后失败并对账为 failed 且自动退款——请读取 payout 消息并用新 key 重新扫码。动态引用为一次性（与可复用的静态码不同）。'
       parameters:
       - $ref: '#/components/parameters/idempotencyKeyHeader'
       requestBody:
@@ -20617,7 +20620,7 @@ paths:
                   default: BOB
                 provider_reference:
                   type: string
-                  description: 来自扫码步骤。
+                  description: 来自扫码步骤（动态 QR 引用带 `#txid=` 后缀）。
                 amount:
                   type: string
                   description: 本地金额,正数十进制字符串。
@@ -20649,6 +20652,9 @@ paths:
                   description: BO/BOB banking 来源选择器。仅在 payout 以 BOB 结算时发送——以其他资产结算时请求会被 422 invalid_source_instrument 拒绝（fail-closed，而非从母账户扣款）。BOB 结算目前不可用（法币余额仅限 Banking），请省略该字段；payout 从母账户扣除你的结算余额。
                 idempotency_key:
                   type: string
+                quote_id:
+                  type: string
+                  description: 来自 POST /v1/quotes 且 method 为 qr 的冻结报价（仅 BO/BOB）。QR 金额必须与报价金额完全一致；过期返回 422 quote_expired，已使用返回 409 quote_consumed，不一致返回 409 quote_mismatch。不填则按实时价格执行。
             example:
               provider_reference: QR-REF-889923
               amount: '700.00'
@@ -20717,14 +20723,21 @@ paths:
                 updated_at: '2026-07-07T12:00:01Z'
                 idempotency_hit: true
         '400':
-          description: invalid_request / idempotency_key_required / invalid_amount
+          description: invalid_request / idempotency_key_required / invalid_amount / invalid_qr_payload（动态结构失败）
           content:
             application/json:
               schema: &id011
                 $ref: '#/components/schemas/Error'
-              example:
-                error: invalid_request
-                message: provider_reference (from the scan) is required
+              examples:
+                invalid_request:
+                  value:
+                    error: invalid_request
+                    message: provider_reference (from the scan) is required
+                invalid_qr_payload:
+                  summary: 未经扫码的动态引用
+                  value:
+                    error: invalid_qr_payload
+                    message: dynamic qr requires the provider_reference from qr/scan
         '401':
           $ref: '#/components/responses/Unauthorized'
         '402':
@@ -20789,7 +20802,7 @@ paths:
       - 付款(Payouts)
       operationId: payoutQrScan
       summary: 扫描 payout QR(玻利维亚、巴西)
-      description: 'QR payout 第 1 步——玻利维亚(本地互通 QR)与巴西(PIX QR,含 "copia e cola" 代码):读取收款 QR 并返回收款人数据及确认所需的 `provider_reference`。**免费**——确认步骤之前不会有任何扣款。默认玻利维亚;巴西请传 `country: "BR"` 和 `currency: "BRL"`。巴西支持**静态** PIX 二维码(内嵌收款密钥);动态二维码(载荷为 PSP URL)返回 `400`——请向收款人索取其 PIX 密钥并改用 `pix` 方式。扫码响应中 `amount` 为空表示该二维码为开放金额。'
+      description: 'QR payout 第 1 步——玻利维亚(本地互通 QR)与巴西(PIX QR,含 "copia e cola" 代码):读取收款 QR 并返回收款人数据及确认所需的 `provider_reference`。**免费**——确认步骤之前不会有任何扣款。默认玻利维亚;巴西请传 `country: "BR"` 和 `currency: "BRL"`。巴西支持**静态** PIX 二维码(内嵌收款密钥)与**动态**二维码(即时 COB 与到期 COBV 账单,向收款银行实时解析并验签——仅可支付有效期内的账单)。扫码响应中 `amount` 为空表示该二维码为开放金额。'
       requestBody:
         required: true
         content:
@@ -20854,37 +20867,115 @@ paths:
                   requires_document:
                     type: boolean
                     description: 巴西 PIX confirm 是否必须同时提供 `document_type` 和 `document_id`。
-              example:
-                scan_id: 5c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f
-                provider_reference: QR-REF-889923
-                beneficiary_name: LOJA DA MARIA
-                destination_account: '****4521'
-                amount: '75.00'
-                currency: BRL
-                glosa: ''
-                status: scanned
-                key_type: tax_id
-                requires_document: false
+                  qr_type:
+                    type: string
+                    enum:
+                    - static
+                    - dynamic
+                    description: PIX 路径:static 或 dynamic(无 PIX 的通道为空)。
+                  cob_type:
+                    type: string
+                    enum:
+                    - cob
+                    - cobv
+                    description: 动态账单类型:即时(cob)或到期(cobv)。
+                  due_date:
+                    type: string
+                    description: dataDeVencimento,YYYY-MM-DD(仅 cobv)。
+                  expires_at:
+                    type: string
+                    description: 读取有效期 RFC3339(cob 的 expiracao)。
+                  amount_mutable:
+                    type: boolean
+                    description: 金额可改的 cob:由付款人确定金额。
+                  amount_breakdown:
+                    type: object
+                    description: 收款银行计算的最终金额明细(仅 cobv)。
+                    properties:
+                      original:
+                        type: string
+                      abatimento:
+                        type: string
+                      discount:
+                        type: string
+                      interest:
+                        type: string
+                      fine:
+                        type: string
+                      final:
+                        type: string
+              examples:
+                static:
+                  summary: 巴西静态 PIX 二维码
+                  value:
+                    scan_id: 5c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f
+                    provider_reference: QR-REF-889923
+                    beneficiary_name: LOJA DA MARIA
+                    destination_account: '****4521'
+                    amount: '75.00'
+                    currency: BRL
+                    glosa: ''
+                    status: scanned
+                    key_type: tax_id
+                    requires_document: false
+                    qr_type: static
+                    cob_type: ''
+                    due_date: ''
+                    expires_at: ''
+                    amount_mutable: false
+                    amount_breakdown: null
+                dynamic:
+                  summary: 巴西动态 PIX 二维码(到期 COBV)
+                  value:
+                    scan_id: PIXSCAN-9F2C41AA0B7D3E55
+                    provider_reference: <EMV>#txid=a1b2c3d4e5f6478890abcdef12345678
+                    beneficiary_name: GV EVENTOS LTDA
+                    destination_account: contato@eventos.com
+                    amount: '103.00'
+                    currency: BRL
+                    glosa: ''
+                    status: scanned
+                    key_type: email
+                    requires_document: false
+                    qr_type: dynamic
+                    cob_type: cobv
+                    due_date: '2030-01-15'
+                    expires_at: ''
+                    amount_mutable: false
+                    amount_breakdown:
+                      original: '100.00'
+                      abatimento: ''
+                      discount: '0.00'
+                      interest: '1.00'
+                      fine: '2.00'
+                      final: '103.00'
         '400':
-          description: 缺少 qr_payload(invalid_request),或二维码不可读/不受支持(invalid_qr_payload——BR Code 损坏、校验和无效或动态 PIX 二维码;message 说明具体原因)。
+          description: 缺少 qr_payload(invalid_request),或二维码不可读/不可支付(invalid_qr_payload——BR Code 损坏、校验和无效或动态账单不可支付:已过期、已支付、已移除或签名无效;message 说明具体原因)。
           content:
             application/json:
               schema: *id011
               example:
                 error: invalid_qr_payload
-                message: 'dynamic pix qr codes are not supported yet: pay with method pix using the beneficiary pix key'
+                message: the pix charge is expired
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/AccountRequired'
         '502':
-          description: 核心不可用(core_unavailable)。
+          description: 核心不可用(core_unavailable)或收款银行无响应(payout_provider_failed,可重试)。
           content:
             application/json:
               schema: *id011
-              example:
-                error: core_unavailable
-                message: could not scan the QR
+              examples:
+                core_unavailable:
+                  value:
+                    error: core_unavailable
+                    message: could not scan the QR
+                beneficiary_unavailable:
+                  summary: 收款银行无响应(瞬时)
+                  value:
+                    error: payout_provider_failed
+                    message: request could not be processed
   /v1/payouts/{payoutID}:
     get:
       tags:
@@ -24327,6 +24418,301 @@ paths:
               example:
                 error: no_score
                 message: no score has been computed for this subject yet
+  /v1/quotes:
+    post:
+      tags:
+      - 付款(Payouts)
+      operationId: createPayoutQuote
+      summary: 冻结 payout 价格(BO/BOB)
+      description: '将一笔 BO/BOB 出金（bank_transfer 或 QR）的确切价格冻结 3 分钟：返回的 `rate`、`fee` 与 `total_debit` 即为使用该 `quote_id` 执行时将收取的金额——即使实时牌价变动也不受影响。将报价展示给客户，客户接受后在 `expires_at` 之前用同一 `quote_id` 创建 payout（或确认 QR）。一次性：首次执行即消耗该报价。需要幂等键；重复提交返回原报价并带 `idempotency_hit: true`。'
+      parameters:
+      - $ref: '#/components/parameters/idempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - country
+              - currency
+              - method
+              - amount
+              properties:
+                country:
+                  type: string
+                  enum:
+                  - BO
+                  description: v1 仅支持玻利维亚。
+                currency:
+                  type: string
+                  enum:
+                  - BOB
+                  description: v1 仅支持 BOB。
+                method:
+                  type: string
+                  enum:
+                  - bank_transfer
+                  - qr
+                  description: 必须与执行端点一致（bank_transfer 走 payouts，qr 走 qr/confirm）。
+                amount:
+                  type: string
+                  description: 本地金额（正数字符串）。必须与执行金额完全一致。
+                settlement_asset:
+                  type: string
+                  enum:
+                  - USD
+                  - USDT
+                  - USDC
+                  - BTC
+                  - GOLD
+                  - SILVER
+                  - PLATINUM
+                  description: 执行时将扣款的虚拟余额。不填则使用账户默认结算资产。执行时必须一致（比较的是解析后的有效资产，因此报价与执行之间更改默认值会导致 mismatch）。
+                idempotency_key:
+                  type: string
+            example:
+              country: BO
+              currency: BOB
+              method: bank_transfer
+              amount: '700.00'
+              settlement_asset: USDT
+              idempotency_key: quote-2026-12-08-a
+      responses:
+        '201':
+          description: 已冻结的报价（有效期 3 分钟）。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutQuote'
+              example:
+                quote_id: q_k7m2x9p4v6bdh2s8t0w1z4e6
+                account_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                idempotency_key: quote-2026-12-08-a
+                country: BO
+                currency: BOB
+                method: bank_transfer
+                local_amount: '700.00'
+                rate: '6.910000'
+                rate_source: lot
+                usdt_amount: '101.302460'
+                fee: '0.300000'
+                total_debit: '101.602460'
+                settlement_asset: USDT
+                settlement_amount: '101.602460'
+                settlement_rate: '1'
+                status: open
+                expires_at: '2026-12-08T18:03:00Z'
+                created_at: '2026-12-08T18:00:00Z'
+        '200':
+          description: 已有报价的幂等重放。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutQuote'
+              example:
+                quote_id: q_k7m2x9p4v6bdh2s8t0w1z4e6
+                account_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                idempotency_key: quote-2026-12-08-a
+                country: BO
+                currency: BOB
+                method: bank_transfer
+                local_amount: '700.00'
+                rate: '6.910000'
+                rate_source: lot
+                usdt_amount: '101.302460'
+                fee: '0.300000'
+                total_debit: '101.602460'
+                settlement_asset: USDT
+                settlement_amount: '101.602460'
+                settlement_rate: '1'
+                status: open
+                expires_at: '2026-12-08T18:03:00Z'
+                created_at: '2026-12-08T18:00:00Z'
+                idempotency_hit: true
+        '400':
+          description: invalid_request / idempotency_key_required / invalid_amount / invalid_settlement_asset
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid_request:
+                  value:
+                    error: invalid_request
+                    message: method must be bank_transfer or qr
+                idempotency_key_required:
+                  value:
+                    error: idempotency_key_required
+                    message: provide idempotency_key (body or Idempotency-Key header)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: 账户未激活（account_blocked）。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: account_blocked
+                message: account is not active
+        '409':
+          description: 同一幂等键被用于不同参数（`idempotency_conflict`）。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: idempotency_conflict
+                message: the idempotency key was already used for a different quote
+        '422':
+          description: currency_not_supported（非 BO/BOB）/ too_many_open_quotes（每账户最多 20 个有效报价）/ quote_unsupported（该通道暂仅支持执行价）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                currency_not_supported:
+                  value:
+                    error: currency_not_supported
+                    message: firm quotes are only supported for BO/BOB in v1
+                too_many_open_quotes:
+                  value:
+                    error: too_many_open_quotes
+                    message: 'too many open quotes: execute or wait for expiry before quoting again'
+        '502':
+          description: 外汇牌价暂时不可用（`rates_unavailable`）。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: rates_unavailable
+                message: could not fetch fx rates
+    get:
+      tags:
+      - 付款(Payouts)
+      operationId: listPayoutQuotes
+      summary: 列出我的 payout 报价
+      description: 冻结报价的分页历史（最新在前）。可按 `status`（open、expired、consumed）过滤。报价为临时性的（TTL 3 分钟）；对账以已执行的 payout 为准（`firm_quote_id`）。
+      parameters:
+      - $ref: '#/components/parameters/page'
+      - $ref: '#/components/parameters/pageSize'
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date
+        description: 起始日期过滤（YYYY-MM-DD，机构时区，含当日）。
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date
+        description: 截止日期过滤（YYYY-MM-DD，机构时区，含当日）。
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - open
+          - expired
+          - consumed
+      responses:
+        '200':
+          description: 分页报价。
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  page:
+                    type: integer
+                  page_size:
+                    type: integer
+                  quotes:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PayoutQuote'
+              example:
+                page: 1
+                page_size: 50
+                quotes:
+                - quote_id: q_k7m2x9p4v6bdh2s8t0w1z4e6
+                  account_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                  idempotency_key: quote-2026-12-08-a
+                  country: BO
+                  currency: BOB
+                  method: bank_transfer
+                  local_amount: '700.00'
+                  rate: '6.910000'
+                  rate_source: lot
+                  usdt_amount: '101.302460'
+                  fee: '0.300000'
+                  total_debit: '101.602460'
+                  settlement_asset: USDT
+                  settlement_amount: '101.602460'
+                  settlement_rate: '1'
+                  status: consumed
+                  consumed_at: '2026-12-08T18:01:12Z'
+                  consumed_by_payout: 8e2a1b0c-9d8e-7f60-5a4b-3c2d1e0f9a8b
+                  expires_at: '2026-12-08T18:03:00Z'
+                  created_at: '2026-12-08T18:00:00Z'
+        '400':
+          description: invalid_range（from/to 非法）/ invalid_request（status 非法）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: invalid_range
+                message: from must be YYYY-MM-DD
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/quotes/{quoteID}:
+    get:
+      tags:
+      - 付款(Payouts)
+      operationId: getPayoutQuote
+      summary: 查看一笔 payout 报价
+      description: 冻结报价的详情，含实时 `status`（open、expired、consumed），执行后含 `consumed_by_payout`。他账户的报价返回 `404`。
+      parameters:
+      - name: quoteID
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 该报价。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutQuote'
+              example:
+                quote_id: q_k7m2x9p4v6bdh2s8t0w1z4e6
+                account_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                idempotency_key: quote-2026-12-08-a
+                country: BO
+                currency: BOB
+                method: bank_transfer
+                local_amount: '700.00'
+                rate: '6.910000'
+                rate_source: lot
+                usdt_amount: '101.302460'
+                fee: '0.300000'
+                total_debit: '101.602460'
+                settlement_asset: USDT
+                settlement_amount: '101.602460'
+                settlement_rate: '1'
+                status: open
+                expires_at: '2026-12-08T18:03:00Z'
+                created_at: '2026-12-08T18:00:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/rates:
     get:
       tags:
@@ -33429,6 +33815,77 @@ components:
           type: string
           format: uri
           description: 仅在存在凭证时返回，通常在扣款并进入最终状态后出现。payout 在扣款前等待技术筛查时省略。
+        firm_quote_id:
+          type: string
+          description: 该 payout 兑现的冻结报价（POST /v1/quotes），即执行时传入的 `quote_id`。按实时价格执行的省略。用于对账（报价 vs 执行）。
+    PayoutQuote:
+      type: object
+      properties:
+        quote_id:
+          type: string
+          description: 冻结报价的引用。创建 payout（或确认 QR）时作为 `quote_id` 传入，即按冻结价格执行。
+        account_id:
+          type: string
+          format: uuid
+        idempotency_key:
+          type: string
+        country:
+          type: string
+        currency:
+          type: string
+        method:
+          type: string
+          enum:
+          - bank_transfer
+          - qr
+        local_amount:
+          type: string
+        rate:
+          type: string
+          description: 执行时兑现的冻结标记汇率（每 1 USDT 的本地货币单位数）。
+        rate_source:
+          type: string
+          enum:
+          - lot
+          - spot
+          description: 报价时的市场来源。执行归因另行记录在 payout 上。
+        usdt_amount:
+          type: string
+        fee:
+          type: string
+        total_debit:
+          type: string
+        settlement_asset:
+          type: string
+        settlement_amount:
+          type: string
+          description: 在窗口期内执行时将从结算余额中扣除的确切金额。
+        settlement_rate:
+          type: string
+        status:
+          type: string
+          enum:
+          - open
+          - expired
+          - consumed
+          description: 实时状态。`open` 可执行；`expired` 与 `consumed` 不可执行。
+        consumed_at:
+          type: string
+          format: date-time
+        consumed_by_payout:
+          type: string
+          format: uuid
+          description: 执行后消耗该报价的 payout。
+        expires_at:
+          type: string
+          format: date-time
+          description: 冻结价格的有效期（创建时间起 3 分钟）。
+        created_at:
+          type: string
+          format: date-time
+        idempotency_hit:
+          type: boolean
+          description: 为幂等重放时返回 true。
     Payin:
       type: object
       properties:

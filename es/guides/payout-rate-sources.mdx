@@ -88,7 +88,21 @@ valores dentro de la respuesta `200`: `invalid_amount`,
 `currency_not_supported` o `quote_unavailable`.
 
 La cotización no garantiza el precio futuro. La respuesta del payout y el
-evento final `payout_status_changed` son la fuente autoritativa. Para payins,
+evento final `payout_status_changed` son la fuente autoritativa.
+
+### Quotes firmes para BO/BOB
+
+`GET /v1/rates` y `lot_quote` son indicativos. Para un precio orientado al
+cliente y garantizado para ejecución en el off-ramp de Bolivia `BO`/`BOB`, usa
+[Quotes firmes para payouts](/es/guides/firm-quotes). `POST /v1/quotes`
+congela por tres minutos la `rate`, la comisión y el débito, y devuelve
+`rate_source` como `lot` o `spot`. Ejecuta con el mismo `quote_id`; el payout
+y su webhook final exponen `firm_quote_id`.
+
+El quote firme se usa una sola vez y no bloquea fondos. En v1 solo admite
+`bank_transfer` y `qr`; la cuenta debe estar prefondeada antes de ejecutar.
+
+Para payins,
 la cotización queda fijada antes del crédito asíncrono; el consumo FIFO registra
 la atribución al acreditar. Un faltante cae a spot y genera una alerta operativa
 sin cambiar el crédito cotizado.

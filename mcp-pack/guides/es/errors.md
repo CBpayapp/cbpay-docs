@@ -659,6 +659,16 @@ la misma clave con `options` diferentes devuelve `idempotency_conflict`
 (`409`). Los demás métodos y los destinos sin un rechazo reciente siguen su
 flujo normal de validación y despacho.
 
+## Quotes congelados de payout
+
+| HTTP | `error` | Significado y solución |
+|---|---|---|
+| 422 | `quote_expired` | El quote congelado superó su ventana de 3 minutos. Pide un quote nuevo con POST /v1/quotes y ejecuta antes de que venza. |
+| 409 | `quote_consumed` | El quote ya fue usado por un payout (un solo uso). Pide un quote nuevo para la próxima ejecución. |
+| 409 | `quote_mismatch` | Los parámetros del payout (country, currency, method, amount o settlement asset) difieren de los cotizados. Iguala todo exacto o pide un quote nuevo. |
+| 422 | `too_many_open_quotes` | La cuenta tiene 20 quotes vivos (el tope). Ejecuta o deja vencer algunos antes de cotizar de nuevo. |
+| 422 | `quote_unsupported` | El corredor solo cotiza a precio de ejecución por ahora. Omite `quote_id` y ejecuta a la pizarra viva. |
+
 ## Errores de endurecimiento antiataques de autenticación
 
 | HTTP | `error` | Significado y solución |

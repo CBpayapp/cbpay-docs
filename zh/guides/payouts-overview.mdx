@@ -17,6 +17,12 @@ import { EnvUrls } from "/snippets/env-urls.jsx";
 余额中扣除等值金额和固定费用（如已配置）。明确设置 USDT 默认值的 legacy 账户
 仍从 USDT 余额扣款。
 
+对于玻利维亚 `BO`/`BOB` off-ramp，可以在创建 payout 前向客户展示冻结
+价格。请参阅[Payout 固定报价](/zh/guides/firm-quotes)了解报价、接受和
+执行流程。`POST /v1/payouts` 的 `quote_id` 为可选，但国家、货币、方式、
+金额和结算资产必须完全匹配；已执行的 payout 及其 webhook 会提供
+`firm_quote_id`。
+
 以下是完整的生命周期，包括每一步中您的余额发生的变化：
 
 ```mermaid

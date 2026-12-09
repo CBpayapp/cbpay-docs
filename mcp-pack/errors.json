@@ -1,5 +1,5 @@
 {
-  "count": 494,
+  "count": 499,
   "errors": [
     {
       "category": {
@@ -5313,6 +5313,76 @@
         "en": "The bank recently rejected the same normalized destination for this account. No payout is created, no balance is debited, and the idempotency key is not consumed. — Fix: Replay the original request with the same key first. If you intentionally retry, use a new idempotency key and set `options.destination_retry_ack` to the most recent rejected payout ID.",
         "es": "El banco rechazó recientemente el mismo destino normalizado para esta cuenta. No se crea el payout, no se debita saldo y la clave de idempotencia no se consume. — Fix: Primero repite la solicitud original con la misma clave. Si quieres reintentar de forma deliberada, usa una clave de idempotencia nueva y envía `options.destination_retry_ack` con el ID del payout rechazado más reciente.",
         "zh": "银行最近拒绝了此账户的同一规范化收款目的地。系统不会创建 payout、不会扣除余额，也不会消耗幂等键。 — Fix: 先使用相同的幂等键重放原始请求。如需明确重试，请使用新的幂等键，并将 `options.destination_retry_ack` 设置为最近一次被拒 payout 的 ID。"
+      }
+    },
+    {
+      "category": {
+        "en": "Money-out limit errors",
+        "es": "Errores de límites money-out",
+        "zh": "出金限额错误"
+      },
+      "code": "quote_expired",
+      "http": 422,
+      "meaning": {
+        "en": "The frozen quote is older than its 3-minute window. Request a new quote with POST /v1/quotes and execute before it expires.",
+        "es": "El quote congelado superó su ventana de 3 minutos. Pide un quote nuevo con POST /v1/quotes y ejecuta antes de que venza.",
+        "zh": "冻结报价已超过 3 分钟窗口。请用 POST /v1/quotes 申请新报价，并在过期前执行。"
+      }
+    },
+    {
+      "category": {
+        "en": "Money-out limit errors",
+        "es": "Errores de límites money-out",
+        "zh": "出金限额错误"
+      },
+      "code": "quote_consumed",
+      "http": 409,
+      "meaning": {
+        "en": "The quote was already used by a payout (single-use). Request a new quote for the next execution.",
+        "es": "El quote ya fue usado por un payout (un solo uso). Pide un quote nuevo para la próxima ejecución.",
+        "zh": "该报价已被一笔 payout 使用（一次性）。下次执行请申请新报价。"
+      }
+    },
+    {
+      "category": {
+        "en": "Money-out limit errors",
+        "es": "Errores de límites money-out",
+        "zh": "出金限额错误"
+      },
+      "code": "quote_mismatch",
+      "http": 409,
+      "meaning": {
+        "en": "The payout parameters (country, currency, method, amount or settlement asset) differ from the quoted ones. Match them exactly or request a new quote.",
+        "es": "Los parámetros del payout (country, currency, method, amount o settlement asset) difieren de los cotizados. Iguala todo exacto o pide un quote nuevo.",
+        "zh": "payout 参数（country、currency、method、amount 或 settlement asset）与报价不一致。请完全对齐或申请新报价。"
+      }
+    },
+    {
+      "category": {
+        "en": "Money-out limit errors",
+        "es": "Errores de límites money-out",
+        "zh": "出金限额错误"
+      },
+      "code": "too_many_open_quotes",
+      "http": 422,
+      "meaning": {
+        "en": "The account holds 20 live quotes (the cap). Execute or let some expire before quoting again.",
+        "es": "La cuenta tiene 20 quotes vivos (el tope). Ejecuta o deja vencer algunos antes de cotizar de nuevo.",
+        "zh": "账户已有 20 个有效报价（上限）。请先执行或等待部分过期后再报价。"
+      }
+    },
+    {
+      "category": {
+        "en": "Money-out limit errors",
+        "es": "Errores de límites money-out",
+        "zh": "出金限额错误"
+      },
+      "code": "quote_unsupported",
+      "http": 422,
+      "meaning": {
+        "en": "The corridor is temporarily quotable only at execution price. Omit `quote_id` and execute at the live board.",
+        "es": "El corredor solo cotiza a precio de ejecución por ahora. Omite `quote_id` y ejecuta a la pizarra viva.",
+        "zh": "该通道暂仅支持执行价。请省略 `quote_id`，按实时牌价执行。"
       }
     },
     {
