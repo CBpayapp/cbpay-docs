@@ -3,6 +3,21 @@ title: "Novedades"
 icon: "clock-rotate-left"
 description: "Historial de cambios de la API y de esta documentación"
 ---
+<Update label="9 de diciembre de 2026" description="v2.348 · 1 versión">
+### v2.348
+**Cambiado**
+
+- El OCR clásico v2.28 agrega el upgrade V228 de titular triple R1/R2:
+  evidencia de identidad válida y única junto con contexto de cuenta/domicilio
+  puede subir un titular a `0.8`; las categorías empresa quedan excluidas.
+  Tests 119–123.
+- El OCR clásico v2.29 agrega V229: una marca monetaria con monto y su código
+  ISO correspondiente, sin rivales, puede subir la evidencia de moneda a `0.8`;
+  el `$` pelado sigue siendo conservador. Tests 124–128.
+- No cambian endpoints públicos, nombres de webhooks, resultados ni identidad
+  del proveedor; los flags solo apagan boosts aditivos.
+</Update>
+
 
 <Update label="8 de diciembre de 2026" description="v2.347 · 1 versión">
 ### v2.347

@@ -457,7 +457,7 @@ KYC/KYB 仍只使用 `MATCH`、`REVIEW` 和 `NO_MATCH`。sidecar 不可用、证
 </Accordion>
 </AccordionGroup>
 
-## 经典 OCR v2.13–v2.27 变更
+## 经典 OCR v2.13–v2.29 变更
 
 本版本加强了经典 OCR 提取器，但不改变公共 API、webhook 名称或决定
 词汇。`MATCH`、`REVIEW` 和 `NO_MATCH` 仍是唯一结果；不确定的证据仍会
@@ -479,6 +479,9 @@ KYC/KYB 仍只使用 `MATCH`、`REVIEW` 和 `NO_MATCH`。sidecar 不可用、证
 | v2.25 | 城市/ZIP 候选会拒绝完整月份缩写 `JAN`、`OUT`、`DEZ`、`FEV` 和 `MAI`（测试 112）。 |
 | v2.26 | 与持有人姓氏相同的单词姓氏后接七位 ZIP 时，不作为城市证据。会排除名字；复合候选、五位 ZIP、没有持有人以及姓氏优先顺序均不在该拒绝范围内（测试 113–114）。 |
 | v2.27 | `ACCOUNTHOLDER`、`ACCOUNTOWNER` 和 `CUSTOMERNAME` 标签映射到 `holder_name`。仅在持有人类别中，缺失的 `holder_name` 可在 `V227` tuning flag 下继承 `full_name`；身份类别不适用（测试 115–117）。 |
+
+| v2.28 | 三重持有人升级包含 R1：`holder_name` 置信度为 `0.65`，干净行中有唯一有效证件号，并有账户/地址证据且没有银行或金额文本时，持有人升至 `0.8`；R2 使用缺失持有人、账户以及 ±2 行区块中的唯一候选，并在同一窗口找到证件号，仅适用于银行文件。企业类别不适用。Flag `V228`；测试 119–123。 |
+| v2.29 | 只有金额旁的货币符号与对应 ISO 代码一致，且没有其他竞争符号或代码时，货币置信度才升至 `0.8`。单独 `$`、竞争证据和无符号的 `CLP` 保持 `0.65`；tier-1 非 ISO 行为不变。Flag `V229`；测试 124–128。 |
 
 运行手册中记录的 tuning flag 只会关闭附加加分。拒绝规则和校验始终
 启用，因此关闭 flag 只会保持保守模式，不会恢复误报。OCV Unknown Watch
