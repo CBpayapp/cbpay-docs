@@ -552,7 +552,7 @@ integraste.
 </Accordion>
 </AccordionGroup>
 
-## Delta del OCR clásico v2.13–v2.27
+## Delta del OCR clásico v2.13–v2.29
 
 Esta versión endurece el extractor OCR clásico sin cambiar la API pública,
 los nombres de webhooks ni el vocabulario de decisiones. `MATCH`, `REVIEW` y
@@ -575,6 +575,9 @@ los nombres de webhooks ni el vocabulario de decisiones. `MATCH`, `REVIEW` y
 | v2.25 | Los candidatos de ciudad/ZIP rechazan las abreviaturas completas `JAN`, `OUT`, `DEZ`, `FEV` y `MAI` (test 112). |
 | v2.26 | Un apellido de un solo token que coincide con el apellido del titular, seguido de un ZIP de siete dígitos, se rechaza como evidencia de ciudad. Se excluye el primer nombre; nombres compuestos, ZIP de cinco dígitos, titular ausente y orden apellido-primero quedan fuera del veto (tests 113–114). |
 | v2.27 | Las etiquetas `ACCOUNTHOLDER`, `ACCOUNTOWNER` y `CUSTOMERNAME` se mapean a `holder_name`. Solo en categorías holder, un `holder_name` ausente puede heredar `full_name` con el flag `V227`; las categorías de identidad quedan excluidas (tests 115–117). |
+
+| v2.28 | El upgrade de titular triple usa R1: un `holder_name` en `0.65`, un ID válido y único en una línea limpia, evidencia de cuenta/domicilio y ausencia de texto bancario o monetario suben el titular a `0.8`; R2 usa titular ausente, cuenta y un único candidato en el bloque ±2, con un ID en la misma ventana, solo para documentos bancarios. Las categorías empresa quedan excluidas. Flag `V228`; tests 119–123. |
+| v2.29 | La moneda llega a `0.8` solo cuando una marca con monto coincide con el código ISO correspondiente y no hay marcas ni códigos rivales. `$` pelado, evidencia rival y `CLP` sin marca quedan en `0.65`; el comportamiento tier-1 no ISO no cambia. Flag `V229`; tests 124–128. |
 
 Los flags de tuning documentados en el runbook operativo solo apagan boosts
 aditivos. Los vetos y validaciones siguen activos, por lo que apagar un flag
