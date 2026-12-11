@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.346'
+  version: '2.349'
   description: 'CBPay 是一个多币种支付平台:覆盖拉美的法币付款(payout)与收款(payin)、内部转账、链上充值与提现,以及 KYC 筛查。每个账户持有十二个相互独立的虚拟余额——USD(主资产,可随时更改默认值)、USDT、USDC、USDCE、BTC、 GOLD(纯金克数)、SILVER(纯银克数)、PLATINUM(纯铂金克数)和 BOB、MXN、ARS、CLP(法币账本; BOB/MXN/ARS 为 2 位小数, CLP 为 0 位)——其中七个可兑换资产可通过兑换(swap)按需转换。法币余额(BOB/MXN/ARS/CLP)仅累积带 `fiat_hold_local` 标记的留存 payin 与同币种直接扣款;不可 swap。
 
     payout 和服务费可从八个结算余额中的任意一个支付(用 `PUT /v1/settlement`
@@ -2824,6 +2824,9 @@ paths:
                   - person
                   - company
                   description: 创建新账户时的账户类型(默认 person;若账户已存在则忽略)。
+                turnstile_token:
+                  type: string
+                  description: Turnstile 小组件提供的人机验证令牌；仅在组织启用验证门槛时必填。
                 pow:
                   type: object
                   description: 工作量证明解(攻击模式创建账户时必填;用 purpose oauth 向 POST /v1/auth/pow-challenge 获取 challenge)。
@@ -2838,6 +2841,7 @@ paths:
               provider: google
               credential: eyJhbGciOiJSUzI1Ni…
               type: person
+              turnstile_token: <turnstile-token>
       responses:
         '200':
           description: 已有用户登录成功(或当账户强制登录 OTP 时返回 `otp_required`)。
@@ -2880,9 +2884,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              example:
-                error: provider_not_configured
-                message: this login provider is not enabled for this organization
+              examples:
+                provider_not_configured:
+                  value:
+                    error: provider_not_configured
+                    message: this login provider is not enabled for this organization
+                turnstile_required:
+                  value:
+                    error: turnstile_required
+                    message: complete the human verification and retry with the turnstile_token field
         '409':
           description: 已存在使用此邮箱的账户(`email_conflict`);请先登录并在会话中绑定。
           content:
@@ -3381,6 +3391,9 @@ paths:
                   - zh
                 profile:
                   type: object
+                turnstile_token:
+                  type: string
+                  description: Turnstile 小组件提供的人机验证令牌；仅在组织启用验证门槛时必填。
                 pow:
                   type: object
                   properties:
@@ -3396,6 +3409,7 @@ paths:
               password: a-secure-password
               display_name: Ana Perez
               country: CL
+              turnstile_token: <turnstile-token>
       responses:
         '200':
           description: 已复用现有的有效挑战;不会发送新验证码。响应体与原挑战相同。
@@ -3420,7 +3434,12 @@ paths:
                 status: pending_verification
                 note: check your email for the verification code; complete registration with POST /v1/auth/register/confirm. If no code arrives, request a new one with POST /v1/auth/password/forgot
         '400':
-          description: invalid_type...invalid_email...invalid_display_name ... weak_password...或 pow_required...
+          description: invalid_type...invalid_email...invalid_display_name ... weak_password...或 pow_required, turnstile_required.
+          content:
+            application/json:
+              example:
+                error: turnstile_required
+                message: complete the human verification and retry with the turnstile_token field
         '403':
           description: org_suspended...
   /v1/auth/register/2fa/passkey/begin:
@@ -3759,6 +3778,7 @@ paths:
               org: cbpay
               email: ana@example.com
               code: '123456'
+              turnstile_token: <turnstile-token>
       responses:
         '201':
           description: 返回待注册 2FA；暂不签发会话。
@@ -3779,7 +3799,12 @@ paths:
                   id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
                   type: person
         '400':
-          description: '........................... invalid_code... 或攻击模式下的 pow_required...'
+          description: invalid_code when code shape is invalid, pow_required in attack mode, or turnstile_required.
+          content:
+            application/json:
+              example:
+                error: turnstile_required
+                message: complete the human verification and retry with the turnstile_token field
         '401':
           description: '................................................ invalid_code...'
         '502':

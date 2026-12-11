@@ -138,6 +138,22 @@ FB.login(function(response) {
 }, { scope: "email" });
 ```
 
+## 新 OAuth 账户的人机验证
+
+可选的 `turnstile_token` 仅用于本请求会创建新账户的情况。已有账户的 OAuth 登录不需要它。组织验证门槛启用时，请提交 Turnstile 小组件返回的新令牌：
+
+```json
+{
+  "org": "cbpay",
+  "provider": "google",
+  "credential": "eyJhbGciOiJSUzI1Ni…",
+  "type": "person",
+  "turnstile_token": "<fresh-turnstile-token>"
+}
+```
+
+令牌无效时 API 返回 `400 turnstile_required`。请再次显示小组件，并使用新令牌重试同一新账户请求。
+
 ## 3. 用凭证交换会话
 
 ```bash

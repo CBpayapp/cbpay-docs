@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.346'
+  version: '2.349'
   description: "CBPay is a multi-currency payment platform: fiat payouts and collections\nacross Latin America, internal transfers, on-chain funding and\nwithdrawals, and KYC screening. Every account holds independent\nvirtual balances — USD (the principal currency), USDT, USDC, USDCE, BTC, GOLD, SILVER and PLATINUM (grams of fine metal), plus BOB, MXN, ARS, CLP (local fiat; BOB/MXN/ARS use two decimals, CLP uses zero decimals) — convertible on demand with swaps.\nPayouts and service fees can be paid from any of the seven platform settlement balances\n(`PUT /v1/settlement` or per-payout `settlement_asset`), and payins\ncan auto-convert to the asset of your choice (`default_payin_asset`).\n\nAll amounts are decimal strings in each currency's precision (2 decimals\nfor USD/BOB/MXN/ARS, 0 for CLP, 6 for USDT/USDC/USDCE/GOLD/SILVER/PLATINUM, and 8 for BTC). Errors always return\n`{\"error\": \"<code>\", \"message\": \"<detail>\"}`.\nBreaking change (2026-11-13): BOB, MXN, ARS and CLP settlement assets and BANK_* mirrors are Banking-only. Platform fiat settlement is rejected with HTTP 400; existing fiat defaults migrate automatically to USDT (legacy accounts keep USDT; new accounts default to USD). Use Banking for fiat operations.\n"
 servers:
 - url: https://api.qbank.cl/platform
@@ -2818,6 +2818,9 @@ paths:
                   - person
                   - company
                   description: Account type when creating a new account (default person; ignored if it already exists).
+                turnstile_token:
+                  type: string
+                  description: Human-verification token from the Turnstile widget; required only when the organization gate is enforced.
                 pow:
                   type: object
                   description: Proof-of-work solution (required in attack mode when creating a new account; get a challenge with purpose oauth from POST /v1/auth/pow-challenge).
@@ -2832,6 +2835,7 @@ paths:
               provider: google
               credential: eyJhbGciOiJSUzI1Ni…
               type: person
+              turnstile_token: <turnstile-token>
       responses:
         '200':
           description: Existing user signed in (or `otp_required` when the account enforces OTP on login).
@@ -2874,9 +2878,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              example:
-                error: provider_not_configured
-                message: this login provider is not enabled for this organization
+              examples:
+                provider_not_configured:
+                  value:
+                    error: provider_not_configured
+                    message: this login provider is not enabled for this organization
+                turnstile_required:
+                  value:
+                    error: turnstile_required
+                    message: complete the human verification and retry with the turnstile_token field
         '409':
           description: An account with this email already exists (`email_conflict`); sign in and link from your session.
           content:
@@ -3375,6 +3385,9 @@ paths:
                   - zh
                 profile:
                   type: object
+                turnstile_token:
+                  type: string
+                  description: Human-verification token from the Turnstile widget; required only when the organization gate is enforced.
                 pow:
                   type: object
                   properties:
@@ -3390,6 +3403,7 @@ paths:
               password: a-secure-password
               display_name: Ana Perez
               country: CL
+              turnstile_token: <turnstile-token>
       responses:
         '200':
           description: Existing live challenge reused; no new code is sent. The response body is the same as the original challenge.
@@ -3414,7 +3428,12 @@ paths:
                 status: pending_verification
                 note: check your email for the verification code; complete registration with POST /v1/auth/register/confirm. If no code arrives, request a new one with POST /v1/auth/password/forgot
         '400':
-          description: invalid_type, invalid_email, invalid_display_name, weak_password or pow_required.
+          description: invalid_type, invalid_email, invalid_display_name, weak_password, pow_required or turnstile_required.
+          content:
+            application/json:
+              example:
+                error: turnstile_required
+                message: complete the human verification and retry with the turnstile_token field
         '403':
           description: org_suspended.
   /v1/auth/register/2fa/passkey/begin:
@@ -3753,6 +3772,7 @@ paths:
               org: cbpay
               email: ana@example.com
               code: '123456'
+              turnstile_token: <turnstile-token>
       responses:
         '201':
           description: Pending 2FA enrollment returned; no session is issued yet.
@@ -3773,7 +3793,12 @@ paths:
                   id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
                   type: person
         '400':
-          description: invalid_code when code shape is invalid, or pow_required in attack mode.
+          description: invalid_code when code shape is invalid, pow_required in attack mode, or turnstile_required.
+          content:
+            application/json:
+              example:
+                error: turnstile_required
+                message: complete the human verification and retry with the turnstile_token field
         '401':
           description: invalid_code for an invalid, expired or unmatched code.
         '502':
