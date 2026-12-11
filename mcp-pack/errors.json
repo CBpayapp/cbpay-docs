@@ -1,5 +1,5 @@
 {
-  "count": 499,
+  "count": 500,
   "errors": [
     {
       "category": {
@@ -937,6 +937,20 @@
         "en": "Password fails the policy: minimum 8 characters and not a commonly used one",
         "es": "La contraseña no cumple la política: mínimo 8 caracteres y no ser de uso común",
         "zh": "密码不符合策略：至少 8 个字符且不得为常见密码"
+      }
+    },
+    {
+      "category": {
+        "en": "Validation (400)",
+        "es": "Validación (400)",
+        "zh": "校验（400）"
+      },
+      "code": "turnstile_required",
+      "http": 400,
+      "meaning": {
+        "en": "Human verification is enforced (attack mode): complete the Turnstile challenge and retry with the `turnstile_token` field on register, confirm or social signup",
+        "es": "Verificación humana exigida (modo ataque): completa el desafío Turnstile y reintenta con el campo `turnstile_token` en registro, confirmación o alta social",
+        "zh": "需要人工验证（攻击模式）：完成 Turnstile 验证后，用 `turnstile_token` 字段重试注册、确认或社交注册"
       }
     },
     {

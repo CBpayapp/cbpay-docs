@@ -130,6 +130,7 @@ These codes come from **organization administration surfaces** (the [CBPay Admin
 | `invalid_email` / `invalid_display_name` | Invalid required field |
 | `invalid_characters` | A name or label (`display_name`, contact `alias`, destination `label`, API key `label`) contains HTML or executable script and was rejected; send plain text |
 | `weak_password` | Password fails the policy: minimum 8 characters and not a commonly used one |
+| `turnstile_required` | Human verification is enforced (attack mode): complete the Turnstile challenge and retry with the `turnstile_token` field on register, confirm or social signup |
 | `invalid_role` | Invalid member role |
 | `unknown_org` | Wrong organization slug (use `cbpay`) |
 | `invalid_request` | Missing `country`/`currency` |

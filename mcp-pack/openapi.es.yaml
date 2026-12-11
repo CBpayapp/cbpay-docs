@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.346'
+  version: '2.349'
   description: 'CBPay es una plataforma de pagos multimoneda: payouts y cobros fiat
 
     en toda América Latina, transferencias internas, fondeo y retiros
@@ -2844,6 +2844,9 @@ paths:
                   - person
                   - company
                   description: Tipo de cuenta al crear una nueva (default person; se ignora si ya existe).
+                turnstile_token:
+                  type: string
+                  description: Token de verificación humana del widget Turnstile; solo es obligatorio cuando la organización activa el gate.
                 pow:
                   type: object
                   description: Solución proof-of-work (obligatoria en modo ataque al crear una cuenta; pide un challenge con purpose oauth en POST /v1/auth/pow-challenge).
@@ -2858,6 +2861,7 @@ paths:
               provider: google
               credential: eyJhbGciOiJSUzI1Ni…
               type: person
+              turnstile_token: <turnstile-token>
       responses:
         '200':
           description: Usuario existente inició sesión (o `otp_required` si la cuenta exige OTP en login).
@@ -2900,9 +2904,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              example:
-                error: provider_not_configured
-                message: this login provider is not enabled for this organization
+              examples:
+                provider_not_configured:
+                  value:
+                    error: provider_not_configured
+                    message: this login provider is not enabled for this organization
+                turnstile_required:
+                  value:
+                    error: turnstile_required
+                    message: complete the human verification and retry with the turnstile_token field
         '409':
           description: Ya existe una cuenta con ese email (`email_conflict`); inicia sesión y vincula desde tu sesión.
           content:
@@ -3401,6 +3411,9 @@ paths:
                   - zh
                 profile:
                   type: object
+                turnstile_token:
+                  type: string
+                  description: Token de verificación humana del widget Turnstile; solo es obligatorio cuando la organización activa el gate.
                 pow:
                   type: object
                   properties:
@@ -3416,6 +3429,7 @@ paths:
               password: una-clave-segura
               display_name: Ana Perez
               country: CL
+              turnstile_token: <turnstile-token>
       responses:
         '200':
           description: Se reutilizó un desafío activo; no se envía un código nuevo. El cuerpo de respuesta es igual al del desafío original.
@@ -3440,7 +3454,12 @@ paths:
                 status: pending_verification
                 note: check your email for the verification code; complete registration with POST /v1/auth/register/confirm. If no code arrives, request a new one with POST /v1/auth/password/forgot
         '400':
-          description: invalid_type, invalid_email, invalid_display_name, weak_password o pow_required.
+          description: invalid_type, invalid_email, invalid_display_name, weak_password o pow_required, turnstile_required.
+          content:
+            application/json:
+              example:
+                error: turnstile_required
+                message: complete the human verification and retry with the turnstile_token field
         '403':
           description: org_suspended.
   /v1/auth/register/2fa/passkey/begin:
@@ -3779,6 +3798,7 @@ paths:
               org: cbpay
               email: ana@ejemplo.com
               code: '123456'
+              turnstile_token: <turnstile-token>
       responses:
         '201':
           description: Enrolamiento 2FA pendiente; todavía no se emite sesión.
@@ -3799,7 +3819,12 @@ paths:
                   id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
                   type: person
         '400':
-          description: invalid_code cuando la forma del código es inválida, o pow_required en modo de ataque.
+          description: invalid_code when code shape is invalid, pow_required in attack mode, or turnstile_required.
+          content:
+            application/json:
+              example:
+                error: turnstile_required
+                message: complete the human verification and retry with the turnstile_token field
         '401':
           description: invalid_code para codigo invalido, vencido o sin coincidencia.
         '502':

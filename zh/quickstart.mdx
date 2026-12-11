@@ -74,6 +74,8 @@ curl -X POST https://api.qbank.cl/platform/v1/auth/register \
 
 </CodeGroup>
 
+<Note>反自动化事件期间，注册可能还需要人机验证小组件提供的新 `turnstile_token`。如果 API 返回 `400 turnstile_required`，请再次显示小组件并重试同一注册请求；未配置验证门槛时可以省略此可选字段。</Note>
+
 响应中包含您的 `access_token`（24 小时会话）：
 
 ```json
