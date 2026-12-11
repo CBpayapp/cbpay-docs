@@ -486,7 +486,7 @@ paths:
               method: debito_inmediato
               payer_document: V12345678
               payer_bank: '0102'
-              payer_account: 01020123456789012345
+              payer_account: '01020123456789012345'
       responses:
         '200':
           description: OTP 已发送给付款人。
@@ -4113,7 +4113,7 @@ paths:
                   currency: USD
                   name: Operating USD
                   accountNumber: '0532013000'
-                  routingNumber: 011000138
+                  routingNumber: '011000138'
                 banking_fee: '1.000000'
                 banking_fee_asset: USDT
         '202':
@@ -4222,7 +4222,7 @@ paths:
                     swiftCode: EXAMUS33
                   - transferMethod: ACH
                     accountNumber: '0532013000'
-                    routingNumber: 011000138
+                    routingNumber: '011000138'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -4633,10 +4633,10 @@ paths:
               - currencyCode: USD
                 bank:
                   name: Test Bank
-                  number: 011000138
+                  number: '011000138'
                 fiat:
                   number: '0532013000'
-                  routingNumber: 011000138
+                  routingNumber: '011000138'
                   additionalInformation:
                     type: TYPE_FIAT_US
                     accountType: CHECKING
@@ -4731,7 +4731,7 @@ paths:
               currencyCode: USD
               fiat:
                 number: '0532013001'
-                routingNumber: 011000138
+                routingNumber: '011000138'
                 additionalInformation:
                   type: TYPE_FIAT_US
                   accountType: SAVINGS
@@ -16992,7 +16992,7 @@ paths:
                     payer_name: Acme Holdings LLC
                     deposit_instructions:
                       bank_name: Partner Bank, N.A.
-                      account_number: 000123456789
+                      account_number: '000123456789'
                       account_type: checking
                       holder_name: CBPay Operations LLC
                       holder_tax_id: 88-1234567
@@ -17661,7 +17661,7 @@ paths:
               payer_document: V12345678
               payer_phone: '04141234567'
               payer_bank: '0102'
-              payer_account: 01020123456789012345
+              payer_account: '01020123456789012345'
       responses:
         '403':
           description: 账户身份尚未获批，不能执行此认证操作。
@@ -17796,7 +17796,7 @@ paths:
                     currency: ARS
                     method: bank_transfer
                     purpose: fondeo
-                    instrument: 0000079900000000132537
+                    instrument: '0000079900000000132537'
                     details:
                       bank_alias: julieta.fernandez
                       alias_error: ''
@@ -17996,13 +17996,13 @@ paths:
                 updated:
                   value:
                     instrument_id: f2b8c0de-1234-5678-9abc-def012345678
-                    account_number: 0000079900000000132537
+                    account_number: '0000079900000000132537'
                     bank_alias: julieta.fernandez
                     updated: true
                 unchanged:
                   value:
                     instrument_id: f2b8c0de-1234-5678-9abc-def012345678
-                    account_number: 0000079900000000132537
+                    account_number: '0000079900000000132537'
                     bank_alias: julieta.fernandez
                     updated: false
         '400':
@@ -18299,7 +18299,7 @@ paths:
                       active: true
                       reference_required: true
                       bank_name: Partner Bank, N.A.
-                      account_number: 000123456789
+                      account_number: '000123456789'
                       account_type: checking
                       holder_name: CBPay Operations LLC
                       holder_tax_id: 88-1234567
@@ -19417,7 +19417,7 @@ paths:
                   amount: '1000.00'
                   beneficiary:
                     name: Rosa Alvarez Diaz
-                    account_number: 00219300123456789012
+                    account_number: '00219300123456789012'
                   idempotency_key: pe-cci-3310
               pe_yape:
                 summary: 秘鲁 — Yape 至手机号(PEN)
@@ -19440,7 +19440,7 @@ paths:
                   beneficiary:
                     name: Maria Lopez
                     account_type: clabe
-                    account_number: 012180001234567895
+                    account_number: '012180001234567895'
                   idempotency_key: mx-clabe-8841
               mx_debit_card:
                 summary: 墨西哥 — SPEI 至借记卡(MXN)
@@ -19477,7 +19477,7 @@ paths:
                   amount: '5000.00'
                   beneficiary:
                     name: Carmen Delgado
-                    account_number: 01020123456789012345
+                    account_number: '01020123456789012345'
                     document_value: V87654321
                   idempotency_key: ve-bank-7810
               bo_bank_transfer:
@@ -19546,8 +19546,8 @@ paths:
                   amount: '80.00'
                   beneficiary:
                     name: Lucia Paredes Mora
-                    document_value: 0923456781
-                    phone: 0998765432
+                    document_value: '0923456781'
+                    phone: '0998765432'
                     sender_name: Ana Torres Silva
                   idempotency_key: ec-deuna-5520
               ec_cash_pickup:
@@ -19571,7 +19571,7 @@ paths:
                   amount: '60.00'
                   beneficiary:
                     name: Rosa Cedeño Vera
-                    document_value: 0801234567
+                    document_value: '0801234567'
                     sender_name: Ana Torres Silva
                   idempotency_key: ec-cnb-7703
               py_bank_transfer:
@@ -19630,7 +19630,7 @@ paths:
                     state: FL
                     postal_code: '33131'
                     bank_name: Example Bank
-                    bank_code: 021000089
+                    bank_code: '021000089'
                     bank_address: 500 Main Street
                     bank_city: New York
                     bank_state: NY
@@ -19655,7 +19655,7 @@ paths:
                     city: Berlin
                     postal_code: '10117'
                     bank_name: Example Bank
-                    bank_code: 021000089
+                    bank_code: '021000089'
                     bank_address: 500 Main Street
                     bank_city: New York
                     bank_state: NY
@@ -19680,7 +19680,7 @@ paths:
                     state: FL
                     postal_code: '33131'
                     bank_name: Example Bank
-                    bank_code: 021000089
+                    bank_code: '021000089'
                     bank_address: 500 Main Street
                     bank_city: New York
                     bank_state: NY
@@ -19770,7 +19770,7 @@ paths:
                     beneficiary: &id008
                       name: Maria Lopez
                       account_type: clabe
-                      account_number: 012180001234567895
+                      account_number: '012180001234567895'
                     description: Invoice 8841
                     status: pending
                     status_code: waiting_funds
@@ -20330,7 +20330,7 @@ paths:
                 variant_catalog:
                   value:
                     items:
-                    - code: 0028
+                    - code: '0028'
                       name: 示例银行
         '403':
           $ref: '#/components/responses/Forbidden'
@@ -21015,7 +21015,7 @@ paths:
                 beneficiary:
                   name: Maria Lopez
                   account_type: clabe
-                  account_number: 012180001234567895
+                  account_number: '012180001234567895'
                 description: 发票 8841
                 status: completed
                 status_code: ''
@@ -31991,7 +31991,7 @@ paths:
                 pay_url: https://pay.example/checkout/token
                 wire_instructions:
                   bank_name: Domestic Receiving Bank
-                  account_number: 000123456789
+                  account_number: '000123456789'
                   routing_number: '021000021'
                   reference_required: true
                   qr_payload: 'Bank: Domestic Receiving Bank\nAccount: 000123456789\nReference: INV-2026-0001'
