@@ -5,7 +5,45 @@ slug: es/changelog
 lang: es
 source_url: https://docs.cbpayapp.com/es/changelog
 ---
-## v2.343 · 1 versión - 6 de diciembre de 2026
+## v2.349 · 1 versión - 11 de diciembre de 2026
+### v2.349
+**Cambiado**
+
+- El registro, la confirmación del email y el alta OAuth de cuentas nuevas aceptan el campo opcional `turnstile_token` de verificación humana. Cuando el gate antifarm está activo, un token ausente o inválido responde `400 turnstile_required`; reintenta la misma operación con un token nuevo.
+## v2.348 · 1 versión - 9 de diciembre de 2026
+### v2.348
+**Cambiado**
+
+- El OCR clásico v2.28 agrega el upgrade V228 de titular triple R1/R2:
+  evidencia de identidad válida y única junto con contexto de cuenta/domicilio
+  puede subir un titular a `0.8`; las categorías empresa quedan excluidas.
+  Tests 119–123.
+- El OCR clásico v2.29 agrega V229: una marca monetaria con monto y su código
+  ISO correspondiente, sin rivales, puede subir la evidencia de moneda a
+  `0.8`; el `$` pelado sigue siendo conservador. Tests 124–128.
+- No cambian endpoints públicos, nombres de webhooks, resultados ni identidad
+  del proveedor; los flags solo apagan boosts aditivos.
+## v2.347 · 2 versiones - 8 de diciembre de 2026
+### v2.347
+**Cambiado**
+
+- El OCR clásico v2.26 rechaza falsos positivos de ciudad por apellido del
+  titular más ZIP de siete dígitos; v2.27 agrega etiquetas holder y el alias
+  `full_name` cuando falta el titular.
+- El esquema KYB v0 `wolfsberg` exige `legal_name` e `issue_date`, con un
+  carve-out para el membrete de una carta bancaria. Los tests 113–118 cubren
+  el delta verificado.
+- OCV Unknown Watch sigue siendo la vía para conteos de baja confianza,
+  near-miss, override humano y bloqueador único. F3 queda en **NO-MOVE** y
+  el trabajo del titular se redirige a F2-holder. No cambian endpoints
+  públicos ni webhooks.
+### v2.346
+**Agregado**
+- Se agregaron quotes firmes de un solo uso para los métodos `bank_transfer` y `qr` de `BO`/`BOB`. `POST /v1/quotes` congela el precio de ejecución por tres minutos; los payouts y confirmaciones QR que calzan devuelven `firm_quote_id` para conciliar.
+## v2.344 · 2 versiones - 6 de diciembre de 2026
+### v2.344
+**Cambiado**
+- Los links directos de pago con tarjeta (`POST /v1/payins` con `method: card`) ahora se ven con la marca checkout de la empresa, igual que los links universales. Antes siempre salían con marca default. Los links ya emitidos no cambian; las cuentas sin marca no ven diferencia.
 ### v2.343
 **Agregado**
 - Soporte para QR PIX BACEN dinámico COB y COBV: el scan resuelve la cobranza

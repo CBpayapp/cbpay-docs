@@ -5,7 +5,42 @@ slug: en/changelog
 lang: en
 source_url: https://docs.cbpayapp.com/en/changelog
 ---
-## v2.343 · 1 version - December 6, 2026
+## v2.349 · 1 version - December 11, 2026
+### v2.349
+**Changed**
+
+- Registration, email confirmation and new-account social login now accept the optional `turnstile_token` human-verification field. When the configured anti-farm gate is enforced, a missing or invalid token returns `400 turnstile_required`; retry the same operation with a fresh token.
+## v2.348 · 1 version - December 9, 2026
+### v2.348
+**Changed**
+
+- Classic OCR v2.28 adds the V228 triple-holder R1/R2 evidence upgrade:
+  unique valid identity evidence plus account/address context can raise a
+  holder to `0.8`, while company categories remain excluded. Tests 119–123.
+- Classic OCR v2.29 adds the V229 symbol-to-ISO-code agreement rule: a
+  currency mark with an amount and its matching code, without rivals, can
+  raise currency evidence to `0.8`; ambiguous bare `$` remains conservative.
+  Tests 124–128.
+- Public endpoints, webhook names, outcomes and provider identity are
+  unchanged; flags disable additive boosts only.
+## v2.347 · 2 versions - December 8, 2026
+### v2.347
+**Changed**
+
+- Classic OCR v2.26 rejects holder-surname plus seven-digit ZIP city false
+  positives; v2.27 adds holder labels and the absent `full_name` alias.
+- The v0 `wolfsberg` KYB schema requires `legal_name` and `issue_date`, with
+  a bank-letterhead carve-out. Tests 113–118 cover the verified delta.
+- OCV Unknown Watch remains the path for low-confidence, near-miss, human
+  override, and single-blocker counts. F3 is **NO-MOVE** and holder work
+  redirects to F2-holder. Public endpoints and webhooks are unchanged.
+### v2.346
+**Added**
+- Added single-use firm payout quotes for the `BO`/`BOB` `bank_transfer` and `qr` methods. `POST /v1/quotes` freezes the execution price for three minutes; matching payouts and QR confirmations return `firm_quote_id` for reconciliation.
+## v2.344 · 2 versions - December 6, 2026
+### v2.344
+**Changed**
+- Direct card payment links (`POST /v1/payins` with `method: card`) now render with the company's checkout brand, matching universal checkout links. Previously they always rendered with default branding. Links already issued are unchanged; accounts without a brand see no difference.
 ### v2.343
 **Added**
 - Dynamic BACEN PIX QR support for COB and COBV: scan resolves the signed

@@ -126,7 +126,7 @@ curl https://api.qbank.cl/platform/v1/payouts/<payoutID> \
 | 400 | `invalid_request` | 补齐国家、货币和必填字段。 |
 | 409 | `idempotency_conflict` | 保留原 key 和 payload。 |
 | 422 | `core_rejected` | 读取失败 payout；扣款已退款。 |
-| 422 | `rail_unsupported` | 通道不支持 txid；不要支付裸密钥。 |
+| 400 | `invalid_qr_payload` | 通道无法传递 txid。该请求在 insert 前被拒绝，不会消耗幂等 key。请使用支持 DICT/txid 的通道；不要重试同一个 key。只有二维码本身损坏时才请求新的二维码。 |
 | 502 | `payout_provider_failed` | 先读取状态，再按重新扫描流程处理。 |
 
 ## FAQ

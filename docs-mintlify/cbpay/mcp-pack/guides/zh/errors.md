@@ -113,6 +113,7 @@ source_url: https://docs.cbpayapp.com/zh/errors
 | `invalid_email` / `invalid_display_name` | 必填字段无效 |
 | `invalid_characters` | 名称或标签（`display_name`、联系人 `alias`、目的地或 API 密钥 `label`）包含 HTML 或可执行脚本，已被拒绝；请发送纯文本 |
 | `weak_password` | 密码不符合策略：至少 8 个字符且不得为常见密码 |
+| `turnstile_required` | 需要人工验证（攻击模式）：完成 Turnstile 验证后，用 `turnstile_token` 字段重试注册、确认或社交注册 |
 | `invalid_role` | 成员角色无效 |
 | `unknown_org` | 组织 slug 错误（应使用 `cbpay`） |
 | `invalid_request` | 缺少 `country`/`currency` |
@@ -636,6 +637,16 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 确认值只对该目的地最近一次拒绝有效。使用相同幂等键但修改
 `options` 会返回 `idempotency_conflict`（`409`）。其他 payout 方式以及没有
 近期拒绝记录的目的地继续走正常的校验和发送流程。
+
+## 冻结 payout 报价
+
+| HTTP | `error` | 含义与处理 |
+|---|---|---|
+| 422 | `quote_expired` | 冻结报价已超过 3 分钟窗口。请用 POST /v1/quotes 申请新报价，并在过期前执行。 |
+| 409 | `quote_consumed` | 该报价已被一笔 payout 使用（一次性）。下次执行请申请新报价。 |
+| 409 | `quote_mismatch` | payout 参数（country、currency、method、amount 或 settlement asset）与报价不一致。请完全对齐或申请新报价。 |
+| 422 | `too_many_open_quotes` | 账户已有 20 个有效报价（上限）。请先执行或等待部分过期后再报价。 |
+| 422 | `quote_unsupported` | 该通道暂仅支持执行价。请省略 `quote_id`，按实时牌价执行。 |
 
 ## 身份验证抗攻击加固错误
 

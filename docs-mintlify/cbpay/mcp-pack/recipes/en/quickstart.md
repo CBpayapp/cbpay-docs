@@ -69,7 +69,7 @@ curl -X POST https://api.qbank.cl/platform/v1/auth/register \
   }'
 ```
 
-The response includes your `access_token` (24-hour session):
+> **Note**During an anti-farm event, registration may also require a fresh `turnstile_token` from the human-verification widget. If the API returns `400 turnstile_required`, render the widget again and retry the same registration request; without a configured gate, this optional field can be omitted.The response includes your `access_token` (24-hour session):
 
 ```json
 {

@@ -527,7 +527,7 @@ an automatic branded email when the decision is approved, rejected or
 changes-requested. It never includes detailed rejection reasons. Third
 parties do not receive this email; they receive the
 `kyc_status_changed`/`kyb_status_changed` webhook you integrated.
-## Classic OCR delta v2.13–v2.27
+## Classic OCR delta v2.13–v2.29
 
 This release hardens the classic OCR extractor without changing the public
 API, webhook names, or decision vocabulary. `MATCH`, `REVIEW`, and
@@ -544,11 +544,14 @@ API, webhook names, or decision vocabulary. `MATCH`, `REVIEW`, and
 | v2.20 | On bank statements, an orphan `issue_date` is copied to `statement_date` only when the latter is absent; an explicit period or range takes precedence. |
 | v2.21 | An anchored `TOTAL` amount can provide `balance` for bank and source-of-wealth documents when the amount passes the digit bound. |
 | v2.22 | Date hardening is always on: accented expiry/birth labels are recognized, transactional money in multiple currency forms blocks the date boost, calendar validation checks month lengths and leap years, and US ranges use the same guard. |
-| v2.23 | City/ZIP extraction rejects folio-like words and complete month tokens in Spanish, English, and Portuguese. A surname followed by seven digits remains a known limitation: its shape is indistinguishable from a valid address signal and still needs a future holder cross-check. |
+| v2.23 | City/ZIP extraction rejects folio-like words and complete month tokens in Spanish, English, and Portuguese. |
 | v2.24 | Date boosts are vetoed when the surrounding text contains `expired`, `expirado`, `expirada`, or `birthday`; transactional money also recognizes the `₹` symbol and `INR`. These are always-on vetoes (tests 110–111). |
 | v2.25 | City/ZIP candidates reject the complete month abbreviations `JAN`, `OUT`, `DEZ`, `FEV`, and `MAI` (test 112). |
-| v2.26 | A single-token surname matching the account holder's surname plus a seven-digit ZIP is rejected as city evidence. The first given name is excluded, compound names remain eligible, and the rule applies only within the seven-digit scope (tests 113–114). |
+| v2.26 | A single-token surname matching the account holder's surname plus a seven-digit ZIP is rejected as city evidence. The first given name is excluded; compound candidates, five-digit ZIPs, absent holders and surname-first ordering remain outside the veto (tests 113–114). |
 | v2.27 | `ACCOUNTHOLDER`, `ACCOUNTOWNER`, and `CUSTOMERNAME` labels map to `holder_name`. In holder categories only, an absent `holder_name` may inherit `full_name` with the `V227` tuning flag; identity categories remain excluded (tests 115–117). |
+
+| v2.28 | The triple-holder upgrade uses R1: a `holder_name` at `0.65` plus a unique valid ID on a clean line, account/address evidence, and no bank or monetary text upgrades the holder to `0.8`; R2 uses an absent holder plus an account and one unique candidate in the ±2 block with an ID in the same window, only for bank documents. Company categories remain excluded. Flag `V228`; tests 119–123. |
+| v2.29 | Currency reaches `0.8` only when a mark with an amount agrees with the matching ISO code and there are no rival marks or codes. Bare `$`, rival evidence, and unmarked `CLP` remain at `0.65`; tier-1 non-ISO behavior is unchanged. Flag `V229`; tests 124–128. |
 
 The tuning flags documented in the operations runbook only disable additive
 boosts. Vetos and validation rules remain enabled, so turning a flag off
@@ -558,3 +561,10 @@ override, and single-blocker counts. The F3 backtest verdict is **NO-MOVE**:
 the measured volume and precision do not justify moving the threshold; holder
 improvements redirect to F2-holder. City false-positive counts and the
 holder-forensics signal are internal monitoring details.
+
+The v0 `wolfsberg` KYB schema requires `legal_name` and `issue_date` (test
+118). Its
+letterhead carve-out allows the institution name from the bank letterhead to
+populate `legal_name`; it does not treat the bank heading as a customer or
+account holder. This internal schema does not change public endpoints,
+webhooks, outcomes, or provider identity.

@@ -138,6 +138,33 @@ operación con `pow`; el servidor no acepta un desafío de otro email o propósi
 La dificultad 20 está calibrada para un cálculo corto en el cliente, normalmente
 de algunos segundos según el dispositivo. Ejecútalo fuera del hilo de la interfaz
 y pide un desafío nuevo si pasan los 10 minutos.
+## Verificación humana durante el registro
+
+El registro, la confirmación del email y el camino OAuth de **creación de una cuenta nueva** aceptan el campo opcional `turnstile_token`. Si la organización tiene secreto de Turnstile y su gate antifarm está activo, la API exige un token válido; en condiciones normales, o sin secreto configurado, omitirlo sigue siendo válido. Los inicios de sesión OAuth de cuentas existentes no necesitan este campo.
+
+Si la API responde `400 turnstile_required`, vuelve a mostrar el widget de Turnstile, obtiene un token nuevo y reintenta la misma operación con los mismos datos de registro. No crees una segunda cuenta ni cambies un identificador de operación.
+
+```json
+{
+  "org": "cbpay",
+  "type": "person",
+  "email": "ana@ejemplo.com",
+  "password": "una-clave-segura",
+  "display_name": "Ana Pérez",
+  "country": "CL",
+  "turnstile_token": "<token-turnstile-nuevo>"
+}
+```
+
+La respuesta exitosa sigue siendo `201 pending_verification`; la respuesta de error es:
+
+```json
+{
+  "error": "turnstile_required",
+  "message": "complete the human verification and retry with the turnstile_token field"
+}
+```
+
 ## Límites antiabuso de autenticación
 
 Los fallos de login se cuentan por cuenta normalizada (organización/email): después de
@@ -170,8 +197,6 @@ curl -X POST https://api.qbank.cl/platform/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{ "org": "cbpay", "email": "ana@ejemplo.com", "password": "…" }'
 ```
-
-Durante un ataque de login, tanto el login del portal (`POST /v1/auth/login`) como el login de admin (`POST /v1/admin/auth/login`) pueden enviar también `turnstile_token` de un desafío Turnstile nuevo. Solo se exige mientras está activo el gate de ataque de login; en condiciones normales nada cambia y el campo se puede omitir. Si se exige, la API devuelve el mismo `400 turnstile_required`.
 
 La app Android puede agregar opcionalmente `integrity_token` y el
 `integrity_nonce` de un solo uso emitido por

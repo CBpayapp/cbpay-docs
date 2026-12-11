@@ -86,6 +86,20 @@ response: `invalid_amount`, `currency_not_supported` or `quote_unavailable`.
 
 The quote does not guarantee a future payout price. The payout response and
 the final `payout_status_changed` event remain the authoritative records.
+
+### Firm quotes for BO/BOB
+
+`GET /v1/rates` and `lot_quote` are indicative. For a customer-facing,
+execution-guaranteed price on the Bolivia `BO`/`BOB` off-ramp, use
+[Firm payout quotes](https://docs.cbpayapp.com/en/guides/firm-quotes). `POST /v1/quotes` freezes the
+`rate`, fee and debit for three minutes and returns `rate_source` as `lot` or
+`spot`. Execute with the same `quote_id`; the payout and its final webhook
+expose `firm_quote_id`.
+
+The firm quote is single-use and does not lock funds. It supports
+`bank_transfer` and `qr` only in v1. The account must be prefunded before
+execution.
+
 For payins, the quote is fixed before the asynchronous credit boundary; FIFO
 consumption records inventory attribution at credit time. A shortfall falls
 back to spot and raises an operator alert without changing the quoted credit.

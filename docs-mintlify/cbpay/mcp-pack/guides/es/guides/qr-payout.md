@@ -236,7 +236,7 @@ originales al reconciliar una respuesta ambigua.
 
 | HTTP | Código | Qué hacer |
 |---|---|---|
-| 400 | `invalid_qr_payload` | El QR es ilegible, corrupto, vencido o no se puede resolver; escanea uno nuevo |
+| 400 | `invalid_qr_payload` | El QR es ilegible, corrupto, vencido, pagado, removido o tiene una firma inválida. Si el riel no puede llevar el `txid` dinámico, se rechaza antes del insert y no consume la clave; usa un riel compatible con DICT/txid y no reintentes la misma clave. Pide un QR fresco solo si el QR venía corrupto. |
 | 400 | `idempotency_key_required` | Los QR estáticos reusables exigen `idempotency_key` explícita en el confirm |
 | 402 | `insufficient_funds` | Fondea tu saldo y reintenta con la misma clave |
 | 403 | `compliance_hold` | El payout quedó retenido para revisión y no fue procesado: no se movieron fondos y tu `idempotency_key` no se consumió. El portal muestra una línea de referencia copiable con hora UTC, código del error y request ID corto; la razón exacta de compliance no se informa |

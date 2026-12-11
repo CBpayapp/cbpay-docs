@@ -138,6 +138,22 @@ FB.login(function(response) {
 }, { scope: "email" });
 ```
 
+## Human verification for new OAuth accounts
+
+The optional `turnstile_token` is used only when this request would create a new account. Existing OAuth sign-ins do not need it. If the organization gate is enforced, send the fresh token returned by the Turnstile widget:
+
+```json
+{
+  "org": "cbpay",
+  "provider": "google",
+  "credential": "eyJhbGciOiJSUzI1Ni…",
+  "type": "person",
+  "turnstile_token": "<fresh-turnstile-token>"
+}
+```
+
+Without a valid token the API returns `400 turnstile_required`. Render the widget again and retry the same new-account request with the fresh token.
+
 ## 3. Exchange the credential for a session
 
 ```bash
