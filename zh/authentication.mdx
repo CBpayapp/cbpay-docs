@@ -181,6 +181,8 @@ curl -X POST https://api.qbank.cl/platform/v1/auth/login \
   -d '{ "org": "cbpay", "email": "ana@example.com", "password": "…" }'
 ```
 
+登录攻击时，门户登录（`POST /v1/auth/login`）和管理员登录（`POST /v1/admin/auth/login`）也可以提交新的 Turnstile 挑战返回的 `turnstile_token`。只有登录攻击 gate 启用时才会要求它；正常情况下无需任何变化，可以省略该字段。需要验证时，API 仍返回相同的 `400 turnstile_required`。
+
 Android 应用可以选择性地附带由
 `POST /v1/auth/integrity-nonce` 签发的一次性 `integrity_nonce` 和
 `integrity_token`：

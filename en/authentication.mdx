@@ -259,6 +259,8 @@ curl -X POST https://api.qbank.cl/platform/v1/auth/login \
   -d '{ "org": "cbpay", "email": "ana@example.com", "password": "…" }'
 ```
 
+ a login attack, both the portal login (`POST /v1/auth/login`) and the admin login (`POST /v1/admin/auth/login`) may also send `turnstile_token` from a fresh Turnstile challenge. This is required only while the login attack gate is active; in calm conditions, nothing changes and the field may be omitted. If required, the API returns the same `400 turnstile_required`.
+
 The Android app may optionally add `integrity_token` and the
 single-use `integrity_nonce` issued by
 `POST /v1/auth/integrity-nonce`:
