@@ -205,6 +205,8 @@ curl -X POST https://api.qbank.cl/platform/v1/auth/login \
   -d '{ "org": "cbpay", "email": "ana@ejemplo.com", "password": "…" }'
 ```
 
+ un ataque de login, tanto el login del portal (`POST /v1/auth/login`) como el login de admin (`POST /v1/admin/auth/login`) pueden enviar también `turnstile_token` de un desafío Turnstile nuevo. Solo se exige mientras está activo el gate de ataque de login; en condiciones normales nada cambia y el campo se puede omitir. Si se exige, la API devuelve el mismo `400 turnstile_required`.
+
 La app Android puede agregar opcionalmente `integrity_token` y el
 `integrity_nonce` de un solo uso emitido por
 `POST /v1/auth/integrity-nonce`:
