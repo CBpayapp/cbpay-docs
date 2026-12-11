@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.339'
+  version: '2.349'
   description: "CBPay is a multi-currency payment platform: fiat payouts and collections\nacross Latin America, internal transfers, on-chain funding and\nwithdrawals, and KYC screening. Every account holds independent\nvirtual balances — USD (the principal currency), USDT, USDC, USDCE, BTC, GOLD, SILVER and PLATINUM (grams of fine metal), plus BOB, MXN, ARS, CLP (local fiat; BOB/MXN/ARS use two decimals, CLP uses zero decimals) — convertible on demand with swaps.\nPayouts and service fees can be paid from any of the seven platform settlement balances\n(`PUT /v1/settlement` or per-payout `settlement_asset`), and payins\ncan auto-convert to the asset of your choice (`default_payin_asset`).\n\nAll amounts are decimal strings in each currency's precision (2 decimals\nfor USD/BOB/MXN/ARS, 0 for CLP, 6 for USDT/USDC/USDCE/GOLD/SILVER/PLATINUM, and 8 for BTC). Errors always return\n`{\"error\": \"<code>\", \"message\": \"<detail>\"}`.\nBreaking change (2026-11-13): BOB, MXN, ARS and CLP settlement assets and BANK_* mirrors are Banking-only. Platform fiat settlement is rejected with HTTP 400; existing fiat defaults migrate automatically to USDT (legacy accounts keep USDT; new accounts default to USD). Use Banking for fiat operations.\n"
 servers:
 - url: https://api.qbank.cl/platform
@@ -2818,6 +2818,9 @@ paths:
                   - person
                   - company
                   description: Account type when creating a new account (default person; ignored if it already exists).
+                turnstile_token:
+                  type: string
+                  description: Human-verification token from the Turnstile widget; required only when the organization gate is enforced.
                 pow:
                   type: object
                   description: Proof-of-work solution (required in attack mode when creating a new account; get a challenge with purpose oauth from POST /v1/auth/pow-challenge).
@@ -2832,6 +2835,7 @@ paths:
               provider: google
               credential: eyJhbGciOiJSUzI1Ni…
               type: person
+              turnstile_token: <turnstile-token>
       responses:
         '200':
           description: Existing user signed in (or `otp_required` when the account enforces OTP on login).
@@ -2874,9 +2878,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              example:
-                error: provider_not_configured
-                message: this login provider is not enabled for this organization
+              examples:
+                provider_not_configured:
+                  value:
+                    error: provider_not_configured
+                    message: this login provider is not enabled for this organization
+                turnstile_required:
+                  value:
+                    error: turnstile_required
+                    message: complete the human verification and retry with the turnstile_token field
         '409':
           description: An account with this email already exists (`email_conflict`); sign in and link from your session.
           content:
@@ -3375,6 +3385,9 @@ paths:
                   - zh
                 profile:
                   type: object
+                turnstile_token:
+                  type: string
+                  description: Human-verification token from the Turnstile widget; required only when the organization gate is enforced.
                 pow:
                   type: object
                   properties:
@@ -3390,6 +3403,7 @@ paths:
               password: a-secure-password
               display_name: Ana Perez
               country: CL
+              turnstile_token: <turnstile-token>
       responses:
         '200':
           description: Existing live challenge reused; no new code is sent. The response body is the same as the original challenge.
@@ -3414,7 +3428,12 @@ paths:
                 status: pending_verification
                 note: check your email for the verification code; complete registration with POST /v1/auth/register/confirm. If no code arrives, request a new one with POST /v1/auth/password/forgot
         '400':
-          description: invalid_type, invalid_email, invalid_display_name, weak_password or pow_required.
+          description: invalid_type, invalid_email, invalid_display_name, weak_password, pow_required or turnstile_required.
+          content:
+            application/json:
+              example:
+                error: turnstile_required
+                message: complete the human verification and retry with the turnstile_token field
         '403':
           description: org_suspended.
   /v1/auth/register/2fa/passkey/begin:
@@ -3753,6 +3772,7 @@ paths:
               org: cbpay
               email: ana@example.com
               code: '123456'
+              turnstile_token: <turnstile-token>
       responses:
         '201':
           description: Pending 2FA enrollment returned; no session is issued yet.
@@ -3773,7 +3793,12 @@ paths:
                   id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
                   type: person
         '400':
-          description: invalid_code when code shape is invalid, or pow_required in attack mode.
+          description: invalid_code when code shape is invalid, pow_required in attack mode, or turnstile_required.
+          content:
+            application/json:
+              example:
+                error: turnstile_required
+                message: complete the human verification and retry with the turnstile_token field
         '401':
           description: invalid_code for an invalid, expired or unmatched code.
         '502':
@@ -19295,6 +19320,9 @@ paths:
                   description: BO/BOB banking origin selector. Only send it when the payout settles in BOB — with any other settlement asset the request is rejected with 422 invalid_source_instrument (fail-closed instead of debiting the mother account). Outside BO/BOB this field is rejected. BOB settlement is currently unavailable (fiat balances are Banking-only), so omit this field; the payout debits your settlement balance from the mother account.
                 idempotency_key:
                   type: string
+                quote_id:
+                  type: string
+                  description: Frozen quote from POST /v1/quotes (BO/BOB only). When sent, the payout is charged at the frozen price instead of the live board; country, currency, method, amount and settlement asset must match the quote exactly. Expired quotes answer `422 quote_expired`, used quotes `409 quote_consumed`, mismatched parameters `409 quote_mismatch`. Omit for live-price execution.
                 options:
                   type: object
                   description: Optional rail-specific options. For a deliberate retry after a recent bank rejection, set destination_retry_ack to the most recent prior case ID. For US/USD `ach`, `wire` and `swift`, `purpose` is required and accepts one of the 21 payment-purpose labels or codes case-insensitively. `purpose_detail` is required only for `Other` and has a maximum length of 140. Set `is_remittance` to the string "true" for `wire`/`swift` transfers made on behalf of a third party (rejected on `ach`); the operator picks the Ultimate Debtor from the live bank list before release.
@@ -20596,6 +20624,9 @@ paths:
                   description: BO/BOB banking origin selector. Only send it when the payout settles in BOB — with any other settlement asset the request is rejected with 422 invalid_source_instrument (fail-closed instead of debiting the mother account). BOB settlement is currently unavailable (fiat balances are Banking-only), so omit this field; the payout debits your settlement balance from the mother account.
                 idempotency_key:
                   type: string
+                quote_id:
+                  type: string
+                  description: Frozen quote from POST /v1/quotes with method qr (BO/BOB only). The QR amount must match the quoted amount exactly; expired quotes answer 422 quote_expired, used quotes 409 quote_consumed, mismatches 409 quote_mismatch. Omit for live-price execution.
             example:
               provider_reference: QR-REF-889923
               amount: '700.00'
@@ -24500,6 +24531,301 @@ paths:
               example:
                 error: no_score
                 message: no score has been computed for this subject yet
+  /v1/quotes:
+    post:
+      tags:
+      - Payouts
+      operationId: createPayoutQuote
+      summary: Freeze a payout price (BO/BOB)
+      description: 'Freezes the exact price of a BO/BOB off-ramp (bank_transfer or QR) for 3 minutes: the returned `rate`, `fee` and `total_debit` are what a payout executed with this `quote_id` will be charged — even if the live board moves. Show the quoted price to your customer, and on acceptance create the payout (or confirm the QR) with the same `quote_id` before `expires_at`. Single-use: the first execution consumes the quote. Requires an idempotency key; a replay returns the original quote with `idempotency_hit: true`.'
+      parameters:
+      - $ref: '#/components/parameters/idempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - country
+              - currency
+              - method
+              - amount
+              properties:
+                country:
+                  type: string
+                  enum:
+                  - BO
+                  description: v1 supports Bolivia only.
+                currency:
+                  type: string
+                  enum:
+                  - BOB
+                  description: v1 supports BOB only.
+                method:
+                  type: string
+                  enum:
+                  - bank_transfer
+                  - qr
+                  description: Must match the execution endpoint (payouts for bank_transfer, qr/confirm for qr).
+                amount:
+                  type: string
+                  description: Local amount as a positive decimal string. Must match the executed amount exactly.
+                settlement_asset:
+                  type: string
+                  enum:
+                  - USD
+                  - USDT
+                  - USDC
+                  - BTC
+                  - GOLD
+                  - SILVER
+                  - PLATINUM
+                  description: "Virtual balance the execution will debit. Omit to use your account's default settlement asset. Must match at execution (the resolved effective asset is compared, so a default change between quote and execution mismatches)."
+                idempotency_key:
+                  type: string
+            example:
+              country: BO
+              currency: BOB
+              method: bank_transfer
+              amount: '700.00'
+              settlement_asset: USDT
+              idempotency_key: quote-2026-12-08-a
+      responses:
+        '201':
+          description: Frozen quote (valid for 3 minutes).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutQuote'
+              example:
+                quote_id: q_k7m2x9p4v6bdh2s8t0w1z4e6
+                account_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                idempotency_key: quote-2026-12-08-a
+                country: BO
+                currency: BOB
+                method: bank_transfer
+                local_amount: '700.00'
+                rate: '6.910000'
+                rate_source: lot
+                usdt_amount: '101.302460'
+                fee: '0.300000'
+                total_debit: '101.602460'
+                settlement_asset: USDT
+                settlement_amount: '101.602460'
+                settlement_rate: '1'
+                status: open
+                expires_at: '2026-12-08T18:03:00Z'
+                created_at: '2026-12-08T18:00:00Z'
+        '200':
+          description: Idempotency replay of an existing quote.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutQuote'
+              example:
+                quote_id: q_k7m2x9p4v6bdh2s8t0w1z4e6
+                account_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                idempotency_key: quote-2026-12-08-a
+                country: BO
+                currency: BOB
+                method: bank_transfer
+                local_amount: '700.00'
+                rate: '6.910000'
+                rate_source: lot
+                usdt_amount: '101.302460'
+                fee: '0.300000'
+                total_debit: '101.602460'
+                settlement_asset: USDT
+                settlement_amount: '101.602460'
+                settlement_rate: '1'
+                status: open
+                expires_at: '2026-12-08T18:03:00Z'
+                created_at: '2026-12-08T18:00:00Z'
+                idempotency_hit: true
+        '400':
+          description: invalid_request / idempotency_key_required / invalid_amount / invalid_settlement_asset
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid_request:
+                  value:
+                    error: invalid_request
+                    message: method must be bank_transfer or qr
+                idempotency_key_required:
+                  value:
+                    error: idempotency_key_required
+                    message: provide idempotency_key (body or Idempotency-Key header)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Account not active (account_blocked).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: account_blocked
+                message: account is not active
+        '409':
+          description: The same idempotency key was reused with different quote parameters (`idempotency_conflict`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: idempotency_conflict
+                message: the idempotency key was already used for a different quote
+        '422':
+          description: currency_not_supported (non-BO/BOB) / too_many_open_quotes (cap of 20 live quotes per account) / quote_unsupported (corridor temporarily quotable only at execution price)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                currency_not_supported:
+                  value:
+                    error: currency_not_supported
+                    message: firm quotes are only supported for BO/BOB in v1
+                too_many_open_quotes:
+                  value:
+                    error: too_many_open_quotes
+                    message: 'too many open quotes: execute or wait for expiry before quoting again'
+        '502':
+          description: FX rates temporarily unavailable (`rates_unavailable`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: rates_unavailable
+                message: could not fetch fx rates
+    get:
+      tags:
+      - Payouts
+      operationId: listPayoutQuotes
+      summary: List my payout quotes
+      description: Paginated history of your frozen payout quotes, newest first. Filter by `status` (open, expired, consumed). Quotes are ephemeral (3-minute TTL); reconciliation lives on the executed payout (`firm_quote_id`).
+      parameters:
+      - $ref: '#/components/parameters/page'
+      - $ref: '#/components/parameters/pageSize'
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date
+        description: Filter from this date (YYYY-MM-DD, organization timezone, inclusive).
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date
+        description: Filter up to this date (YYYY-MM-DD, organization timezone, inclusive).
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - open
+          - expired
+          - consumed
+      responses:
+        '200':
+          description: Paginated quotes.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  page:
+                    type: integer
+                  page_size:
+                    type: integer
+                  quotes:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PayoutQuote'
+              example:
+                page: 1
+                page_size: 50
+                quotes:
+                - quote_id: q_k7m2x9p4v6bdh2s8t0w1z4e6
+                  account_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                  idempotency_key: quote-2026-12-08-a
+                  country: BO
+                  currency: BOB
+                  method: bank_transfer
+                  local_amount: '700.00'
+                  rate: '6.910000'
+                  rate_source: lot
+                  usdt_amount: '101.302460'
+                  fee: '0.300000'
+                  total_debit: '101.602460'
+                  settlement_asset: USDT
+                  settlement_amount: '101.602460'
+                  settlement_rate: '1'
+                  status: consumed
+                  consumed_at: '2026-12-08T18:01:12Z'
+                  consumed_by_payout: 8e2a1b0c-9d8e-7f60-5a4b-3c2d1e0f9a8b
+                  expires_at: '2026-12-08T18:03:00Z'
+                  created_at: '2026-12-08T18:00:00Z'
+        '400':
+          description: invalid_range (bad from/to) / invalid_request (bad status)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: invalid_range
+                message: from must be YYYY-MM-DD
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/quotes/{quoteID}:
+    get:
+      tags:
+      - Payouts
+      operationId: getPayoutQuote
+      summary: Get a payout quote
+      description: Detail of one frozen quote, including its live `status` (open, expired, consumed) and, once executed, `consumed_by_payout`. Quotes from other accounts answer `404`.
+      parameters:
+      - name: quoteID
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The quote.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutQuote'
+              example:
+                quote_id: q_k7m2x9p4v6bdh2s8t0w1z4e6
+                account_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                idempotency_key: quote-2026-12-08-a
+                country: BO
+                currency: BOB
+                method: bank_transfer
+                local_amount: '700.00'
+                rate: '6.910000'
+                rate_source: lot
+                usdt_amount: '101.302460'
+                fee: '0.300000'
+                total_debit: '101.602460'
+                settlement_asset: USDT
+                settlement_amount: '101.602460'
+                settlement_rate: '1'
+                status: open
+                expires_at: '2026-12-08T18:03:00Z'
+                created_at: '2026-12-08T18:00:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/rates:
     get:
       tags:
@@ -33590,6 +33916,77 @@ components:
           type: string
           format: uri
           description: Present only when a receipt exists, normally after debit and a final-state transition. Omitted while the payout is pending technical screening before debit.
+        firm_quote_id:
+          type: string
+          description: Frozen quote honored by this payout (POST /v1/quotes), when executed with `quote_id`. Omitted for live-price executions. Use it to reconcile quoted vs executed.
+    PayoutQuote:
+      type: object
+      properties:
+        quote_id:
+          type: string
+          description: Frozen quote reference. Send it as `quote_id` when creating the payout (or confirming the QR) to execute at the frozen price.
+        account_id:
+          type: string
+          format: uuid
+        idempotency_key:
+          type: string
+        country:
+          type: string
+        currency:
+          type: string
+        method:
+          type: string
+          enum:
+          - bank_transfer
+          - qr
+        local_amount:
+          type: string
+        rate:
+          type: string
+          description: Frozen marked rate honored at execution (local units per 1 USDT).
+        rate_source:
+          type: string
+          enum:
+          - lot
+          - spot
+          description: Market provenance at quote time. Execution attribution is recorded separately on the payout.
+        usdt_amount:
+          type: string
+        fee:
+          type: string
+        total_debit:
+          type: string
+        settlement_asset:
+          type: string
+        settlement_amount:
+          type: string
+          description: Exact amount that will be debited from the settlement balance when executed within the window.
+        settlement_rate:
+          type: string
+        status:
+          type: string
+          enum:
+          - open
+          - expired
+          - consumed
+          description: Live status. `open` quotes can be executed; `expired` and `consumed` cannot.
+        consumed_at:
+          type: string
+          format: date-time
+        consumed_by_payout:
+          type: string
+          format: uuid
+          description: Payout that consumed the quote, once executed.
+        expires_at:
+          type: string
+          format: date-time
+          description: Frozen price is honored until this time (3 minutes after creation).
+        created_at:
+          type: string
+          format: date-time
+        idempotency_hit:
+          type: boolean
+          description: Present (true) when the response is an idempotent replay.
     Payin:
       type: object
       properties:

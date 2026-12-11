@@ -530,7 +530,7 @@ un email brandeado cuando la decisión sea aprobada, rechazada o pida cambios.
 Nunca incluirá el motivo detallado del rechazo. Los terceros no reciben este
 email; reciben el webhook `kyc_status_changed`/`kyb_status_changed` que ya
 integraste.
-## Delta del OCR clásico v2.13–v2.27
+## Delta del OCR clásico v2.13–v2.29
 
 Esta versión endurece el extractor OCR clásico sin cambiar la API pública,
 los nombres de webhooks ni el vocabulario de decisiones. `MATCH`, `REVIEW` y
@@ -548,11 +548,14 @@ los nombres de webhooks ni el vocabulario de decisiones. `MATCH`, `REVIEW` y
 | v2.20 | En cartolas, un `issue_date` huérfano se copia a `statement_date` solo si este último falta; un período o rango explícito tiene prioridad. |
 | v2.21 | Un monto `TOTAL` anclado puede entregar `balance` en cartolas y documentos de origen de fondos cuando pasa el límite de dígitos. |
 | v2.22 | El hardening de fechas está siempre activo: reconoce etiquetas de vencimiento/nacimiento con acentos, bloquea el boost ante dinero transaccional en varias monedas, valida meses y años bisiestos, y aplica la misma guarda a rangos estadounidenses. |
-| v2.23 | La extracción ciudad/ZIP rechaza palabras de folio y tokens completos de meses en español, inglés y portugués. Apellido seguido de siete dígitos sigue siendo una limitación conocida: su forma no se distingue de una señal de domicilio válida y requiere un cruce futuro con el titular. |
+| v2.23 | La extracción ciudad/ZIP rechaza palabras de folio y tokens completos de meses en español, inglés y portugués. |
 | v2.24 | Los boosts de fecha se vetan cuando el texto contiene `expired`, `expirado`, `expirada` o `birthday`; el dinero transaccional también reconoce el símbolo `₹` y `INR`. Son vetos siempre activos (tests 110–111). |
 | v2.25 | Los candidatos de ciudad/ZIP rechazan las abreviaturas completas `JAN`, `OUT`, `DEZ`, `FEV` y `MAI` (test 112). |
-| v2.26 | Un apellido de un solo token que coincide con el apellido del titular, seguido de un ZIP de siete dígitos, se rechaza como evidencia de ciudad. Se excluye el primer nombre, se conservan nombres compuestos y el alcance es de siete dígitos (tests 113–114). |
+| v2.26 | Un apellido de un solo token que coincide con el apellido del titular, seguido de un ZIP de siete dígitos, se rechaza como evidencia de ciudad. Se excluye el primer nombre; nombres compuestos, ZIP de cinco dígitos, titular ausente y orden apellido-primero quedan fuera del veto (tests 113–114). |
 | v2.27 | Las etiquetas `ACCOUNTHOLDER`, `ACCOUNTOWNER` y `CUSTOMERNAME` se mapean a `holder_name`. Solo en categorías holder, un `holder_name` ausente puede heredar `full_name` con el flag `V227`; las categorías de identidad quedan excluidas (tests 115–117). |
+
+| v2.28 | El upgrade de titular triple usa R1: un `holder_name` en `0.65`, un ID válido y único en una línea limpia, evidencia de cuenta/domicilio y ausencia de texto bancario o monetario suben el titular a `0.8`; R2 usa titular ausente, cuenta y un único candidato en el bloque ±2, con un ID en la misma ventana, solo para documentos bancarios. Las categorías empresa quedan excluidas. Flag `V228`; tests 119–123. |
+| v2.29 | La moneda llega a `0.8` solo cuando una marca con monto coincide con el código ISO correspondiente y no hay marcas ni códigos rivales. `$` pelado, evidencia rival y `CLP` sin marca quedan en `0.65`; el comportamiento tier-1 no ISO no cambia. Flag `V229`; tests 124–128. |
 
 Los flags de tuning documentados en el runbook operativo solo apagan boosts
 aditivos. Los vetos y validaciones siguen activos, por lo que apagar un flag
@@ -562,3 +565,10 @@ bloqueador único. El backtest F3 termina en **NO-MOVE**: el volumen y la
 precisión medidos no justifican mover el umbral; las mejoras del titular se
 redirigen a F2-holder. Los conteos de falsos positivos de ciudad y la señal
 forense del titular son detalles de monitoreo interno.
+
+El esquema KYB v0 `wolfsberg` exige `legal_name` e `issue_date` (test 118). Su
+carve-out
+de membrete permite usar el nombre de la institución del membrete de una carta
+bancaria para `legal_name`; no trata el encabezado bancario como cliente o
+titular. Este esquema interno no cambia endpoints públicos, webhooks, resultados
+ni identidad de proveedor.

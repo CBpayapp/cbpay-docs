@@ -15,6 +15,13 @@ account's rate** (the one from `GET /v1/rates`) and the reported equivalent plus
 (the fixed fee, when configured) is debited from that default balance. Legacy accounts
 with an explicit USDT default continue to debit USDT.
 
+For the Bolivia `BO`/`BOB` off-ramp, you can show a customer a frozen price
+before creating the payout. Follow [Firm payout quotes](https://docs.cbpayapp.com/en/guides/firm-quotes)
+for the quote, acceptance and execution flow. A `quote_id` is optional on
+`POST /v1/payouts` and must match the country, currency, method, amount and
+settlement asset exactly; the executed payout and its webhook expose
+`firm_quote_id`.
+
 This is the full lifecycle, including what happens to your balance at each
 step:
 

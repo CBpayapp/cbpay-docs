@@ -130,6 +130,7 @@ These codes come from **organization administration surfaces** (the [CBPay Admin
 | `invalid_email` / `invalid_display_name` | Invalid required field |
 | `invalid_characters` | A name or label (`display_name`, contact `alias`, destination `label`, API key `label`) contains HTML or executable script and was rejected; send plain text |
 | `weak_password` | Password fails the policy: minimum 8 characters and not a commonly used one |
+| `turnstile_required` | Human verification is enforced (attack mode): complete the Turnstile challenge and retry with the `turnstile_token` field on register, confirm or social signup |
 | `invalid_role` | Invalid member role |
 | `unknown_org` | Wrong organization slug (use `cbpay`) |
 | `invalid_request` | Missing `country`/`currency` |
@@ -675,6 +676,16 @@ The acknowledgement is valid only for the most recent rejection of that
 destination. A retry with the same key but different `options` is an
 `idempotency_conflict` (`409`). Other payout methods and destinations without
 a recent rejection continue through their normal validation and dispatch path.
+
+## Frozen payout quotes
+
+| HTTP | `error` | Meaning and fix |
+|---|---|---|
+| 422 | `quote_expired` | The frozen quote is older than its 3-minute window. Request a new quote with POST /v1/quotes and execute before it expires. |
+| 409 | `quote_consumed` | The quote was already used by a payout (single-use). Request a new quote for the next execution. |
+| 409 | `quote_mismatch` | The payout parameters (country, currency, method, amount or settlement asset) differ from the quoted ones. Match them exactly or request a new quote. |
+| 422 | `too_many_open_quotes` | The account holds 20 live quotes (the cap). Execute or let some expire before quoting again. |
+| 422 | `quote_unsupported` | The corridor is temporarily quotable only at execution price. Omit `quote_id` and execute at the live board. |
 
 ## Authentication attack-hardening errors
 

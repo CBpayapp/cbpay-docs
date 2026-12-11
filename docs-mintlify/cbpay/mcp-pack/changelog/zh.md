@@ -5,7 +5,41 @@ slug: zh/changelog
 lang: zh
 source_url: https://docs.cbpayapp.com/zh/changelog
 ---
-## v2.343 · 1 个版本 - 2026年12月6日
+## v2.349 · 1 个版本 - 2026年12月11日
+### v2.349
+**变更**
+
+- 注册、邮箱确认和新账户 OAuth 登录现在接受可选的 `turnstile_token` 人机验证字段。启用反农场验证门槛时，缺少或无效的令牌返回 `400 turnstile_required`；请使用新令牌重试同一操作。
+## v2.348 · 1 个版本 - 2026年12月9日
+### v2.348
+**变更**
+
+- 经典 OCR v2.28 增加 V228 三重持有人 R1/R2 升级：唯一有效的身份
+  证据结合账户/地址上下文可将持有人提升至 `0.8`；企业类别不适用。
+  测试 119–123。
+- 经典 OCR v2.29 增加 V229 符号与 ISO 代码一致性：带金额的货币符号
+  与对应代码一致且没有竞争证据时，货币证据可提升至 `0.8`；单独的 `$`
+  仍保持保守处理。测试 124–128。
+- 公共 endpoint、webhook 名称、结果和提供方身份均不变；flag 只关闭
+  附加加分。
+## v2.347 · 2 个版本 - 2026年12月8日
+### v2.347
+**变更**
+
+- 经典 OCR v2.26 拒绝持有人姓氏加七位 ZIP 导致的城市误报；v2.27 增加
+  持有人标签以及缺失 `full_name` 的别名。
+- KYB v0 `wolfsberg` schema 要求 `legal_name` 和 `issue_date`，并为银行
+  函件信头提供例外。测试 113–118 覆盖已验证的变更。
+- OCV Unknown Watch 继续观察低置信度、near-miss、人工 override 和单一
+  阻断项。F3 结论为 **NO-MOVE**，持有人工作转入 F2-holder。公共
+  endpoint 和 webhook 保持不变。
+### v2.346
+**新增**
+- 新增 `BO`/`BOB` 的 `bank_transfer` 和 `qr` 一次性固定 payout 报价。`POST /v1/quotes` 将执行价格冻结三分钟；匹配的 payout 和 QR 确认会返回 `firm_quote_id` 以便对账。
+## v2.344 · 2 个版本 - 2026年12月6日
+### v2.344
+**变更**
+- 直接银行卡支付链接（`POST /v1/payins`，`method: card`）现已使用企业的结账品牌，与通用链接一致。此前始终显示默认品牌。已生成的链接不受影响；未设置品牌的账户无任何变化。
 ### v2.343
 **新增**
 - 支持 COB 与 COBV BACEN 动态 PIX 二维码：scan 解析签名收款，confirm

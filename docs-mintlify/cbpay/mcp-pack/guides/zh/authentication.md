@@ -122,6 +122,33 @@ curl -X POST https://api.qbank.cl/platform/v1/auth/register/confirm \
 #### 计算需要多长时间？
 难度 20 设计为客户端的短时计算，通常需要数秒，具体取决于设备。请在
 界面线程之外计算；如果超过 10 分钟，请请求新的挑战。
+## 注册时的人机验证
+
+注册、邮箱确认和**创建新账户**的 OAuth 流程都接受可选的 `turnstile_token` 字段。组织配置 Turnstile secret 且反自动化验证门槛启用时，API 才要求有效令牌；正常情况下或未配置 secret 时，省略该字段仍然有效。已存在账户的 OAuth 登录不需要此字段。
+
+如果 API 返回 `400 turnstile_required`，请再次显示 Turnstile 小组件，取得新令牌，并使用相同的注册数据重试同一操作。不要创建第二个账户，也不要更改操作标识。
+
+```json
+{
+  "org": "cbpay",
+  "type": "person",
+  "email": "ana@example.com",
+  "password": "a-secure-password",
+  "display_name": "Ana Perez",
+  "country": "CL",
+  "turnstile_token": "<fresh-turnstile-token>"
+}
+```
+
+成功响应仍为 `201 pending_verification`；错误响应为：
+
+```json
+{
+  "error": "turnstile_required",
+  "message": "complete the human verification and retry with the turnstile_token field"
+}
+```
+
 ## 身份验证滥用限制
 
 登录失败按归一化账户（组织/邮箱）计数：15 分钟内失败 8 次后，窗口期内的后续尝试返回相同的 `401 invalid_credentials`，且不再执行 bcrypt。待验证的注册成员也会收到该统一响应，无法使用注册密码登录。
@@ -146,8 +173,6 @@ curl -X POST https://api.qbank.cl/platform/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{ "org": "cbpay", "email": "ana@example.com", "password": "…" }'
 ```
-
-发生登录攻击时，门户登录（`POST /v1/auth/login`）和管理员登录（`POST /v1/admin/auth/login`）也可以提交新的 Turnstile 挑战返回的 `turnstile_token`。只有登录攻击 gate 启用时才会要求它；正常情况下无需任何变化，可以省略该字段。需要验证时，API 仍返回相同的 `400 turnstile_required`。
 
 Android 应用可以选择性地附带由
 `POST /v1/auth/integrity-nonce` 签发的一次性 `integrity_nonce` 和

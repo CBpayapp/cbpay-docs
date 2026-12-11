@@ -190,6 +190,33 @@ passkey_not_offered`); use passkey login or manage passkeys after sign-in.
 
 Company members invited through `POST /v1/members` and members of accounts created by an organization administrator follow the same wizard on their first login. Existing members are not retroactively locked. Password reset clears a pending email-registration flag when the email code is proven, but the member still must enroll a factor before receiving a session.
 
+## Human verification during registration
+
+Registration, email confirmation and the **new-account** OAuth path accept the optional `turnstile_token` field. When the organization has a Turnstile secret and its anti-farm gate is enforced, the API requires a valid token; in normal conditions, or when no secret is configured, omitting it remains valid. Existing OAuth sign-ins do not need this field.
+
+If the API returns `400 turnstile_required`, render the Turnstile widget again, obtain a fresh token, and retry the same operation with the same registration data. Do not create a second account or change an operation identifier.
+
+```json
+{
+  "org": "cbpay",
+  "type": "person",
+  "email": "ana@example.com",
+  "password": "a-secure-password",
+  "display_name": "Ana Perez",
+  "country": "CL",
+  "turnstile_token": "<fresh-turnstile-token>"
+}
+```
+
+The successful response stays `201 pending_verification`; the error response is:
+
+```json
+{
+  "error": "turnstile_required",
+  "message": "complete the human verification and retry with the turnstile_token field"
+}
+```
+
 ## Authentication abuse limits
 
 Login failures are counted per normalized organization/email account: after 8 failures
@@ -222,8 +249,6 @@ curl -X POST https://api.qbank.cl/platform/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{ "org": "cbpay", "email": "ana@example.com", "password": "…" }'
 ```
-
-During a login attack, both the portal login (`POST /v1/auth/login`) and the admin login (`POST /v1/admin/auth/login`) may also send `turnstile_token` from a fresh Turnstile challenge. This is required only while the login attack gate is active; in calm conditions, nothing changes and the field may be omitted. If required, the API returns the same `400 turnstile_required`.
 
 The Android app may optionally add `integrity_token` and the
 single-use `integrity_nonce` issued by
