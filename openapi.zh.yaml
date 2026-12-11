@@ -3101,8 +3101,7 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 error: invalid_code
-                message: the code is invalid or expired
-                or no account matches: null
+                message: 'the code is invalid or expired, or no account matches'
         '503':
           description: 账户存储不可读时返回 temporarily_unavailable；请重试同一请求（未发生变更）。
   /v1/auth/password/reset-link:
@@ -12251,8 +12250,7 @@ paths:
                   summary: ???????????????????????
                   value:
                     error: contract_template_superseded
-                    message: the envelope was issued on template v13.3
-                    current is v13.4; reissue the envelope for the counterpart language: null
+                    message: 'the envelope was issued on template v13.3, current is v13.4; reissue the envelope for the counterpart language'
         '502':
           description: ???????????
           content:
@@ -15959,8 +15957,7 @@ paths:
                   summary: 使用 API key 凭证而非用户会话
                   value:
                     error: session_required
-                    message: OTP verification requires a user session (JWT)
-                    not an API key: null
+                    message: 'OTP verification requires a user session (JWT), not an API key'
                 channel_locked_by_org:
                   summary: 请求的渠道弱于该操作对应的组织下限
                   value:
@@ -26811,8 +26808,7 @@ paths:
                   default: usdt
                 private_key_hex:
                   type: string
-                  description: 32 字节十六进制私钥(64 个字符
-                  optional 0x prefix).: null
+                  description: '32 字节十六进制私钥(64 个字符, optional 0x prefix).'
                 label:
                   type: string
                 idempotency_key:
@@ -31109,8 +31105,7 @@ paths:
             example:
               signer_name: Jordan Lee
               signer_title: Chief Compliance Officer
-              company_address: 1 Main Street
-              Boston MA: null
+              company_address: '1 Main Street, Boston MA'
               accept: true
               signature_png: data:image/png;base64,<signature-png>
               signature_mode: drawn
@@ -31310,8 +31305,7 @@ paths:
               signer_name: Jordan Lee
               signer_title: Chief Compliance Officer
               company_reg: US-123456
-              company_address: 1 Main Street
-              Boston MA: null
+              company_address: '1 Main Street, Boston MA'
               accept: true
               signature_png: data:image/png;base64,<signature-png>
               signature_mode: drawn

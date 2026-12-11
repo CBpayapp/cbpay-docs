@@ -3095,8 +3095,7 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 error: invalid_code
-                message: the code is invalid or expired
-                or no account matches: null
+                message: 'the code is invalid or expired, or no account matches'
         '503':
           description: temporarily_unavailable when the account store cannot be read; retry the same request (nothing was mutated).
   /v1/auth/password/reset-link:
@@ -12263,8 +12262,7 @@ paths:
                   summary: The envelope uses an older template; reissue it before downloading the counterpart.
                   value:
                     error: contract_template_superseded
-                    message: the envelope was issued on template v13.3
-                    current is v13.4; reissue the envelope for the counterpart language: null
+                    message: 'the envelope was issued on template v13.3, current is v13.4; reissue the envelope for the counterpart language'
         '502':
           description: Private contract storage could not be read.
           content:
@@ -15971,8 +15969,7 @@ paths:
                   summary: API key credential instead of a user session
                   value:
                     error: session_required
-                    message: OTP verification requires a user session (JWT)
-                    not an API key: null
+                    message: 'OTP verification requires a user session (JWT), not an API key'
                 channel_locked_by_org:
                   summary: Requested channel weaker than the org floor for the action
                   value:
@@ -26900,8 +26897,7 @@ paths:
                   default: usdt
                 private_key_hex:
                   type: string
-                  description: 32-byte hex private key (64 chars
-                  optional 0x prefix).: null
+                  description: '32-byte hex private key (64 chars, optional 0x prefix).'
                 label:
                   type: string
                 idempotency_key:
@@ -31289,8 +31285,7 @@ paths:
             example:
               signer_name: Jordan Lee
               signer_title: Chief Compliance Officer
-              company_address: 1 Main Street
-              Boston MA: null
+              company_address: '1 Main Street, Boston MA'
               accept: true
               signature_png: data:image/png;base64,<signature-png>
               signature_mode: drawn
@@ -31490,8 +31485,7 @@ paths:
               signer_name: Jordan Lee
               signer_title: Chief Compliance Officer
               company_reg: US-123456
-              company_address: 1 Main Street
-              Boston MA: null
+              company_address: '1 Main Street, Boston MA'
               accept: true
               signature_png: data:image/png;base64,<signature-png>
               signature_mode: drawn
