@@ -143,7 +143,6 @@ challenge if the 10-minute expiry is reached.
 
 Email confirmation now proves mailbox ownership but does not create a session. `POST /v1/auth/register/confirm` returns `201` with a 30-minute `pending_token` and the exact next steps:
 
-```json
 The response fields are: `status: pending_2fa_enrollment`, a
 `pending_token` valid for 30 minutes, `factors: ["totp", "sms"]`,
 `passkeys_available: false`, `next`, `note`, and `account`. It does not
