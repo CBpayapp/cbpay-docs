@@ -3926,8 +3926,9 @@ paths:
                         last:
                           type: string
                         change_pct:
-                          type: string
-                          nullable: true
+                          type:
+                          - string
+                          - 'null'
                           description: 首→末的带符号百分比变化(序列从零开始时为 null)。
                   total_usd:
                     type: object
@@ -3947,8 +3948,9 @@ paths:
                       last:
                         type: string
                       change_pct:
-                        type: string
-                        nullable: true
+                        type:
+                        - string
+                        - 'null'
                       spot_priced_dates:
                         type: array
                         items:
@@ -3985,11 +3987,13 @@ paths:
                             held:
                               type: string
                             usd_estimate:
-                              type: string
-                              nullable: true
+                              type:
+                              - string
+                              - 'null'
                       net_worth_usd_estimate:
-                        type: string
-                        nullable: true
+                        type:
+                        - string
+                        - 'null'
               example:
                 account_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
                 from: '2026-06-12'
@@ -25050,8 +25054,9 @@ paths:
                           type: string
                           description: 区间内最后一个 payout 侧汇率。
                         change_pct:
-                          type: string
-                          nullable: true
+                          type:
+                          - string
+                          - 'null'
                           description: 首→末的带符号百分比变化(前端可标记为绿/红)。
                   asset_prices:
                     type: object
@@ -25079,8 +25084,9 @@ paths:
                         last:
                           type: string
                         change_pct:
-                          type: string
-                          nullable: true
+                          type:
+                          - string
+                          - 'null'
                   retrieved_at:
                     type: string
               example:
