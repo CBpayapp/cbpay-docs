@@ -327,3 +327,11 @@ The CLP account is dedicated to the company that owns the CPF used to create
 it. The account-number contract identifies that company; it does not assign
 the account to the payer or end user. Use the returned holder fields when
 displaying the payment instructions.
+#### How are payout-to-own-deposit loops reconciled?
+They are reconciled asynchronously, not as an instant internal transfer.
+Bank push notifications are processed first; when the rail is healthy, the
+matching deposit typically settles in seconds. A bounded polling fallback
+covers a missing or delayed push. Each iteration is still a payout followed
+by a deposit, so the configured payin receiving fee applies to every
+iteration. Track the payout and deposit as separate operations until both
+reach their final states.
