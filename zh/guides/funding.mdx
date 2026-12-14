@@ -300,4 +300,11 @@ payout 保留 BOB、MXN 或 ARS 本地余额时，选择带 `purpose: "banking"`
 CLP 账户专用于拥有创建账户所用 CPF 的公司。账户号码合约识别的是该公司，
 而不是付款人或最终用户。支付说明应使用 CBPay 返回的持有人字段。
 </Accordion>
+<Accordion title="向自有入金账户循环 payout 时如何对账？">
+这类循环采用异步对账，不是即时的内部转账。系统会优先处理银行 push
+通知；通道健康时，匹配的入账通常可在数秒内完成对账。如果 push 缺失或
+延迟，则使用有边界的轮询作为后备。每次循环仍然是一次 payout 加一次入账，
+因此每次都会收取已配置的 payin 收款费用。在两者都进入最终状态前，请将
+payout 与入账视为两笔独立操作。
+</Accordion>
 </AccordionGroup>

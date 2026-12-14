@@ -335,3 +335,11 @@ saldo principal. Elige [Banking](https://docs.cbpayapp.com/es/guides/banking) co
 `purpose: "banking"` cuando necesites mantener un saldo local. En
 `CL/CLP/fintoc`, Banking recibe, retiene y exhibe el saldo CLP derivado del
 instrumento, mientras los payouts siguen originándose en la cuenta root.
+#### ¿Cómo se reconcilian los loops de payout hacia un depósito propio?
+Se reconcilian de forma asíncrona; no son una transferencia interna
+instantánea. Primero se procesan los avisos push del banco y, cuando el riel
+está sano, el depósito coincidente normalmente se concilia en segundos. Si el
+push falta o se demora, existe un respaldo por sondeo acotado. Cada iteración
+sigue siendo un payout seguido de un depósito, por lo que aplica la comisión
+de payin de recepción configurada en cada iteración. Considera el payout y el
+depósito como operaciones separadas hasta que ambos lleguen a un estado final.
