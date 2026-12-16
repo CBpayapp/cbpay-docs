@@ -36409,7 +36409,7 @@
             "description": "Signs an own pending envelope with a logged-in member session. Company registration comes from the verified account; a drawn or typed signature PNG is required and is printed on the signed NDA. Atomic claim, so a second submit cannot re-issue anything. Signing moves the envelope to compliance review (`review_status: pending`); downloads open after approval.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"signer_name\": \"Jordan Lee\",\n  \"signer_title\": \"Chief Compliance Officer\",\n  \"company_address\": \"1 Main Street\",\n  \"Boston MA\": null,\n  \"accept\": true,\n  \"signature_png\": \"data:image/png;base64,<signature-png>\",\n  \"signature_mode\": \"drawn\"\n}",
+              "raw": "{\n  \"signer_name\": \"Jordan Lee\",\n  \"signer_title\": \"Chief Compliance Officer\",\n  \"company_address\": \"1 Main Street, Boston MA\",\n  \"accept\": true,\n  \"signature_png\": \"data:image/png;base64,<signature-png>\",\n  \"signature_mode\": \"drawn\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -36616,7 +36616,7 @@
             "description": "[Legacy token flow] Atomically accepts the agreement and issues the raw download token once in the TLS response. The download entitlement lasts five years once compliance releases the signed envelope. A second submit cannot issue another token. A drawn or typed signature PNG is required and is printed on the signed NDA.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"signer_name\": \"Jordan Lee\",\n  \"signer_title\": \"Chief Compliance Officer\",\n  \"company_reg\": \"US-123456\",\n  \"company_address\": \"1 Main Street\",\n  \"Boston MA\": null,\n  \"accept\": true,\n  \"signature_png\": \"data:image/png;base64,<signature-png>\",\n  \"signature_mode\": \"drawn\"\n}",
+              "raw": "{\n  \"signer_name\": \"Jordan Lee\",\n  \"signer_title\": \"Chief Compliance Officer\",\n  \"company_reg\": \"US-123456\",\n  \"company_address\": \"1 Main Street, Boston MA\",\n  \"accept\": true,\n  \"signature_png\": \"data:image/png;base64,<signature-png>\",\n  \"signature_mode\": \"drawn\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
