@@ -3973,8 +3973,9 @@ paths:
                         last:
                           type: string
                         change_pct:
-                          type: string
-                          nullable: true
+                          type:
+                          - string
+                          - 'null'
                           description: Variación porcentual con signo primero→último (null cuando la serie parte en cero).
                   total_usd:
                     type: object
@@ -3994,8 +3995,9 @@ paths:
                       last:
                         type: string
                       change_pct:
-                        type: string
-                        nullable: true
+                        type:
+                        - string
+                        - 'null'
                       spot_priced_dates:
                         type: array
                         items:
@@ -4032,11 +4034,13 @@ paths:
                             held:
                               type: string
                             usd_estimate:
-                              type: string
-                              nullable: true
+                              type:
+                              - string
+                              - 'null'
                       net_worth_usd_estimate:
-                        type: string
-                        nullable: true
+                        type:
+                        - string
+                        - 'null'
               example:
                 account_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
                 from: '2026-06-12'
@@ -25232,8 +25236,9 @@ paths:
                           type: string
                           description: Última tasa (punta payout) del rango.
                         change_pct:
-                          type: string
-                          nullable: true
+                          type:
+                          - string
+                          - 'null'
                           description: Variación porcentual con signo primero→último (píntala verde/roja en el front).
                   asset_prices:
                     type: object
@@ -25261,8 +25266,9 @@ paths:
                         last:
                           type: string
                         change_pct:
-                          type: string
-                          nullable: true
+                          type:
+                          - string
+                          - 'null'
                   retrieved_at:
                     type: string
               example:
