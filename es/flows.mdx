@@ -169,7 +169,7 @@ Receta completa en
 sequenceDiagram
     participant App as Tu app
     participant CB as CBPay
-    App->>CB: POST /v1/banking/customers (perfil, una vez)
+    App->>CB: POST /v1/banking/customer (perfil, una vez)
     CB-->>App: webhook banking_customer_status_changed (approved)
     App->>CB: POST /v1/banking/accounts (cuenta USD/EUR)
     App->>CB: POST /v1/banking/operations/prepare (cotiza, gratis)

@@ -25,7 +25,7 @@ import { EnvUrls } from "/snippets/env-urls.jsx";
 
 二维码、报备转账、专属入金账户与 collect 类收款**无法**通过此接口退款
 （`refund_not_supported`）：这些通道在处理机构侧没有退款能力。POS 收款
-通过加密通道退款：`POST /v1/pos/charges/{id}/refunds`。
+通过加密通道退款：`POST /v1/pos/charges/{id}/refund`。
 
 <Warning>
 **手续费与汇率点差不予退还。** 我们扣除的是该笔收款带来的价值（毛额），
