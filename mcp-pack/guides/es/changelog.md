@@ -5,7 +5,16 @@ slug: es/changelog
 lang: es
 source_url: https://docs.cbpayapp.com/es/changelog
 ---
-## v2.352 · 2 versiones - 18 de diciembre de 2026
+## v2.353 · 3 versiones - 18 de diciembre de 2026
+### v2.353
+**Agregado**
+
+- Cuando una revisión bancaria se reabre porque el proveedor solicita cambios,
+  el sistema puede pedir automáticamente al cliente la información que todavía
+  falta. El pedido reutiliza los campos y documentos ya emitidos por la
+  revisión, envía el aviso en el idioma de la cuenta (inglés, español o chino)
+  y no repite la solicitud dentro de 24 horas. Los motivos de texto libre del
+  proveedor quedan solo en la historia operativa de la revisión.
 ### v2.352
 **Agregado**
 

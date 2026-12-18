@@ -5,7 +5,16 @@ slug: en/changelog
 lang: en
 source_url: https://docs.cbpayapp.com/en/changelog
 ---
-## v2.352 · 2 versions - December 18, 2026
+## v2.353 · 3 versions - December 18, 2026
+### v2.353
+**Added**
+
+- When a banking review is reopened after a provider requests changes, the
+  system can automatically ask the client for the still-missing information.
+  The request reuses the fields and documents already emitted by the review,
+  sends the notification in the account language (English, Spanish, or
+  Chinese), and does not repeat the ask within 24 hours. Provider free-text
+  reasons remain available only in the operational review history.
 ### v2.352
 **Added**
 
