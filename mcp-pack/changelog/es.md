@@ -7,14 +7,10 @@ source_url: https://docs.cbpayapp.com/es/changelog
 ---
 ## v2.350 · 1 versión - 18 de diciembre de 2026
 ### v2.350
-**Cambiado**
+**Agregado**
 
-- Se agregó el estado de revisión `pending_provider` para solicitudes enviadas
-  al proveedor bancario. La bandeja de la cuenta lo incluye, mientras la cola
-  predeterminada de la organización lo excluye porque no requiere acción del
-  cliente. Usa `status=pending_provider` para consultarlo, también en
-  exportaciones. Las acciones de la revisión responden `409` hasta que el
-  proveedor informe un resultado.
+- Se documentó con mayor claridad el resultado de compliance en retiros crypto. Los administradores de la organización pueden revisar el estado del screening del destino, los holds de compliance y el resultado terminal del despacho; los detalles sensibles del hold siguen restringidos a `compliance:read`.
+- Se agregó la guía del error `screening_unavailable` para fallas del screening de direcciones. Reintenta la misma solicitud idempotente cuando el servicio se recupere.
 ## v2.349 · 1 versión - 11 de diciembre de 2026
 ### v2.349
 **Cambiado**

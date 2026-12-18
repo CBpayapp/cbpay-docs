@@ -65,15 +65,10 @@ curl "https://api.qbank.cl/platform/v1/me/txn-reviews?from=2026-07-01&to=2026-08
 
 ### 过滤条件
 
-- `?status=` —— `in_review`、`info_requested`、`pending_provider`、`released`、`rejected`、`dispatch_failed` 或 `all`（为空 = 未决：`in_review` + `info_requested`）。`pending_provider` 表示银行申请已提交给银行服务商并等待其结果，不需要账户操作。`dispatch_failed` 列出后续派发失败且底层资源仍可操作的已释放 review；账户级请求不带 `kind` 时仅包含 `banking_application` 和 `card_application`。其他值 ⇒ `400 invalid_status`。
+- `?status=` —— `in_review`、`info_requested`、`released`、`rejected`、`dispatch_failed` 或 `all`（为空 = 未决：`in_review` + `info_requested`）。`dispatch_failed` 列出后续派发失败且底层资源仍可操作的已释放 review；账户级请求不带 `kind` 时仅包含 `banking_application` 和 `card_application`。其他值 ⇒ `400 invalid_status`。
 - 如果已释放的 payout、payin 或加密货币提现底层资源已经处于终态（`completed`、`failed`、`credited`、`rejected` 或 `expired`），则不再需要操作：它不会出现在默认队列、`dispatch_failed` 结果或队列计数中，`needs_action` 和 `dispatch_failed` 均为 `false`。使用 `status=all` 可保留完整历史。银行和申请 review 仍可操作。
 - `?from=` / `?to=` —— 日期范围（`YYYY-MM-DD`，组织时区，均含边界）。日期无效 ⇒ `400 invalid_range`。
 - `?page=` / `?page_size=` —— 分页（默认 50，最大 200）。
-
-账户收件箱会包含 `pending_provider`，方便跟踪提交。组织默认队列会排除
-该状态，因为下一步由银行服务商负责。需要查看等待中的案件时，在任一界面
-或导出中使用 `status=pending_provider`。对 `pending_provider` review 执行
-操作会返回 `409`；不要再次提交申请。
 
 ## 审核详情
 
@@ -131,7 +126,6 @@ RFC 3339 时间；没有有效请求时不会返回。新的请求会重置 24 �
 |---|---|---|
 | `in_review` | 操作正由合规团队审核 | 等待——无需任何操作 |
 | `info_requested` | 被要求提供补充信息 | 尽快上传所需文件 |
-| `pending_provider` | 银行申请已提交给服务商，等待结果 | 等待服务商结果；无需操作 |
 | `released` | 审核已通过该操作 | 操作已执行（或正在执行中）——对于申请，银行资料或卡片已创建 |
 | `rejected` | 审核拒绝了该操作 | 操作已取消；挂起资金退回您的余额——被拒绝的申请将退还其费用 |
 
@@ -263,9 +257,7 @@ curl "https://api.qbank.cl/platform/v1/me/txn-reviews/7a3f2b1c-0000-4000-8000-00
 
 ## Webhook `txn_review_status_changed`
 
-每当您的审核状态发生变化时，都会收到此 webhook。对于银行申请，
-`pending_provider` 也可能出现在账户响应和 webhook 中：它表示案件在银行
-服务商一侧，并不表示账户需要操作。
+每当您的审核状态发生变化时，都会收到此 webhook：
 
 ```json
 {
@@ -292,7 +284,7 @@ webhook 负载刻意保持**中性**：只携带状态和操作摘要，绝不�
 
 | HTTP | 错误码 | 解决方案 |
 |---|---|---|
-| 400 | `invalid_status` | `status` 过滤器必须是 `in_review`、`info_requested`、`pending_provider`、`released`、`rejected` 或 `all` |
+| 400 | `invalid_status` | `status` 过滤器必须是 `in_review`、`info_requested`、`released`、`rejected` 或 `all` |
 | 400 | `invalid_range` | 检查 `from`/`to` 的 `YYYY-MM-DD` 格式 |
 | 400 | `invalid_name` | 通过查询参数 `name` 发送文件名（最多 200 个字符，不含路径分隔符） |
 | 400 | `empty_file` | 文件请求体为空 |
@@ -374,3 +366,10 @@ curl "https://api.qbank.cl/platform/v1/me/txn-reviews?status=approved_unfunded&f
 </Accordion>
 
 </AccordionGroup>
+
+## 目的地址 screening 仅供管理员查看
+
+对于加密货币提现 review，系统会在批准前 screening 目的地址。账户侧
+review 响应保持中性，不会暴露内部合规 hold 或案件。具备
+`compliance:read` 的组织管理员可以在组织 review 详情中读取 screening
+状态和受限合规字段；详见 CBPay Admin 交易防火墙指南。

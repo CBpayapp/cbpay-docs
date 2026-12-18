@@ -348,3 +348,12 @@ For safety, withdrawals are not signed without assessing the destination:
 the withdrawal is rejected with a full refund and you can retry later.
 Incoming deposits are NOT held because of a service outage — they are
 credited normally.
+## Screening a crypto-withdrawal destination
+
+The platform also screens withdrawal destinations automatically before dispatch.
+That control is separate from this fee-based on-demand scan: it does not charge
+the account and its internal hold details are visible only in organization-admin
+review surfaces with `compliance:read`. If an administrator needs to refresh
+the assessment for an open crypto-withdrawal review, use
+`POST /v1/org/txn-reviews/{reviewID}/screen-address`; do not create a second
+paid screening or a replacement withdrawal.

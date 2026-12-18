@@ -64,17 +64,10 @@ inventa una fecha.
 
 ### Filtros
 
-- `?status=` — `in_review`, `info_requested`, `pending_provider`, `released`, `rejected`, `dispatch_failed` o `all` (vacío = abiertas: `in_review` + `info_requested`). `pending_provider` significa que una solicitud banking fue enviada al proveedor bancario y espera su respuesta; no requiere acción. `dispatch_failed` lista reviews liberadas cuyo despacho posterior falló mientras el recurso subyacente sigue siendo accionable; sin `kind`, la vista de cuenta solo incluye `banking_application` y `card_application`. Otro valor ⇒ `400 invalid_status`.
+- `?status=` — `in_review`, `info_requested`, `released`, `rejected`, `dispatch_failed` o `all` (vacío = abiertas: `in_review` + `info_requested`). `dispatch_failed` lista reviews liberadas cuyo despacho posterior falló mientras el recurso subyacente sigue siendo accionable; sin `kind`, la vista de cuenta solo incluye `banking_application` y `card_application`. Otro valor ⇒ `400 invalid_status`.
 - Un payout, payin o retiro cripto liberado cuyo recurso subyacente ya está en estado terminal (`completed`, `failed`, `credited`, `rejected` o `expired`) no es accionable: queda fuera de la cola por defecto, de los resultados `dispatch_failed` y de los contadores, con `needs_action` y `dispatch_failed` en `false`. Usa `status=all` para conservar la historia completa. Las reviews de banking y de solicitudes siguen siendo accionables.
 - `?from=` / `?to=` — rango de fechas (`YYYY-MM-DD`, zona horaria de tu organización, ambos inclusive). Fecha inválida ⇒ `400 invalid_range`.
 - `?page=` / `?page_size=` — paginación (default 50, máximo 200).
-
-La bandeja de la cuenta incluye `pending_provider` para seguir la solicitud.
-La cola predeterminada de la organización lo excluye porque el siguiente paso
-depende del proveedor bancario. Usa `status=pending_provider` en cualquiera de
-las superficies o en la exportación para consultar esos casos. Las acciones
-sobre una revisión `pending_provider` responden `409`; no vuelvas a enviar la
-solicitud.
 
 ## Detalle de una revisión
 
@@ -132,7 +125,6 @@ Una revisión de otra cuenta responde `404 not_found` (nunca `403`, para no filt
 |---|---|---|
 | `in_review` | La operación está siendo revisada por el equipo de compliance | Espera — no necesitas hacer nada |
 | `info_requested` | Te pidieron información adicional | Sube los documentos solicitados lo antes posible |
-| `pending_provider` | La solicitud banking fue enviada al proveedor y espera su resultado | Espera la respuesta del proveedor; no requiere acción |
 | `released` | La revisión aprobó la operación | La operación ya se ejecutó (o está en camino) — para una solicitud, el perfil banking o la tarjeta ya fueron creados |
 | `rejected` | La revisión rechazó la operación | La operación se canceló; los fondos retenidos vuelven a tu saldo — y una solicitud rechazada reembolsa su fee |
 
@@ -267,10 +259,7 @@ Devuelve el binario crudo con su `Content-Type` original (los archivos de otras 
 
 ## Webhook `txn_review_status_changed`
 
-Cada vez que el estado de una revisión tuya cambia, recibes este webhook. En
-solicitudes banking, `pending_provider` también puede aparecer en la respuesta
-de cuenta y en el webhook: indica que el caso está con el proveedor bancario,
-no que la cuenta deba actuar.
+Cada vez que el estado de una revisión tuya cambia, recibes este webhook:
 
 ```json
 {
@@ -295,7 +284,7 @@ Para revisiones de solicitudes (`kind`: `banking_application` / `card_applicatio
 
 | HTTP | Código | Solución |
 |---|---|---|
-| 400 | `invalid_status` | El filtro `status` debe ser `in_review`, `info_requested`, `pending_provider`, `released`, `rejected` o `all` |
+| 400 | `invalid_status` | El filtro `status` debe ser `in_review`, `info_requested`, `released`, `rejected` o `all` |
 | 400 | `invalid_range` | Revisa el formato `YYYY-MM-DD` de `from`/`to` |
 | 400 | `invalid_name` | Envía el nombre del archivo en el query param `name` (máx. 200 caracteres, sin separadores de ruta) |
 | 400 | `empty_file` | El body del archivo llegó vacío |
@@ -363,3 +352,10 @@ solicitud y no sobrescriben tu expediente KYC/KYB.
 Enviar datos solicitados o subir un archivo pedido devuelve la revisión a
 `in_review` para que el revisor evalúe la evidencia nueva. No crea otra
 solicitud ni vuelve a cobrar la comisión.
+## El screening del destino es una vista solo para administradores
+
+En las reviews de retiros crypto, el destino se evalúa antes de aprobar. La
+respuesta de la review para la cuenta sigue siendo neutral y no expone el hold
+ni el caso interno de compliance. Los administradores de la organización con
+`compliance:read` pueden leer el estado del screening y los campos restringidos
+en el detalle de la review de la organización; está documentado en la guía del firewall transaccional de CBPay Admin.

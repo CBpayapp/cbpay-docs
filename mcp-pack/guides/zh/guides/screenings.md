@@ -338,3 +338,10 @@ curl https://api.qbank.cl/platform/v1/screenings/addresses/7a2c4e6f-8b1d-4c3a-9e
 该提现会被拒绝并全额退款，你可以稍后重试。
 入账充值不会因服务中断而被冻结——它们会正常
 入账。
+## 加密货币提现目的地址 screening
+
+平台还会在 dispatch 前自动 screening 提现目的地址。该控制与本页的付费
+按需 scan 不同：不会向账户收费，内部 hold 详情仅在组织管理员具备
+`compliance:read` 的 review 页面中显示。如果管理员需要刷新开放中的加密
+货币提现 review，请使用 `POST /v1/org/txn-reviews/{reviewID}/screen-address`；
+不要创建第二个付费 screening，也不要创建替代提现。

@@ -348,3 +348,12 @@ Por seguridad, los retiros no se firman sin poder evaluar el destino: el
 retiro queda rechazado con reembolso completo y puedes reintentar más
 tarde. Los depósitos entrantes NO se retienen por una caída del servicio —
 se acreditan normal.
+## Screening del destino de un retiro crypto
+
+La plataforma también evalúa automáticamente los destinos de retiros antes del
+despacho. Ese control es distinto de este scan a demanda con comisión: no cobra
+a la cuenta y los detalles internos del hold solo son visibles en las superficies
+de administración de la organización con `compliance:read`. Si un administrador
+necesita refrescar la evaluación de una review de retiro crypto abierta, usa
+`POST /v1/org/txn-reviews/{reviewID}/screen-address`; no crees un segundo scan
+con comisión ni un retiro de reemplazo.
