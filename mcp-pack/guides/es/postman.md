@@ -12,7 +12,7 @@ respuesta guardada por operación.
 
 - **CBPay API — Colección Postman** - Descargar `cbpay-api.postman_collection.json` (v2.1)
 
-> **Colección actualizada:** 2026-12-11 11:25 UTC · 551 requests · versión `4ebd09150072`
+> **Colección actualizada:** 2026-12-18 04:02 UTC · 553 requests · versión `b43aaae3985e`
 
 ## Cómo usarla
 

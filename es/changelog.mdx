@@ -4,6 +4,17 @@ icon: "clock-rotate-left"
 description: "Historial de cambios de la API y de esta documentación"
 ---
 
+<Update label="18 de diciembre de 2026" description="v2.350 · 1 versión">
+### v2.350
+**Cambiado**
+
+- Se agregó el estado de revisión `pending_provider` para solicitudes enviadas
+  al proveedor bancario. La bandeja de la cuenta lo incluye, mientras la cola
+  predeterminada de la organización lo excluye porque no requiere acción del
+  cliente. Usa `status=pending_provider` para consultarlo, también en
+  exportaciones. Las acciones de la revisión responden `409` hasta que el
+  proveedor informe un resultado.
+</Update>
 <Update label="11 de diciembre de 2026" description="v2.349 · 1 versión">
 ### v2.349
 **Cambiado**

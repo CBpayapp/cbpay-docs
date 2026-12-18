@@ -5,6 +5,15 @@ slug: en/changelog
 lang: en
 source_url: https://docs.cbpayapp.com/en/changelog
 ---
+## v2.350 · 1 version - December 18, 2026
+### v2.350
+**Changed**
+
+- Added the `pending_provider` review status for banking-provider submissions.
+  Account review inboxes include it, while the organization default queue
+  excludes it because no customer action is required. Use an explicit
+  `status=pending_provider` filter to retrieve it, including from exports.
+  Review actions return `409` until the provider reports a result.
 ## v2.349 · 1 version - December 11, 2026
 ### v2.349
 **Changed**
