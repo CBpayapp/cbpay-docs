@@ -4,7 +4,18 @@ icon: "clock-rotate-left"
 description: "History of API and documentation changes"
 ---
 
-<Update label="December 18, 2026" description="v2.353 · 3 versions">
+<Update label="December 18, 2026" description="v2.354 · 4 versions">
+### v2.354
+**Added**
+
+- Batch submissions now validate jurisdictional restrictions at submit time
+  and return `422 prohibited_jurisdiction` when the submitted nationality is
+  restricted for that Batch flow. The account review remains visible for the
+  normal human rejection and refund workflow; this does not disable the
+  platform for those nationalities.
+- Added pre-commit client-side Batch limits with actionable
+  `422 batch_limits` responses: 100 document references per row, 200 MiB
+  total per row, 32 MiB manifests, 20 MP images, and 50 MiB per file.
 ### v2.353
 **Added**
 

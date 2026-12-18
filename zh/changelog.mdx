@@ -4,7 +4,16 @@ icon: "clock-rotate-left"
 description: "API and documentation change history"
 ---
 
-<Update label="2026年12月18日" description="v2.353 · 3 个版本">
+<Update label="2026年12月18日" description="v2.354 · 4 个版本">
+### v2.354
+**新增**
+
+- Batch 提交现在会在提交时校验司法管辖区限制；如果提交的国籍在该
+  Batch 流程中受限，则返回 `422 prohibited_jurisdiction`。账户审核仍会
+  保持可见，以便按正常流程由人工拒绝并退款；平台不会因此停用这些国籍。
+- 新增 Batch commit 前的客户端限制，并返回可操作的 `422 batch_limits`：
+  每行 100 个文件引用、每行总计 200 MiB、manifest 32 MiB、图片 20 MP
+  以及每个文件 50 MiB。
 ### v2.353
 **新增**
 
