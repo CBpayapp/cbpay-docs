@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.352'
+  version: '2.350'
   description: 'CBPay 是一个多币种支付平台:覆盖拉美的法币付款(payout)与收款(payin)、内部转账、链上充值与提现,以及 KYC 筛查。每个账户持有十二个相互独立的虚拟余额——USD(主资产,可随时更改默认值)、USDT、USDC、USDCE、BTC、 GOLD(纯金克数)、SILVER(纯银克数)、PLATINUM(纯铂金克数)和 BOB、MXN、ARS、CLP(法币账本; BOB/MXN/ARS 为 2 位小数, CLP 为 0 位)——其中七个可兑换资产可通过兑换(swap)按需转换。法币余额(BOB/MXN/ARS/CLP)仅累积带 `fiat_hold_local` 标记的留存 payin 与同币种直接扣款;不可 swap。
 
     payout 和服务费可从八个结算余额中的任意一个支付(用 `PUT /v1/settlement`
@@ -22684,7 +22684,7 @@ paths:
       - Qscore
       summary: 获取争议
       operationId: getQscoreDispute
-      description: 返回您账户发起的 ARCO 异议详情和当前状态。组织管理员凭证可以传入 `account_id` 限定查询。其他账户拥有的异议，或无 god 角色管理员查询 god 保护账户的异议，均返回与未知异议相同的 `404 not_found` 响应。
+      description: 返回您账户拥有的 ARCO 争议的详情和当前状态。其他账户拥有的争议返回 `404 not_found`（所有权隔离）。
       parameters:
       - name: id
         in: path
@@ -22692,13 +22692,6 @@ paths:
         schema:
           type: string
         example: 6a1c4e92-3b7d-4f51-9e82-1c7f3a5d8b64
-      - name: account_id
-        in: query
-        required: false
-        description: Optional account scope for an org-admin credential.
-        schema:
-          type: string
-        example: 4a9c2e71-8b3d-4f2a-9c1e-5d7b2a8f3e41
       responses:
         '200':
           description: 争议详情。
@@ -22725,7 +22718,7 @@ paths:
             application/json:
               example:
                 error: not_found
-                message: resource not foundnot found
+                message: not found
   /v1/qscore/fraud/reports:
     post:
       tags:
@@ -24178,7 +24171,7 @@ paths:
       - Qscore
       summary: 列出主体的争议（ARCO）
       operationId: listQscoreSubjectDisputes
-      description: 仅列出您的账户发起的 ARCO 异议。组织管理员凭证可以列出整个组织的异议并按 `account_id` 过滤；没有 god 角色的管理员看不到 god 保护账户发起的异议。`page=0` 按第 1 页处理。其他账户拥有的异议返回 `404 not_found`。异议生命周期由组织管理；已解决的异议不会删除被争议的记录。
+      description: 列出为主体发起的 ARCO 争议（数据主体权利：信用数据的更正和删除）。 可按 `status` 过滤（`open`、`under_review`、`resolved_corrected`、 `resolved_rejected`）。争议生命周期由组织管理员面板操作，或由您的组织通过 `PATCH /v1/org/qscore/disputes/{id}` 管理；每次变更都会通过电子邮件通知请求人。 已解决的争议绝不会删除被争议的记录：更正是一条取代原记录的新记录。
       parameters:
       - name: docID
         in: path
@@ -30507,7 +30500,7 @@ paths:
       - 转账
       operationId: createTransfer
       summary: 创建内部转账
-      description: '创建内部转账。普通转账的幂等重试会在不重新检查余额或收款人的情况下返回原始转账和 `idempotency_hit: true`；否则先检查可用余额，再解析收款人。因此余额不足会在收款人错误、`self_transfer`、`contact_not_linked`、`invalid_phone` 或 `recipient_required` 之前返回 `402 insufficient_funds`。任何无法解析的目标（邮箱、别名、QR、手机号或账户 ID），包括手机号有多个匹配账户及账户无法收款，都会返回 `404 recipient_not_found`，消息为 `recipient not found or unable to receive transfers`。短时间内出现多个无法解析的收款人后返回带秒数 `Retry-After` 的 `429 too_many_attempts`；不要依赖未公开的阈值。收款链接决定目标并保留自己的校验错误。'
+      description: '在两个 CBPay 账户之间划转余额,原子执行且始终免费——任意组合皆可:个人对个人、个人对企业、企业对个人或企业对企业。支持十二个虚拟余额(USD、USDT、USDC、USDCE、BTC、GOLD、SILVER、PLATINUM、BOB、MXN、ARS、CLP),且始终在**同一货币**的余额之间进行(不做兑换)。目标通过 `to_account_id`、`to_email`、`to_phone`(仅 OTP 已验证的手机号)或 `to_contact_id` 解析。每笔转账都会自动把收款人保存为联系人(用 `save_contact: false` 退出)。收款方的 webhook 订阅者会收到 `transfer_received`。'
       parameters:
       - $ref: '#/components/parameters/idempotencyKeyHeader'
       requestBody:
@@ -30527,7 +30520,7 @@ paths:
                   format: email
                 to_phone:
                   type: string
-                  description: 目标账户的 E.164 手机号。只有 OTP 已验证手机号的账户能被解析；未知或有多个匹配账户的手机号返回 404 recipient_not_found。
+                  description: 目标账户的 E.164 手机号。只有 OTP 已验证手机号的账户能被解析(否则 404 recipient_not_found;若多个账户共用该号码则 422 recipient_ambiguous)。
                 to_contact_id:
                   type: string
                   format: uuid
@@ -30650,19 +30643,15 @@ paths:
               example:
                 error: recipient_not_found
                 message: no account matches that email
-        '429':
-          description: too_many_attempts after several unresolved recipients in a short period. Respect Retry-After seconds.
-          headers:
-            Retry-After:
-              schema:
-                type: integer
+        '422':
+          description: 目标无法接收转账(`recipient_unavailable`)。
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
-                error: too_many_attempts
-                message: too many transfers to recipients that could not be found; wait and retry later
+                error: recipient_unavailable
+                message: destination account cannot receive transfers
           x-money-out-errors:
           - amount_below_minimum
           - amount_above_maximum

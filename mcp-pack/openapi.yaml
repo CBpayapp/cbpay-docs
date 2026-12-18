@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.352'
+  version: '2.350'
   description: "CBPay is a multi-currency payment platform: fiat payouts and collections\nacross Latin America, internal transfers, on-chain funding and\nwithdrawals, and KYC screening. Every account holds independent\nvirtual balances — USD (the principal currency), USDT, USDC, USDCE, BTC, GOLD, SILVER and PLATINUM (grams of fine metal), plus BOB, MXN, ARS, CLP (local fiat; BOB/MXN/ARS use two decimals, CLP uses zero decimals) — convertible on demand with swaps.\nPayouts and service fees can be paid from any of the seven platform settlement balances\n(`PUT /v1/settlement` or per-payout `settlement_asset`), and payins\ncan auto-convert to the asset of your choice (`default_payin_asset`).\n\nAll amounts are decimal strings in each currency's precision (2 decimals\nfor USD/BOB/MXN/ARS, 0 for CLP, 6 for USDT/USDC/USDCE/GOLD/SILVER/PLATINUM, and 8 for BTC). Errors always return\n`{\"error\": \"<code>\", \"message\": \"<detail>\"}`.\nBreaking change (2026-11-13): BOB, MXN, ARS and CLP settlement assets and BANK_* mirrors are Banking-only. Platform fiat settlement is rejected with HTTP 400; existing fiat defaults migrate automatically to USDT (legacy accounts keep USDT; new accounts default to USD). Use Banking for fiat operations.\n"
 servers:
 - url: https://api.qbank.cl/platform
@@ -22670,7 +22670,11 @@ paths:
       - Qscore
       summary: Get a dispute
       operationId: getQscoreDispute
-      description: Returns the detail and current status of an ARCO dispute opened by your account. An org-admin credential may pass `account_id` to constrain the lookup. A dispute owned by another account, or hidden from a non-god administrator because its account is god-shielded, returns `404 not_found` with the same response as an unknown dispute.
+      description: 'Returns the detail and current status of an ARCO dispute owned
+
+        by your account. A dispute owned by another account returns `404
+
+        not_found` (ownership isolation).'
       parameters:
       - name: id
         in: path
@@ -22678,13 +22682,6 @@ paths:
         schema:
           type: string
         example: 6a1c4e92-3b7d-4f51-9e82-1c7f3a5d8b64
-      - name: account_id
-        in: query
-        required: false
-        description: Optional account scope for an org-admin credential.
-        schema:
-          type: string
-        example: 4a9c2e71-8b3d-4f2a-9c1e-5d7b2a8f3e41
       responses:
         '200':
           description: Dispute detail.
@@ -22711,7 +22708,7 @@ paths:
             application/json:
               example:
                 error: not_found
-                message: resource not foundnot found
+                message: not found
   /v1/qscore/fraud/reports:
     post:
       tags:
@@ -24228,7 +24225,21 @@ paths:
       - Qscore
       summary: List subject disputes (ARCO)
       operationId: listQscoreSubjectDisputes
-      description: Lists only the ARCO disputes opened by your account. An org-admin credential can list organization-wide disputes and may filter by `account_id`; administrators without the god role do not see disputes opened by god-shielded accounts. `page=0` is treated as page 1. A dispute owned by another account returns `404 not_found`. The dispute lifecycle is managed by your organization; a resolved dispute never deletes the disputed record.
+      description: 'Lists the ARCO disputes opened for a subject (data subject
+
+        rights: rectification and cancellation of credit data). Filterable by
+
+        `status` (`open`, `under_review`, `resolved_corrected`,
+
+        `resolved_rejected`). The dispute lifecycle is operated from the org
+
+        admin panel or by your organization via `PATCH
+
+        /v1/org/qscore/disputes/{id}`; each change is notified to the requester
+
+        by email. A resolved dispute never deletes the disputed record: the
+
+        correction is a new record that supersedes it.'
       parameters:
       - name: docID
         in: path
@@ -30669,7 +30680,7 @@ paths:
       - Transfers
       operationId: createTransfer
       summary: Create an internal transfer
-      description: 'Creates an internal transfer. For ordinary transfers, an idempotency replay returns `200` with the original transfer and `idempotency_hit: true` without re-checking funds or the recipient; otherwise available funds are checked before recipient resolution. Insufficient funds therefore returns `402 insufficient_funds` before recipient errors, `self_transfer`, `contact_not_linked`, `invalid_phone` or `recipient_required`. Any unresolved destination (email, alias, QR, phone or account ID), including ambiguous phones and accounts unable to receive, returns `404 recipient_not_found` with message `recipient not found or unable to receive transfers`. After several unresolved recipients in a short period, the response is `429 too_many_attempts` with `Retry-After` seconds; do not rely on undocumented thresholds. Checkout links decide the destination and keep their own validation errors.'
+      description: "Moves balance between two CBPay accounts, atomically and always free of charge — any combination works: person to person, person to company, company to person or company to company. Works with the four transferable assets (`USDT`, `USDC`, `BTC`, `GOLD`) and never converts between assets. The destination is resolved by `to_account_id`, `to_email`, `to_phone` (OTP-verified phones only) or `to_contact_id`. Every transfer saves the recipient as a contact automatically (opt out with `save_contact: false`). The recipient's webhook subscribers receive `transfer_received`."
       parameters:
       - $ref: '#/components/parameters/idempotencyKeyHeader'
       requestBody:
@@ -30689,7 +30700,7 @@ paths:
                   format: email
                 to_phone:
                   type: string
-                  description: E.164 phone of the destination account. Only accounts with an OTP-verified phone resolve; an unknown or ambiguous phone returns 404 recipient_not_found.
+                  description: E.164 phone of the destination account. Only accounts with an OTP-verified phone resolve (404 recipient_not_found otherwise; 422 recipient_ambiguous if more than one account shares the number).
                 to_contact_id:
                   type: string
                   format: uuid
@@ -30804,27 +30815,23 @@ paths:
         '402':
           $ref: '#/components/responses/InsufficientFunds'
         '404':
-          description: recipient_not_found for any unresolved destination.
+          description: Destination not found (`recipient_not_found`).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
                 error: recipient_not_found
-                message: recipient not found or unable to receive transfers
-        '429':
-          description: too_many_attempts after several unresolved recipients in a short period. Respect Retry-After seconds.
-          headers:
-            Retry-After:
-              schema:
-                type: integer
+                message: no account matches that email
+        '422':
+          description: Destination cannot receive transfers (`recipient_unavailable`).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
-                error: too_many_attempts
-                message: too many transfers to recipients that could not be found; wait and retry later
+                error: recipient_unavailable
+                message: destination account cannot receive transfers
           x-money-out-errors:
           - amount_below_minimum
           - amount_above_maximum
