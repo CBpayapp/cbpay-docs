@@ -366,7 +366,7 @@ Errores de la revisión de operaciones retenidas por el firewall transaccional (
 | 409 | `not_awaiting_info` | La revisión no está esperando información (ya volvió a `in_review` o tiene decisión final) — consulta su estado actual |
 | 413 | `file_too_large` | El archivo supera el límite de 50 MB — comprímelo o divídelo |
 | 415 | `unsupported_file_type` | Tipo no permitido — usa PDF, PNG, JPEG, WEBP, TXT, CSV, DOC(X) o XLS(X) con el header `Content-Type` correcto |
-| 422 | `file_limit_reached` | La revisión ya tiene 20 archivos |
+| 422 | `file_limit_reached` | La revisión ya tiene 50 archivos |
 | 503 | `firewall_unavailable` | No se pudo evaluar la política o persistir la revisión — reintenta con la **misma** clave de idempotencia |
 | 503 | `storage_unavailable` | El almacenamiento de archivos no está disponible — reintenta en unos segundos |
 

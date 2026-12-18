@@ -359,7 +359,7 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 | 409 | `not_awaiting_info` | 该审核不在等待信息（已回到 `in_review` 或已有最终决定）——请查询其当前状态 |
 | 413 | `file_too_large` | 文件超过 50 MB 上限——请压缩或拆分 |
 | 415 | `unsupported_file_type` | 不支持的类型——请使用 PDF、PNG、JPEG、WEBP、TXT、CSV、DOC(X) 或 XLS(X)，并携带正确的 `Content-Type` 请求头 |
-| 422 | `file_limit_reached` | 该审核已有 20 个文件 |
+| 422 | `file_limit_reached` | 该审核已有 50 个文件 |
 | 503 | `firewall_unavailable` | 无法评估策略或无法保存审核——请使用**相同的**幂等键重试 |
 | 503 | `storage_unavailable` | 文件存储暂不可用——请稍后重试 |
 

@@ -62,7 +62,9 @@ curl -o report.pdf https://api.qbank.cl/platform/v1/kyb/submissions/{submission_
 数组**，而不是只读取 `liveness[0]`；主体当前的判定始终以 `gate` 会话的
 `outcome` 为准。在 KYB 中，`parties[].liveness`（单数）出于兼容性保留，
 始终指向该关联方的 `gate` 会话，而 `parties[].liveness_sessions[]` 携带该
-关联方的全部会话。
+关联方的全部会话。对于已获批但会话从未获得服务方结论的档案（历史流程），
+会话显示 `status: "completed"`、`outcome: "approved"`，原因 `admin_decision`
+（即案件决定），不虚构评分或 gate 结果。
 > **注**
 **如何阅读该 PDF。** 报告首页为**可导航封面**：索引卡片包含图标、标题与页码，
 **可点击**并跳转到对应章节。每个章节都带有自己的图标与强调条（与 AML/CFT 报告一致的

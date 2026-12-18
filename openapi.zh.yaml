@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.354'
+  version: '2.355'
   description: 'CBPay 是一个多币种支付平台:覆盖拉美的法币付款(payout)与收款(payin)、内部转账、链上充值与提现,以及 KYC 筛查。每个账户持有十二个相互独立的虚拟余额——USD(主资产,可随时更改默认值)、USDT、USDC、USDCE、BTC、 GOLD(纯金克数)、SILVER(纯银克数)、PLATINUM(纯铂金克数)和 BOB、MXN、ARS、CLP(法币账本; BOB/MXN/ARS 为 2 位小数, CLP 为 0 位)——其中七个可兑换资产可通过兑换(swap)按需转换。法币余额(BOB/MXN/ARS/CLP)仅累积带 `fiat_hold_local` 标记的留存 payin 与同币种直接扣款;不可 swap。
 
     payout 和服务费可从八个结算余额中的任意一个支付(用 `PUT /v1/settlement`
@@ -14499,12 +14499,12 @@ paths:
                 error: unsupported_file_type
                 message: "allowed types: pdf, png, jpeg, webp, txt, csv, doc(x), xls(x) — send the file's Content-Type header"
         '422':
-          description: The review already has 20 files.
+          description: The review already has 50 files.
           content:
             application/json:
               example:
                 error: file_limit_reached
-                message: a review accepts at most 20 files
+                message: a review accepts at most 50 files
   /v1/me/txn-reviews/{reviewID}/files/{fileID}/download:
     get:
       tags:

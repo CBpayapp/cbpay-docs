@@ -192,7 +192,7 @@ curl -X POST "https://api.qbank.cl/platform/v1/me/txn-reviews/7a3f2b1c-0000-4000
 **Limits:**
 - Allowed types: PDF, PNG, JPEG, WEBP, TXT, CSV, DOC(X), XLS(X) — validated by the `Content-Type` header.
 - Max size: **50 MB** per file.
-- Max **20 files** per review.
+- Max **50 files** per review.
 
 ### Directed document requests
 
@@ -310,7 +310,7 @@ For application reviews (`kind`: `banking_application` / `card_application`) the
 | 409 | `not_awaiting_info` | The review is not in `info_requested` — you can only upload files when information was requested |
 | 413 | `file_too_large` | The file exceeds 50 MB |
 | 415 | `unsupported_file_type` | Use PDF, PNG, JPEG, WEBP, TXT, CSV, DOC(X) or XLS(X) with its `Content-Type` |
-| 422 | `file_limit_reached` | The review already has 20 files |
+| 422 | `file_limit_reached` | The review already has 50 files |
 | 503 | `storage_unavailable` | Storage is unavailable; retry in a few seconds |
 
 Full catalog in [Errors](/en/errors).

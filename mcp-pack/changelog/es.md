@@ -5,7 +5,32 @@ slug: es/changelog
 lang: es
 source_url: https://docs.cbpayapp.com/es/changelog
 ---
-## v2.353 · 3 versiones - 18 de diciembre de 2026
+## v2.355 · 5 versiones - 18 de diciembre de 2026
+### v2.355
+**Cambiado**
+
+- Los datos enviados para una revisión bancaria o de tarjeta ahora
+  satisfacen y limpian automáticamente las claves solicitadas conocidas por
+  el sistema que la entrega completa. Las claves legacy fuera de la gramática
+  soportada no se tocan y las claves limpiadas quedan registradas en el
+  historial de eventos de la revisión.
+- Una revisión de operaciones ahora acepta hasta 50 archivos.
+- Las verificaciones aprobadas con sesiones de liveness antiguas o sin
+  veredicto del proveedor ahora muestran esas sesiones como completadas y
+  aprobadas, con motivo `admin_decision`, sin inventar scores ni resultados
+  de gate.
+### v2.354
+**Agregado**
+
+- Las entregas Batch ahora validan las restricciones jurisdiccionales al
+  enviar y devuelven `422 prohibited_jurisdiction` cuando la nacionalidad
+  enviada está restringida para ese flujo Batch. La revisión de la cuenta
+  sigue visible para el rechazo y reembolso humano normal; esto no desactiva
+  la plataforma para esas nacionalidades.
+- Se agregaron límites del cliente antes del commit de Batch, con respuestas
+  accionables `422 batch_limits`: 100 referencias documentales por fila,
+  200 MiB totales por fila, manifiestos de 32 MiB, imágenes de 20 MP y
+  50 MiB por archivo.
 ### v2.353
 **Agregado**
 

@@ -4,7 +4,16 @@ icon: "clock-rotate-left"
 description: "API and documentation change history"
 ---
 
-<Update label="2026年12月18日" description="v2.354 · 4 个版本">
+<Update label="2026年12月18日" description="v2.355 · 5 个版本">
+### v2.355
+**变更**
+
+- 银行或卡申请审核提交的数据现在会自动满足并清除系统已知、且本次提交
+  已提供的要求键。支持语法之外的历史要求键保持不变，已清除的键会记录在
+  审核事件历史中。
+- 每条交易审核现在最多接受 50 个文件。
+- 对于已批准但 liveness 会话过期或没有提供方结论的验证，会话现在显示为
+  已完成且已批准，原因是 `admin_decision`，不会虚构提供方评分或 gate 结果。
 ### v2.354
 **新增**
 

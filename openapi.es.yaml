@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.354'
+  version: '2.355'
   description: 'CBPay es una plataforma de pagos multimoneda: payouts y cobros fiat
 
     en toda América Latina, transferencias internas, fondeo y retiros
@@ -14521,12 +14521,12 @@ paths:
                 error: unsupported_file_type
                 message: "allowed types: pdf, png, jpeg, webp, txt, csv, doc(x), xls(x) — send the file's Content-Type header"
         '422':
-          description: The review already has 20 files.
+          description: The review already has 50 files.
           content:
             application/json:
               example:
                 error: file_limit_reached
-                message: a review accepts at most 20 files
+                message: a review accepts at most 50 files
   /v1/me/txn-reviews/{reviewID}/files/{fileID}/download:
     get:
       tags:

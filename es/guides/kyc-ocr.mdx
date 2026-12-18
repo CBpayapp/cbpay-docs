@@ -94,7 +94,11 @@ importando — puede ser la única sesión con video utilizable — así que
 veredicto vigente del sujeto es siempre el `outcome` de la sesión `gate`. En
 un KYB, `parties[].liveness` (singular) se conserva por compatibilidad y
 siempre apunta a la sesión `gate` de esa parte, mientras
-`parties[].liveness_sessions[]` trae todas las sesiones de esa parte.
+`parties[].liveness_sessions[]` trae todas las sesiones de esa parte. En
+expedientes aprobados con sesiones sin veredicto del proveedor (flujos
+legacy), las sesiones muestran `status: "completed"` con
+`outcome: "approved"` y motivo `admin_decision` — la decisión del caso —
+sin scores ni gate inventados.
 </Note>
 
 <Note>

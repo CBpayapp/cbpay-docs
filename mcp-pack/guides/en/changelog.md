@@ -5,7 +5,29 @@ slug: en/changelog
 lang: en
 source_url: https://docs.cbpayapp.com/en/changelog
 ---
-## v2.353 · 3 versions - December 18, 2026
+## v2.355 · 5 versions - December 18, 2026
+### v2.355
+**Changed**
+
+- Information submitted for a banking or card review now automatically
+  satisfies and clears system-known requested keys that the submission
+  provides. Legacy requirement keys outside the supported grammar are left
+  unchanged, and the cleared keys are recorded in the review event history.
+- A transaction review now accepts up to 50 files.
+- Approved verification submissions with stale or providerless liveness
+  sessions now expose those sessions as completed and approved with reason
+  `admin_decision`, without inventing provider scores or gate results.
+### v2.354
+**Added**
+
+- Batch submissions now validate jurisdictional restrictions at submit time
+  and return `422 prohibited_jurisdiction` when the submitted nationality is
+  restricted for that Batch flow. The account review remains visible for the
+  normal human rejection and refund workflow; this does not disable the
+  platform for those nationalities.
+- Added pre-commit client-side Batch limits with actionable
+  `422 batch_limits` responses: 100 document references per row, 200 MiB
+  total per row, 32 MiB manifests, 20 MP images, and 50 MiB per file.
 ### v2.353
 **Added**
 

@@ -193,7 +193,7 @@ Respuesta `201` — al subir un archivo la revisión **vuelve a `in_review`** pa
 **Límites:**
 - Tipos permitidos: PDF, PNG, JPEG, WEBP, TXT, CSV, DOC(X), XLS(X) — se valida por el header `Content-Type`.
 - Tamaño máximo: **50 MB** por archivo.
-- Máximo **20 archivos** por revisión.
+- Máximo **50 archivos** por revisión.
 
 ### Pedidos dirigidos de documentos
 
@@ -301,7 +301,7 @@ Para revisiones de solicitudes (`kind`: `banking_application` / `card_applicatio
 | 409 | `not_awaiting_info` | La revisión no está en `info_requested` — solo puedes subir archivos cuando te los pidieron |
 | 413 | `file_too_large` | El archivo supera los 50 MB |
 | 415 | `unsupported_file_type` | Usa PDF, PNG, JPEG, WEBP, TXT, CSV, DOC(X) o XLS(X) con su `Content-Type` |
-| 422 | `file_limit_reached` | La revisión ya tiene 20 archivos |
+| 422 | `file_limit_reached` | La revisión ya tiene 50 archivos |
 | 503 | `storage_unavailable` | El almacenamiento no está disponible; reintenta en unos segundos |
 
 Catálogo completo en [Errores](/es/errors).

@@ -93,7 +93,10 @@ it can be the only session with usable video — so **iterate the whole
 verdict is always the `gate` session's `outcome`. In a KYB, `parties[].liveness`
 (singular) stays for compatibility and always points to that party's `gate`
 session, while `parties[].liveness_sessions[]` carries every session for
-that party.
+that party. On approved submissions whose sessions never got a provider
+verdict (legacy flows), sessions render `status: "completed"` with
+`outcome: "approved"` and reason `admin_decision` — the case decision —
+with no invented scores or gate pass.
 > **Note**
 **How to read the PDF.** The report opens with a **navigable cover**: an index
 of cards with icon, title and page number that are **clickable** and jump to
