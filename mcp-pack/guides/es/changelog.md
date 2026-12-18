@@ -5,6 +5,16 @@ slug: es/changelog
 lang: es
 source_url: https://docs.cbpayapp.com/es/changelog
 ---
+## v2.350 · 1 versión - 18 de diciembre de 2026
+### v2.350
+**Cambiado**
+
+- Se agregó el estado de revisión `pending_provider` para solicitudes enviadas
+  al proveedor bancario. La bandeja de la cuenta lo incluye, mientras la cola
+  predeterminada de la organización lo excluye porque no requiere acción del
+  cliente. Usa `status=pending_provider` para consultarlo, también en
+  exportaciones. Las acciones de la revisión responden `409` hasta que el
+  proveedor informe un resultado.
 ## v2.349 · 1 versión - 11 de diciembre de 2026
 ### v2.349
 **Cambiado**

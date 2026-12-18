@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.349'
+  version: '2.350'
   description: 'CBPay 是一个多币种支付平台:覆盖拉美的法币付款(payout)与收款(payin)、内部转账、链上充值与提现,以及 KYC 筛查。每个账户持有十二个相互独立的虚拟余额——USD(主资产,可随时更改默认值)、USDT、USDC、USDCE、BTC、 GOLD(纯金克数)、SILVER(纯银克数)、PLATINUM(纯铂金克数)和 BOB、MXN、ARS、CLP(法币账本; BOB/MXN/ARS 为 2 位小数, CLP 为 0 位)——其中七个可兑换资产可通过兑换(swap)按需转换。法币余额(BOB/MXN/ARS/CLP)仅累积带 `fiat_hold_local` 标记的留存 payin 与同币种直接扣款;不可 swap。
 
     payout 和服务费可从八个结算余额中的任意一个支付(用 `PUT /v1/settlement`
@@ -12014,6 +12014,65 @@ paths:
             application/json:
               example:
                 status: avatar_deleted
+  /v1/me/banners:
+    get:
+      tags:
+      - Account
+      operationId: listMyBanners
+      summary: 我的 banner
+      description: 账户的纯文本持久通知,critical 优先。每个组织最多 5 个 active。纯文本:客户端将每个字段按文本渲染。
+      responses:
+        '200':
+          description: 可见 banner。
+          content:
+            application/json:
+              example:
+                banners:
+                - id: 4f8a1b2c-3d4e-5f60-7a8b-9c0d1e2f3a4b
+                  org_id: 1c9e7a2b-5f6d-4e3a-8c1b-2a9d8e7f6a5b
+                  status: active
+                  effective_status: active
+                  severity: critical
+                  title: Deposit addresses rotated
+                  title_es: Direcciones de depósito rotadas
+                  title_zh: 充值地址已轮换
+                  body: Always use the current address shown on your Deposits page.
+                  body_es: Usa siempre la dirección vigente de tu página de Depósitos.
+                  body_zh: 请始终使用充值页面上显示的当前地址。
+                  dismissable: false
+                  starts_at: '2026-12-16T12:00:00Z'
+                  ends_at: '2026-12-30T12:00:00Z'
+  /v1/me/banners/{bannerID}/dismiss:
+    post:
+      tags:
+      - Account
+      operationId: dismissMyBanner
+      summary: 关闭 banner
+      description: 为账户关闭 info 或 warning banner。critical 返回 409。幂等:重复关闭返回 200。
+      parameters:
+      - name: bannerID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: banner 已关闭。
+          content:
+            application/json:
+              example:
+                banner_id: 4f8a1b2c-3d4e-5f60-7a8b-9c0d1e2f3a4b
+                dismissed: true
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: critical banner 不可关闭。
+          content:
+            application/json:
+              example:
+                error: not_dismissable
+                message: critical notices cannot be dismissed
   /v1/me/billing/docs:
     get:
       tags:
@@ -14079,12 +14138,13 @@ paths:
       parameters:
       - name: status
         in: query
-        description: '`in_review`, `info_requested`, `released`, `rejected`, `dispatch_failed` or `all` (empty = open: `in_review` + `info_requested` + approvals with a vigente dispatch failure, flagged `needs_action`).'
+        description: '`in_review`、`info_requested`、`pending_provider`、`released`、`rejected`、`dispatch_failed` 或 `all`（为空 = 未决：`in_review` + `info_requested` + 带有有效派发失败的批准，标记为 `needs_action`）。`pending_provider` 表示银行申请正在等待银行服务商，不需要操作。'
         schema:
           type: string
           enum:
           - in_review
           - info_requested
+          - pending_provider
           - released
           - rejected
           - dispatch_failed
@@ -14157,7 +14217,7 @@ paths:
                   summary: Unknown status
                   value:
                     error: invalid_status
-                    message: status must be one of in_review, info_requested, released, rejected, dispatch_failed, all
+                    message: status must be one of in_review, info_requested, pending_provider, released, rejected, dispatch_failed, all
                 invalid_kind:
                   summary: Unknown kind
                   value:
@@ -34330,6 +34390,18 @@ components:
         beneficiary_name:
           type: string
           description: 声明的受益人姓名(Travel Rule 提现)。
+        compliance_hold:
+          type: object
+          description: 核心 AML/CFT 门拒绝的真实原因。仅在具有 `compliance:read` 角色的 `failed` 提现中返回；账户调用方永远不会收到。
+          properties:
+            code:
+              type: string
+              example: aml_hold
+            detail:
+              type: string
+            case_id:
+              type: string
+              format: uuid
         created_at:
           type: string
           format: date-time
@@ -35193,7 +35265,7 @@ webhooks:
   txn_review_status_changed:
     post:
       summary: 交易审核状态变更
-      description: '账户的一笔操作更改了其审核状态(交易防火墙扣留时为 `in_review`,另有 `info_requested`、`released`、`rejected`)。
+      description: '账户的一笔操作更改了其审核状态(交易防火墙扣留时为 `in_review`,另有 `info_requested`、`pending_provider`、`released`、`rejected`)。`pending_provider` 表示银行申请正在等待银行服务商，不需要操作。
 
         负载刻意保持中性:仅包含状态和操作摘要——绝不包含内部审核原因或合规备注。`rejected` 状态也可能来自组织的审核期限定时扫描(自动拒绝);邮件和审核详情携带标准的期限提示。
 

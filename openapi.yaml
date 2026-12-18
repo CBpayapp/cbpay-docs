@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.349'
+  version: '2.350'
   description: "CBPay is a multi-currency payment platform: fiat payouts and collections\nacross Latin America, internal transfers, on-chain funding and\nwithdrawals, and KYC screening. Every account holds independent\nvirtual balances — USD (the principal currency), USDT, USDC, USDCE, BTC, GOLD, SILVER and PLATINUM (grams of fine metal), plus BOB, MXN, ARS, CLP (local fiat; BOB/MXN/ARS use two decimals, CLP uses zero decimals) — convertible on demand with swaps.\nPayouts and service fees can be paid from any of the seven platform settlement balances\n(`PUT /v1/settlement` or per-payout `settlement_asset`), and payins\ncan auto-convert to the asset of your choice (`default_payin_asset`).\n\nAll amounts are decimal strings in each currency's precision (2 decimals\nfor USD/BOB/MXN/ARS, 0 for CLP, 6 for USDT/USDC/USDCE/GOLD/SILVER/PLATINUM, and 8 for BTC). Errors always return\n`{\"error\": \"<code>\", \"message\": \"<detail>\"}`.\nBreaking change (2026-11-13): BOB, MXN, ARS and CLP settlement assets and BANK_* mirrors are Banking-only. Platform fiat settlement is rejected with HTTP 400; existing fiat defaults migrate automatically to USDT (legacy accounts keep USDT; new accounts default to USD). Use Banking for fiat operations.\n"
 servers:
 - url: https://api.qbank.cl/platform
@@ -12023,6 +12023,65 @@ paths:
             application/json:
               example:
                 status: avatar_deleted
+  /v1/me/banners:
+    get:
+      tags:
+      - Account
+      operationId: listMyBanners
+      summary: My banners
+      description: 'Persistent plain-text notices for the account, ordered critical first. At most 5 active per organization. Text only: the client renders every field as text.'
+      responses:
+        '200':
+          description: Visible banners.
+          content:
+            application/json:
+              example:
+                banners:
+                - id: 4f8a1b2c-3d4e-5f60-7a8b-9c0d1e2f3a4b
+                  org_id: 1c9e7a2b-5f6d-4e3a-8c1b-2a9d8e7f6a5b
+                  status: active
+                  effective_status: active
+                  severity: critical
+                  title: Deposit addresses rotated
+                  title_es: Direcciones de depósito rotadas
+                  title_zh: 充值地址已轮换
+                  body: Always use the current address shown on your Deposits page.
+                  body_es: Usa siempre la dirección vigente de tu página de Depósitos.
+                  body_zh: 请始终使用充值页面上显示的当前地址。
+                  dismissable: false
+                  starts_at: '2026-12-16T12:00:00Z'
+                  ends_at: '2026-12-30T12:00:00Z'
+  /v1/me/banners/{bannerID}/dismiss:
+    post:
+      tags:
+      - Account
+      operationId: dismissMyBanner
+      summary: Dismiss a banner
+      description: 'Dismisses an info or warning banner for the account. Critical banners answer 409. Idempotent: re-dismissing answers 200.'
+      parameters:
+      - name: bannerID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Banner dismissed.
+          content:
+            application/json:
+              example:
+                banner_id: 4f8a1b2c-3d4e-5f60-7a8b-9c0d1e2f3a4b
+                dismissed: true
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Critical banners cannot be dismissed.
+          content:
+            application/json:
+              example:
+                error: not_dismissable
+                message: critical notices cannot be dismissed
   /v1/me/billing/docs:
     get:
       tags:
@@ -14091,12 +14150,13 @@ paths:
       parameters:
       - name: status
         in: query
-        description: '`in_review`, `info_requested`, `released`, `rejected`, `dispatch_failed` or `all` (empty = open: `in_review` + `info_requested` + approvals with a vigente dispatch failure, flagged `needs_action`).'
+        description: '`in_review`, `info_requested`, `pending_provider`, `released`, `rejected`, `dispatch_failed` or `all` (empty = open: `in_review` + `info_requested` + approvals with a vigente dispatch failure, flagged `needs_action`). `pending_provider` means a banking application is waiting with the banking provider and is not actionable.'
         schema:
           type: string
           enum:
           - in_review
           - info_requested
+          - pending_provider
           - released
           - rejected
           - dispatch_failed
@@ -14169,7 +14229,7 @@ paths:
                   summary: Unknown status
                   value:
                     error: invalid_status
-                    message: status must be one of in_review, info_requested, released, rejected, dispatch_failed, all
+                    message: status must be one of in_review, info_requested, pending_provider, released, rejected, dispatch_failed, all
                 invalid_kind:
                   summary: Unknown kind
                   value:
@@ -34406,6 +34466,18 @@ components:
         beneficiary_name:
           type: string
           description: Declared beneficiary name (Travel Rule withdrawals).
+        compliance_hold:
+          type: object
+          description: Real cause of a core AML/CFT-gate rejection. Present only on `failed` withdrawals for roles with `compliance:read`; account callers never receive it.
+          properties:
+            code:
+              type: string
+              example: aml_hold
+            detail:
+              type: string
+            case_id:
+              type: string
+              format: uuid
         created_at:
           type: string
           format: date-time
@@ -35477,7 +35549,7 @@ webhooks:
   txn_review_status_changed:
     post:
       summary: Transaction review status changed
-      description: "A transaction of the account changed its review status (`in_review` when the transactional firewall holds it, `info_requested`, `released`, `rejected`).\nThe payload is deliberately neutral: status and operation summary only — internal review reasons or compliance notes are never included. A `rejected` status can also come from the organization's review deadline sweep (automatic rejection); the email and the review detail carry the standard deadline notice.\nEvery delivery includes `X-Webhook-Event`, `X-Webhook-Event-ID`, `X-Webhook-Delivery-ID`, `X-Webhook-Timestamp` and `X-Webhook-Signature = hex(HMAC-SHA256(secret, timestamp + \".\" + body))`. Respond 2xx; up to 5 attempts with incremental backoff."
+      description: "A transaction of the account changed its review status (`in_review` when the transactional firewall holds it, `info_requested`, `pending_provider`, `released`, `rejected`). `pending_provider` means a banking application is waiting with the banking provider and is not actionable.\nThe payload is deliberately neutral: status and operation summary only — internal review reasons or compliance notes are never included. A `rejected` status can also come from the organization's review deadline sweep (automatic rejection); the email and the review detail carry the standard deadline notice.\nEvery delivery includes `X-Webhook-Event`, `X-Webhook-Event-ID`, `X-Webhook-Delivery-ID`, `X-Webhook-Timestamp` and `X-Webhook-Signature = hex(HMAC-SHA256(secret, timestamp + \".\" + body))`. Respond 2xx; up to 5 attempts with incremental backoff."
       requestBody:
         content:
           application/json:

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.349'
+  version: '2.350'
   description: 'CBPay es una plataforma de pagos multimoneda: payouts y cobros fiat
 
     en toda América Latina, transferencias internas, fondeo y retiros
@@ -12036,6 +12036,65 @@ paths:
             application/json:
               example:
                 status: avatar_deleted
+  /v1/me/banners:
+    get:
+      tags:
+      - Account
+      operationId: listMyBanners
+      summary: Mis avisos
+      description: 'Avisos persistentes de solo texto para la cuenta, ordenados critical primero. Máximo 5 activos por organización. Solo texto: el cliente pinta cada campo como texto.'
+      responses:
+        '200':
+          description: Avisos visibles.
+          content:
+            application/json:
+              example:
+                banners:
+                - id: 4f8a1b2c-3d4e-5f60-7a8b-9c0d1e2f3a4b
+                  org_id: 1c9e7a2b-5f6d-4e3a-8c1b-2a9d8e7f6a5b
+                  status: active
+                  effective_status: active
+                  severity: critical
+                  title: Deposit addresses rotated
+                  title_es: Direcciones de depósito rotadas
+                  title_zh: 充值地址已轮换
+                  body: Always use the current address shown on your Deposits page.
+                  body_es: Usa siempre la dirección vigente de tu página de Depósitos.
+                  body_zh: 请始终使用充值页面上显示的当前地址。
+                  dismissable: false
+                  starts_at: '2026-12-16T12:00:00Z'
+                  ends_at: '2026-12-30T12:00:00Z'
+  /v1/me/banners/{bannerID}/dismiss:
+    post:
+      tags:
+      - Account
+      operationId: dismissMyBanner
+      summary: Descartar un aviso
+      description: 'Descarta un aviso info o warning para la cuenta. Los critical responden 409. Idempotente: re-descartar responde 200.'
+      parameters:
+      - name: bannerID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Aviso descartado.
+          content:
+            application/json:
+              example:
+                banner_id: 4f8a1b2c-3d4e-5f60-7a8b-9c0d1e2f3a4b
+                dismissed: true
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Los avisos critical no se pueden descartar.
+          content:
+            application/json:
+              example:
+                error: not_dismissable
+                message: critical notices cannot be dismissed
   /v1/me/billing/docs:
     get:
       tags:
@@ -14101,12 +14160,13 @@ paths:
       parameters:
       - name: status
         in: query
-        description: '`in_review`, `info_requested`, `released`, `rejected`, `dispatch_failed` or `all` (empty = open: `in_review` + `info_requested` + approvals with a vigente dispatch failure, flagged `needs_action`).'
+        description: '`in_review`, `info_requested`, `pending_provider`, `released`, `rejected`, `dispatch_failed` or `all` (empty = open: `in_review` + `info_requested` + approvals with a vigente dispatch failure, flagged `needs_action`). `pending_provider` indica que una solicitud banking espera al proveedor bancario y no requiere acción.'
         schema:
           type: string
           enum:
           - in_review
           - info_requested
+          - pending_provider
           - released
           - rejected
           - dispatch_failed
@@ -14179,7 +14239,7 @@ paths:
                   summary: Unknown status
                   value:
                     error: invalid_status
-                    message: status must be one of in_review, info_requested, released, rejected, dispatch_failed, all
+                    message: status must be one of in_review, info_requested, pending_provider, released, rejected, dispatch_failed, all
                 invalid_kind:
                   summary: Unknown kind
                   value:
@@ -34291,6 +34351,18 @@ components:
         beneficiary_name:
           type: string
           description: Nombre del beneficiario declarado (retiros con Travel Rule).
+        compliance_hold:
+          type: object
+          description: Causa real del rechazo del gate AML/CFT del core. Presente solo en retiros `failed` para roles con `compliance:read`; las cuentas nunca lo reciben.
+          properties:
+            code:
+              type: string
+              example: aml_hold
+            detail:
+              type: string
+            case_id:
+              type: string
+              format: uuid
         created_at:
           type: string
           format: date-time
@@ -35361,7 +35433,7 @@ webhooks:
   txn_review_status_changed:
     post:
       summary: Cambio de estado de una revisión transaccional
-      description: 'Una operación de la cuenta cambió su estado de revisión (`in_review` cuando el firewall transaccional la retiene, `info_requested`, `released`, `rejected`).
+      description: 'Una operación de la cuenta cambió su estado de revisión (`in_review` cuando el firewall transaccional la retiene, `info_requested`, `pending_provider`, `released`, `rejected`). `pending_provider` indica que una solicitud banking espera al proveedor bancario y no requiere acción.
 
         El payload es deliberadamente neutro: solo estado y resumen de la operación — jamás incluye motivos internos de revisión ni notas de cumplimiento. Un estado `rejected` también puede provenir del barrido por plazo de revisión de la organización (rechazo automático); el email y el detalle de la revisión llevan el aviso estándar de plazo.
 

@@ -153,7 +153,7 @@ RWA 载荷使用精确的小数字符串；请验证签名并按 `X-Webhook-Even
 | `wallet_key_compromise_suspected` | **严重警报**：`cbpay` 托管钱包出现外部转出——私钥可能已泄露 |
 | `wallet_signature_created` | 使用独立钱包创建了签名证明(EIP-191 / TIP-191 消息签名) |
 | `wallet_linked` | 通过签名的 nonce 挑战将外部钱包(`custody=client`)链接到账户 |
-| `txn_review_status_changed` | 被[交易防火墙](https://docs.cbpayapp.com/zh/guides/transaction-reviews)挂起的操作审核状态发生变化（`in_review` / `info_requested` / `released` / `rejected`）——负载保持中性，绝不携带内部原因；拒绝也可能来自按期限自动拒绝的定时扫描（auto-rejection） |
+| `txn_review_status_changed` | 被[交易防火墙](https://docs.cbpayapp.com/zh/guides/transaction-reviews)挂起的操作审核状态发生变化（`in_review` / `info_requested` / `pending_provider` / `released` / `rejected`）——`pending_provider` 表示银行申请正在等待银行服务商，不需要操作；负载保持中性，绝不携带内部原因；拒绝也可能来自按期限自动拒绝的定时扫描（auto-rejection） |
 | `review_dispatch_failed` | 银行或卡片申请已批准，但激活派发失败；负载包含 `event`、`review_id`、`kind`、`title` 和 `path`。幂等地重试原始 approve，不要重新创建申请 |
 | `corridor_status_changed` | 某条支付通道的可用性发生变化（`operational` / `degraded` / `down`）——广播事件，见[服务状态指南](https://docs.cbpayapp.com/zh/service-status) |
 | `balance_adjusted` | 管理员对某个余额执行了手动入账或扣款 |

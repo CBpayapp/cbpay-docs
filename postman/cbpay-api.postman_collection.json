@@ -3,8 +3,8 @@
     "name": "CBPay API",
     "description": "CBPay is a multi-currency payment platform: fiat payouts and collections\nacross Latin America, internal transfers, on-chain funding and\nwithdrawals, and KYC screening. Every account holds independent\nvirtual balances — USD (the principal currency), USDT, USDC, USDCE, BTC, GOLD, SILVER and PLATINUM (grams of fine metal), plus BOB, MXN, ARS, CLP (local fiat; BOB/MXN/ARS use two decimals, CLP uses zero decimals) — convertible on demand with swaps.\nPayouts and service fees can be paid from any of the seven platform settlement balances\n(`PUT /v1/settlement` or per-payout `settlement_asset`), and payins\ncan auto-convert to the asset of your choice (`default_payin_asset`).\n\nAll amounts are decimal strings in each currency's precision (2 decimals\nfor USD/BOB/MXN/ARS, 0 for CLP, 6 for USDT/USDC/USDCE/GOLD/SILVER/PLATINUM, and 8 for BTC). Errors always return\n`{\"error\": \"<code>\", \"message\": \"<detail>\"}`.\nBreaking change (2026-11-13): BOB, MXN, ARS and CLP settlement assets and BANK_* mirrors are Banking-only. Platform fiat settlement is rejected with HTTP 400; existing fiat defaults migrate automatically to USDT (legacy accounts keep USDT; new accounts default to USD). Use Banking for fiat operations.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_generated_at": "2026-12-08 21:37 UTC",
-    "_content_sha256": "cefa0a0d622e33477f989f1b00a4189944a887ed19ddd2865ed45c9ec1fe9aa9"
+    "_generated_at": "2026-12-18 04:02 UTC",
+    "_content_sha256": "b43aaae3985e08dea81fe968b11bb8f55498b98db19cc02594ad9c5c98412f04"
   },
   "auth": {
     "type": "bearer",
@@ -2247,6 +2247,118 @@
           ]
         },
         {
+          "name": "My banners",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/me/banners",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "me",
+                "banners"
+              ]
+            },
+            "description": "Persistent plain-text notices for the account, ordered critical first. At most 5 active per organization. Text only: the client renders every field as text."
+          },
+          "response": [
+            {
+              "name": "200 Visible banners.",
+              "originalRequest": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{baseUrl}}/v1/me/banners",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "me",
+                    "banners"
+                  ]
+                }
+              },
+              "status": "Visible banners.",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"banners\": [\n    {\n      \"id\": \"4f8a1b2c-3d4e-5f60-7a8b-9c0d1e2f3a4b\",\n      \"org_id\": \"1c9e7a2b-5f6d-4e3a-8c1b-2a9d8e7f6a5b\",\n      \"status\": \"active\",\n      \"effective_status\": \"active\",\n      \"severity\": \"critical\",\n      \"title\": \"Deposit addresses rotated\",\n      \"title_es\": \"Direcciones de depósito rotadas\",\n      \"title_zh\": \"充值地址已轮换\",\n      \"body\": \"Always use the current address shown on your Deposits page.\",\n      \"body_es\": \"Usa siempre la dirección vigente de tu página de Depósitos.\",\n      \"body_zh\": \"请始终使用充值页面上显示的当前地址。\",\n      \"dismissable\": false,\n      \"starts_at\": \"2026-12-16T12:00:00Z\",\n      \"ends_at\": \"2026-12-30T12:00:00Z\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Dismiss a banner",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/me/banners/:bannerID/dismiss",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "me",
+                "banners",
+                ":bannerID",
+                "dismiss"
+              ],
+              "variable": [
+                {
+                  "key": "bannerID",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Dismisses an info or warning banner for the account. Critical banners answer 409. Idempotent: re-dismissing answers 200."
+          },
+          "response": [
+            {
+              "name": "200 Banner dismissed.",
+              "originalRequest": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{baseUrl}}/v1/me/banners/:bannerID/dismiss",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "me",
+                    "banners",
+                    ":bannerID",
+                    "dismiss"
+                  ],
+                  "variable": [
+                    {
+                      "key": "bannerID",
+                      "value": ""
+                    }
+                  ]
+                }
+              },
+              "status": "Banner dismissed.",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"banner_id\": \"4f8a1b2c-3d4e-5f60-7a8b-9c0d1e2f3a4b\",\n  \"dismissed\": true\n}"
+            }
+          ]
+        },
+        {
           "name": "List your Chilean billing documents",
           "request": {
             "method": "GET",
@@ -4034,7 +4146,7 @@
                   "key": "status",
                   "value": "",
                   "disabled": true,
-                  "description": "`in_review`, `info_requested`, `released`, `rejected`, `dispatch_failed` or `all` (empty = open: `in_review` + `info_requested` + approvals with a vigente dispatch failure, flagged `needs_action`)."
+                  "description": "`in_review`, `info_requested`, `pending_provider`, `released`, `rejected`, `dispatch_failed` or `all` (empty = open: `in_review` + `info_requested` + approvals with a vigente dispatch failure, flagged `needs_action`). `pending_provider` means a banking application is waiting with the banking provider and is not actionable."
                 },
                 {
                   "key": "kind",
@@ -4090,7 +4202,7 @@
                       "key": "status",
                       "value": "",
                       "disabled": true,
-                      "description": "`in_review`, `info_requested`, `released`, `rejected`, `dispatch_failed` or `all` (empty = open: `in_review` + `info_requested` + approvals with a vigente dispatch failure, flagged `needs_action`)."
+                      "description": "`in_review`, `info_requested`, `pending_provider`, `released`, `rejected`, `dispatch_failed` or `all` (empty = open: `in_review` + `info_requested` + approvals with a vigente dispatch failure, flagged `needs_action`). `pending_provider` means a banking application is waiting with the banking provider and is not actionable."
                     },
                     {
                       "key": "kind",
@@ -7140,7 +7252,7 @@
             "description": "Creates a person or company account in pending verification state. It never creates a session. New and duplicate emails return the same response to prevent account enumeration; the real owner receives an email notice on duplicate attempts.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"org\": \"cbpay\",\n  \"type\": \"person\",\n  \"email\": \"ana@example.com\",\n  \"password\": \"a-secure-password\",\n  \"display_name\": \"Ana Perez\",\n  \"country\": \"CL\"\n}",
+              "raw": "{\n  \"org\": \"cbpay\",\n  \"type\": \"person\",\n  \"email\": \"ana@example.com\",\n  \"password\": \"a-secure-password\",\n  \"display_name\": \"Ana Perez\",\n  \"country\": \"CL\",\n  \"turnstile_token\": \"<turnstile-token>\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -7568,7 +7680,7 @@
             "description": "Validates the registration email code and returns pending_2fa_enrollment with a 30-minute pending token; no session is issued until TOTP or passkey enrollment completes. Invalid or expired identity/code combinations are uniform.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"org\": \"cbpay\",\n  \"email\": \"ana@example.com\",\n  \"code\": \"123456\"\n}",
+              "raw": "{\n  \"org\": \"cbpay\",\n  \"email\": \"ana@example.com\",\n  \"code\": \"123456\",\n  \"turnstile_token\": \"<turnstile-token>\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -7639,7 +7751,7 @@
             "description": "Token exchange. The front end obtains the provider credential (Google/Apple/Microsoft `id_token`, Facebook `access_token`) and posts it here. The API verifies it against the provider and returns the CBPay session — creating the account on first use. Respects the account's OTP-on-login policy (may return `otp_required`).",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"org\": \"cbpay\",\n  \"provider\": \"google\",\n  \"credential\": \"eyJhbGciOiJSUzI1Ni…\",\n  \"type\": \"person\"\n}",
+              "raw": "{\n  \"org\": \"cbpay\",\n  \"provider\": \"google\",\n  \"credential\": \"eyJhbGciOiJSUzI1Ni…\",\n  \"type\": \"person\",\n  \"turnstile_token\": \"<turnstile-token>\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

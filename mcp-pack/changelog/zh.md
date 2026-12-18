@@ -5,6 +5,14 @@ slug: zh/changelog
 lang: zh
 source_url: https://docs.cbpayapp.com/zh/changelog
 ---
+## v2.350 · 1 个版本 - 2026年12月18日
+### v2.350
+**变更**
+
+- 新增银行服务商提交的审核状态 `pending_provider`。账户审核收件箱会包含
+  此状态，而组织默认队列会排除它，因为不需要客户操作。使用
+  `status=pending_provider` 可显式查询，也适用于导出。服务商返回结果前，
+  对该审核执行操作会返回 `409`。
 ## v2.349 · 1 个版本 - 2026年12月11日
 ### v2.349
 **变更**
