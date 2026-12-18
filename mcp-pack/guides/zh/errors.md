@@ -299,6 +299,7 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 
 | HTTP | `error` | 含义 |
 |---|---|---|
+| 502 | `screening_unavailable` | 地址 screening 暂时不可用；稍后使用相同的幂等请求重试。 |
 | 403 | `compliance_hold` | 该操作已被保留审核且未被处理；没有资金移动。API 消息为 `this operation was held for review and was not processed; no funds were moved; contact support with the request reference (X-Request-ID)`。门户会显示可复制的引用行，其中包含 UTC 时间、错误代码和短请求 ID；联系支持团队时请一并提供。 |
 | 403 | `geo_restricted` | 该服务或操作不适用于发起方或交易对手所在的司法辖区 |
 | 503 | `compliance_check_unavailable` | 合规校验无法完成，且 payout 无法写入技术筛查队列；请使用**相同**幂等键重试。队列可用时，`POST /v1/payouts` 会返回 `202` 且资源为 `status: pending`。其他校验和安全错误仍使用各自代码 |

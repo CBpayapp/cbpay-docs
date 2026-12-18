@@ -66,16 +66,10 @@ marks it as expired after the deadline. If no information request is active,
 
 ### Filters
 
-- `?status=` — `in_review`, `info_requested`, `pending_provider`, `released`, `rejected`, `dispatch_failed` or `all` (empty = open: `in_review` + `info_requested`). `pending_provider` means a banking application was submitted to the banking provider and is waiting on that provider; it is not actionable. `dispatch_failed` lists released reviews whose post-approval dispatch failed while the underlying resource remains actionable. For account-scoped requests without `kind`, it applies only to `banking_application` and `card_application`. Any other value ⇒ `400 invalid_status`.
+- `?status=` — `in_review`, `info_requested`, `released`, `rejected`, `dispatch_failed` or `all` (empty = open: `in_review` + `info_requested`). `dispatch_failed` lists released reviews whose post-approval dispatch failed while the underlying resource remains actionable. For account-scoped requests without `kind`, it applies only to `banking_application` and `card_application`. Any other value ⇒ `400 invalid_status`.
 - A released payout, payin or crypto withdrawal whose underlying resource is already terminal (`completed`, `failed`, `credited`, `rejected` or `expired`) is not actionable: it is excluded from the default queue, `dispatch_failed` results and queue counts, with `needs_action` and `dispatch_failed` set to `false`. Use `status=all` to keep the full history. Banking and application reviews remain actionable.
 - `?from=` / `?to=` — date range (`YYYY-MM-DD`, organization timezone, both inclusive). Invalid date ⇒ `400 invalid_range`.
 - `?page=` / `?page_size=` — pagination (default 50, max 200).
-
-The account inbox includes `pending_provider` so the account can follow the
-submission. The organization queue excludes it by default because the next
-step belongs to the banking provider. Use `status=pending_provider` on either
-surface, or on the export endpoint, when you need the waiting cases. Actions
-on a `pending_provider` review return `409`; do not resubmit the application.
 
 ## Review detail
 
@@ -134,7 +128,6 @@ A review belonging to another account answers `404 not_found` (never `403`, so e
 |---|---|---|
 | `in_review` | The operation is being reviewed by the compliance team | Wait — no action needed |
 | `info_requested` | You were asked for additional information | Upload the requested documents as soon as possible |
-| `pending_provider` | A banking application was submitted to the banking provider and is waiting for its result | Wait for the provider result; no action is required |
 | `released` | The review approved the operation | The operation already executed (or is on its way) — for an application, the banking profile or card was created |
 | `rejected` | The review rejected the operation | The operation was cancelled; any held funds were returned to your balance — and a rejected application refunds its fee |
 | `dispatch_failed` | An application was approved, but its activation dispatch failed | Do not submit a new application. Inspect `dispatch_error`, then retry the same approve operation with the original idempotency key |
@@ -282,10 +275,7 @@ Returns the raw binary with its original `Content-Type` (files from other accoun
 
 ## Webhook `txn_review_status_changed`
 
-Whenever the status of one of your reviews changes, you receive this webhook.
-For banking applications, `pending_provider` is also a possible status in the
-account response and webhook payload: it means the case is with the banking
-provider, not that the account must act.
+Whenever the status of one of your reviews changes, you receive this webhook:
 
 ```json
 {
@@ -312,7 +302,7 @@ For application reviews (`kind`: `banking_application` / `card_application`) the
 
 | HTTP | Code | Solution |
 |---|---|---|
-| 400 | `invalid_status` | The `status` filter must be `in_review`, `info_requested`, `pending_provider`, `released`, `rejected` or `all` |
+| 400 | `invalid_status` | The `status` filter must be `in_review`, `info_requested`, `released`, `rejected` or `all` |
 | 400 | `invalid_range` | Check the `YYYY-MM-DD` format of `from`/`to` |
 | 400 | `invalid_name` | Send the filename in the `name` query param (max 200 chars, no path separators) |
 | 400 | `empty_file` | The file body arrived empty |
@@ -402,12 +392,13 @@ Submitting requested data or uploading a requested file returns the review to
 `in_review` so the reviewer can evaluate the new evidence. It does not create
 a second application or restart the application fee.
 </Accordion>
-<Accordion title="What does `pending_provider` mean?">
-The banking application was submitted and is waiting for the banking provider.
-It is not an instruction to upload documents or submit again. The account
-inbox keeps it visible, the organization default queue omits it, and explicit
-status filtering or export can retrieve it. Review actions return `409` until
-the provider reports a result.
-</Accordion>
 
 </AccordionGroup>
+
+## Destination screening is an admin-only view
+
+For crypto-withdrawal reviews, destination screening is performed before
+approval. The account-facing review response stays neutral and does not expose
+the internal compliance hold or case. Organization administrators with
+`compliance:read` can read the screening state and restricted compliance
+fields from the organization review detail; this is documented in the CBPay Admin transactional firewall guide.

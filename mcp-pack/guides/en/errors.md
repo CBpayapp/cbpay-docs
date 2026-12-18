@@ -321,6 +321,7 @@ part of the replay identity. Read the live status with
 
 | HTTP | `error` | Meaning |
 |---|---|---|
+| 502 | `screening_unavailable` | Address screening is temporarily unavailable; retry the same idempotent request later. |
 | 403 | `compliance_hold` | The operation was held for review and was not processed; no funds were moved. The API message is `this operation was held for review and was not processed; no funds were moved; contact support with the request reference (X-Request-ID)`. The portal shows a copyable reference line with UTC time, error code and short request ID; include it when contacting support. |
 | 403 | `geo_restricted` | The service or the operation is not available for the origin or counterparty jurisdiction |
 | 503 | `compliance_check_unavailable` | The compliance check could not be evaluated and the payout could not be placed in the technical screening queue; retry with the **same** idempotency key. When that queue is available, `POST /v1/payouts` returns `202` with `status: pending` instead. Other validation and security errors keep their own codes |

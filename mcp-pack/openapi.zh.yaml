@@ -14138,13 +14138,12 @@ paths:
       parameters:
       - name: status
         in: query
-        description: '`in_review`、`info_requested`、`pending_provider`、`released`、`rejected`、`dispatch_failed` 或 `all`（为空 = 未决：`in_review` + `info_requested` + 带有有效派发失败的批准，标记为 `needs_action`）。`pending_provider` 表示银行申请正在等待银行服务商，不需要操作。'
+        description: '`in_review`, `info_requested`, `released`, `rejected`, `dispatch_failed` or `all` (empty = open: `in_review` + `info_requested` + approvals with a vigente dispatch failure, flagged `needs_action`).'
         schema:
           type: string
           enum:
           - in_review
           - info_requested
-          - pending_provider
           - released
           - rejected
           - dispatch_failed
@@ -14217,7 +14216,7 @@ paths:
                   summary: Unknown status
                   value:
                     error: invalid_status
-                    message: status must be one of in_review, info_requested, pending_provider, released, rejected, dispatch_failed, all
+                    message: status must be one of in_review, info_requested, released, rejected, dispatch_failed, all
                 invalid_kind:
                   summary: Unknown kind
                   value:
@@ -35265,7 +35264,7 @@ webhooks:
   txn_review_status_changed:
     post:
       summary: 交易审核状态变更
-      description: '账户的一笔操作更改了其审核状态(交易防火墙扣留时为 `in_review`,另有 `info_requested`、`pending_provider`、`released`、`rejected`)。`pending_provider` 表示银行申请正在等待银行服务商，不需要操作。
+      description: '账户的一笔操作更改了其审核状态(交易防火墙扣留时为 `in_review`,另有 `info_requested`、`released`、`rejected`)。
 
         负载刻意保持中性:仅包含状态和操作摘要——绝不包含内部审核原因或合规备注。`rejected` 状态也可能来自组织的审核期限定时扫描(自动拒绝);邮件和审核详情携带标准的期限提示。
 

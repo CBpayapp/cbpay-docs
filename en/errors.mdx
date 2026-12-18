@@ -133,6 +133,7 @@ These codes come from **organization administration surfaces** (the [CBPay Admin
 | `invalid_email` / `invalid_display_name` | Invalid required field |
 | `invalid_characters` | A name or label (`display_name`, contact `alias`, destination `label`, API key `label`) contains HTML or executable script and was rejected; send plain text |
 | `weak_password` | Password fails the policy: minimum 8 characters and not a commonly used one |
+| `turnstile_required` | Human verification is enforced (attack mode): complete the Turnstile challenge and retry with the `turnstile_token` field on register, confirm or social signup |
 | `invalid_role` | Invalid member role |
 | `unknown_org` | Wrong organization slug (use `cbpay`) |
 | `invalid_request` | Missing `country`/`currency` |
@@ -156,6 +157,8 @@ These codes come from **organization administration surfaces** (the [CBPay Admin
 | `invalid_locale` | `PATCH /v1/me` (or register) sent a non-empty locale outside `en` / `es` / `zh`. Empty string stores English. Distinct from `invalid_language` (PDF report `lang`) and from org-admin `invalid_value` on `default_locale` |
 | `invalid_format` | The verification report `format` is not `pdf` or `json` |
 | `batch_too_large` | Contact import with more than 1,000 entries (paginate the upload) |
+| `batch_no_mirror` | Batch `send` requires an existing core banking customer mirror (`POST /v1/banking/customer` first) |
+| `batch_already_tracked` | The verification is already tracked in a batch; use `resubmit` instead of `send` |
 | `invalid_body` | The request body could not be read (binary uploads, webhooks) |
 | `invalid_image` | The avatar body is empty or not a supported image (PNG/JPEG/WebP, max 512 KB) |
 | `invalid_interval` | Subscription `interval` must be `daily`, `weekly`, `monthly` or `yearly` |
@@ -219,6 +222,10 @@ part of the replay identity. Read the live status with
 | 422 | `verification_kind_mismatch` | The verification kind does not match the product (KYC ⇒ person/INDIVIDUAL, KYB ⇒ company/COMPANY) |
 | 422 | `verification_invalid` | You referenced an own-onboarding verification where a third-party one is required |
 | 403 | `company_account_required` | Third-party verification (KYC/KYB links/submissions) is for company accounts only |
+| 400 | `domain_not_allowed` | The domain is not allowed (own apexes and non-public hostnames are rejected) |
+| 404 | `domain_not_found` | No verification domain with that id on your account |
+| 409 | `domain_claimed` | The domain is already registered to another account |
+| 409 | `domain_already_configured` | Your account already has a verification domain (delete it first to replace) |
 | 400 | `invalid_child` | The child invite id is missing — pass the `child_link_id` from `GET /v1/me/verification/children` |
 | 409 | `already_verified` | Onboarding link requested with an already-verified account |
 | 409 | `superseded` | The verification ID is a frozen migrated tombstone; its data is served from the live case | Do not decide, upload evidence, create liveness links, presign/confirm documents, or patch banking intent on the tombstone. Read the response's `migrated_to` ID and operate that live case instead |
@@ -227,6 +234,7 @@ part of the replay identity. Read the live status with
 | 409 | `no_screening` | AML/CFT rescreen/monitoring without a prior screening |
 | 409 | `no_banking_customer` | Classic Banking operation without a generic banking profile (`POST /v1/banking/customer` first); EUR Banking uses the direct virtual-IBAN flow |
 | 400 | `banking_eur_requires_viban` | EUR Banking accounts are opened as virtual IBANs. Request `purpose: "banking_eur"` from Operar EUR instead of creating a generic banking customer |
+| 400 | `banking_gbp_requires_viban` | GBP Banking accounts are opened as virtual IBANs. Request `purpose: "banking_gbp"` from Operar GBP instead of creating a generic banking customer |
 | 409 | `banking_customer_exists` | The account already has a banking profile (one per account) |
 | 409 | `resubmit_rejected_duplicate` | The rejected banking customer duplicates a live one (same identity document) — resubmit the surviving customer instead, or retry with explicit `acknowledge_duplicate` after human review |
 | 409 | `idempotency_conflict` | The same banking profile claim is still pending or the payload changed — keep the same request data and wait for reconciliation |
@@ -317,6 +325,7 @@ part of the replay identity. Read the live status with
 
 | HTTP | `error` | Meaning |
 |---|---|---|
+| 502 | `screening_unavailable` | Address screening is temporarily unavailable; retry the same idempotent request later. |
 | 403 | `compliance_hold` | The operation was held for review and was not processed; no funds were moved. The API message is `this operation was held for review and was not processed; no funds were moved; contact support with the request reference (X-Request-ID)`. The portal shows a copyable reference line with UTC time, error code and short request ID; include it when contacting support. |
 | 403 | `geo_restricted` | The service or the operation is not available for the origin or counterparty jurisdiction |
 | 503 | `compliance_check_unavailable` | The compliance check could not be evaluated and the payout could not be placed in the technical screening queue; retry with the **same** idempotency key. When that queue is available, `POST /v1/payouts` returns `202` with `status: pending` instead. Other validation and security errors keep their own codes |
@@ -514,6 +523,7 @@ endpoints. They are listed here so shared SDKs can keep one error catalog.
 | HTTP | Code | What to do |
 |---:|---|---|
 | 409 | `virtual_iban_limit_reached` | A person already has a virtual IBAN for this purpose. Reuse it; companies are not subject to this per-purpose cap. |
+| 409 | `shared_iban_close_blocked` | The IBAN serves multiple purposes (shared multi-purpose IBAN) and cannot be closed directly — contact support to close it or unlink a purpose. |
 | 409 | `no_fee_charged` | No fee was charged for this virtual IBAN (the first funding IBAN is free). Nothing to refund. |
 | 409 | `wallet_not_ready` | The company wallet is still pending/provisioning. Poll the detail and wait for `active`. |
 | 422 | `virtual_iban_limit_reached` | The person-per-purpose limit was reached while reserving the request. Do not create a second key. |
@@ -674,6 +684,16 @@ The acknowledgement is valid only for the most recent rejection of that
 destination. A retry with the same key but different `options` is an
 `idempotency_conflict` (`409`). Other payout methods and destinations without
 a recent rejection continue through their normal validation and dispatch path.
+
+## Frozen payout quotes
+
+| HTTP | `error` | Meaning and fix |
+|---|---|---|
+| 422 | `quote_expired` | The frozen quote is older than its 3-minute window. Request a new quote with POST /v1/quotes and execute before it expires. |
+| 409 | `quote_consumed` | The quote was already used by a payout (single-use). Request a new quote for the next execution. |
+| 409 | `quote_mismatch` | The payout parameters (country, currency, method, amount or settlement asset) differ from the quoted ones. Match them exactly or request a new quote. |
+| 422 | `too_many_open_quotes` | The account holds 20 live quotes (the cap). Execute or let some expire before quoting again. |
+| 422 | `quote_unsupported` | The corridor is temporarily quotable only at execution price. Omit `quote_id` and execute at the live board. |
 
 ## Authentication attack-hardening errors
 

@@ -588,3 +588,14 @@ curl "https://api.qbank.cl/platform/v1/movements?type=funding&from=2026-07-01&to
 时间、错误代码和短请求 ID。联系支持团队时请提供该引用；不会披露具体的
 合规原因。
 出金限额错误见公开错误参考。
+
+## 加密货币提现的 AML/CFT 可见性
+
+账户侧提现响应继续保持与供应商无关。合规 hold 不会暴露内部原因：
+提现会根据当前状态失败或被保留，账户 API 不会返回合规案件详情。遇到
+5xx 或超时后，不要创建替代提现；读取现有资源，并使用相同的
+`idempotency_key` 重试。
+
+组织管理员可以在组织 review 详情中查看受限字段。有关
+`screening_state`、`compliance_hold` 和 `dispatch_outcome`，请参阅
+CBPay Admin 交易防火墙指南。

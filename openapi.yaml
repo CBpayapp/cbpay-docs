@@ -14150,13 +14150,12 @@ paths:
       parameters:
       - name: status
         in: query
-        description: '`in_review`, `info_requested`, `pending_provider`, `released`, `rejected`, `dispatch_failed` or `all` (empty = open: `in_review` + `info_requested` + approvals with a vigente dispatch failure, flagged `needs_action`). `pending_provider` means a banking application is waiting with the banking provider and is not actionable.'
+        description: '`in_review`, `info_requested`, `released`, `rejected`, `dispatch_failed` or `all` (empty = open: `in_review` + `info_requested` + approvals with a vigente dispatch failure, flagged `needs_action`).'
         schema:
           type: string
           enum:
           - in_review
           - info_requested
-          - pending_provider
           - released
           - rejected
           - dispatch_failed
@@ -14229,7 +14228,7 @@ paths:
                   summary: Unknown status
                   value:
                     error: invalid_status
-                    message: status must be one of in_review, info_requested, pending_provider, released, rejected, dispatch_failed, all
+                    message: status must be one of in_review, info_requested, released, rejected, dispatch_failed, all
                 invalid_kind:
                   summary: Unknown kind
                   value:
@@ -35549,7 +35548,7 @@ webhooks:
   txn_review_status_changed:
     post:
       summary: Transaction review status changed
-      description: "A transaction of the account changed its review status (`in_review` when the transactional firewall holds it, `info_requested`, `pending_provider`, `released`, `rejected`). `pending_provider` means a banking application is waiting with the banking provider and is not actionable.\nThe payload is deliberately neutral: status and operation summary only — internal review reasons or compliance notes are never included. A `rejected` status can also come from the organization's review deadline sweep (automatic rejection); the email and the review detail carry the standard deadline notice.\nEvery delivery includes `X-Webhook-Event`, `X-Webhook-Event-ID`, `X-Webhook-Delivery-ID`, `X-Webhook-Timestamp` and `X-Webhook-Signature = hex(HMAC-SHA256(secret, timestamp + \".\" + body))`. Respond 2xx; up to 5 attempts with incremental backoff."
+      description: "A transaction of the account changed its review status (`in_review` when the transactional firewall holds it, `info_requested`, `released`, `rejected`).\nThe payload is deliberately neutral: status and operation summary only — internal review reasons or compliance notes are never included. A `rejected` status can also come from the organization's review deadline sweep (automatic rejection); the email and the review detail carry the standard deadline notice.\nEvery delivery includes `X-Webhook-Event`, `X-Webhook-Event-ID`, `X-Webhook-Delivery-ID`, `X-Webhook-Timestamp` and `X-Webhook-Signature = hex(HMAC-SHA256(secret, timestamp + \".\" + body))`. Respond 2xx; up to 5 attempts with incremental backoff."
       requestBody:
         content:
           application/json:

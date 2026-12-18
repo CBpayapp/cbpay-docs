@@ -7,13 +7,10 @@ source_url: https://docs.cbpayapp.com/en/changelog
 ---
 ## v2.350 · 1 version - December 18, 2026
 ### v2.350
-**Changed**
+**Added**
 
-- Added the `pending_provider` review status for banking-provider submissions.
-  Account review inboxes include it, while the organization default queue
-  excludes it because no customer action is required. Use an explicit
-  `status=pending_provider` filter to retrieve it, including from exports.
-  Review actions return `409` until the provider reports a result.
+- Added clearer documentation for crypto-withdrawal compliance outcomes. Organization administrators can inspect destination screening state, compliance holds, and terminal dispatch outcomes in the review surfaces; sensitive hold details remain restricted to `compliance:read`.
+- Added the `screening_unavailable` error guidance for address-screening failures. Retry the same idempotent request after the screening service recovers.
 ## v2.349 · 1 version - December 11, 2026
 ### v2.349
 **Changed**

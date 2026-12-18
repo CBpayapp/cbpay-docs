@@ -1,5 +1,5 @@
 {
-  "count": 500,
+  "count": 501,
   "errors": [
     {
       "category": {
@@ -3093,6 +3093,20 @@
         "en": "The payin is credited, but its final event is still being reconciled. Retry with the **same** idempotency key; do not create a new payin",
         "es": "El payin quedó acreditado, pero su evento final todavía se está reconciliando. Reintenta con la **misma** clave de idempotencia; no crees un nuevo payin",
         "zh": "收款已入账，但最终事件仍在核对中。请使用**相同**幂等键重试；不要创建新的收款"
+      }
+    },
+    {
+      "category": {
+        "en": "Compliance (403 / 503)",
+        "es": "Cumplimiento (403 / 503)",
+        "zh": "合规（403 / 503）"
+      },
+      "code": "screening_unavailable",
+      "http": 502,
+      "meaning": {
+        "en": "Address screening is temporarily unavailable; retry the same idempotent request later.",
+        "es": "El screening de direcciones no está disponible temporalmente; reintenta más tarde la misma solicitud idempotente.",
+        "zh": "地址 screening 暂时不可用；稍后使用相同的幂等请求重试。"
       }
     },
     {

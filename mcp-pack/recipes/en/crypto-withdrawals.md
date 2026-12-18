@@ -635,3 +635,16 @@ and your `idempotency_key` was not consumed. The portal shows a copyable
 reference line with UTC time, error code and short request ID. Include it when
 you contact support; the exact compliance reason is not disclosed.
 Money-out limit errors are listed in the public error reference.
+
+## AML/CFT visibility for crypto withdrawals
+
+The account-facing withdrawal response remains provider-neutral. A compliance
+hold is not exposed as an internal reason: the withdrawal is failed or held by
+the platform according to its state, and the API does not reveal compliance
+case details to the account. Do not create a replacement withdrawal after a
+5xx or timeout; read the existing resource and retry with the same
+`idempotency_key`.
+
+Organization administrators can inspect the restricted compliance fields from
+the organization review detail. See the CBPay Admin transactional firewall guide for `screening_state`, `compliance_hold`
+and `dispatch_outcome`.

@@ -6,14 +6,10 @@ description: "Historial de cambios de la API y de esta documentación"
 
 <Update label="18 de diciembre de 2026" description="v2.350 · 1 versión">
 ### v2.350
-**Cambiado**
+**Agregado**
 
-- Se agregó el estado de revisión `pending_provider` para solicitudes enviadas
-  al proveedor bancario. La bandeja de la cuenta lo incluye, mientras la cola
-  predeterminada de la organización lo excluye porque no requiere acción del
-  cliente. Usa `status=pending_provider` para consultarlo, también en
-  exportaciones. Las acciones de la revisión responden `409` hasta que el
-  proveedor informe un resultado.
+- Se documentó con mayor claridad el resultado de compliance en retiros crypto. Los administradores de la organización pueden revisar el estado del screening del destino, los holds de compliance y el resultado terminal del despacho; los detalles sensibles del hold siguen restringidos a `compliance:read`.
+- Se agregó la guía del error `screening_unavailable` para fallas del screening de direcciones. Reintenta la misma solicitud idempotente cuando el servicio se recupere.
 </Update>
 <Update label="11 de diciembre de 2026" description="v2.349 · 1 versión">
 ### v2.349

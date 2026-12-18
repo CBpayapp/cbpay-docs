@@ -672,3 +672,15 @@ al contactar a soporte; la razón exacta de compliance no se informa.
 </AccordionGroup>
 
 Los errores de límites money-out están en la referencia pública de errores.
+
+## Visibilidad AML/CFT de los retiros crypto
+
+La respuesta del retiro para la cuenta sigue siendo neutral respecto del
+proveedor. Un hold de compliance no expone el motivo interno: el retiro queda
+fallido o retenido según su estado, y la API no muestra los detalles del caso a
+la cuenta. No crees un retiro de reemplazo después de un 5xx o timeout; lee el
+recurso existente y reintenta con la misma `idempotency_key`.
+
+Los administradores de la organización pueden revisar los campos restringidos
+en el detalle de la review de la organización. Consulta la guía del firewall transaccional de CBPay Admin para
+`screening_state`, `compliance_hold` y `dispatch_outcome`.

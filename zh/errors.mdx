@@ -114,6 +114,7 @@ description: "错误格式与完整的错误码目录"
 | `invalid_email` / `invalid_display_name` | 必填字段无效 |
 | `invalid_characters` | 名称或标签（`display_name`、联系人 `alias`、目的地或 API 密钥 `label`）包含 HTML 或可执行脚本，已被拒绝；请发送纯文本 |
 | `weak_password` | 密码不符合策略：至少 8 个字符且不得为常见密码 |
+| `turnstile_required` | 需要人工验证（攻击模式）：完成 Turnstile 验证后，用 `turnstile_token` 字段重试注册、确认或社交注册 |
 | `invalid_role` | 成员角色无效 |
 | `unknown_org` | 组织 slug 错误（应使用 `cbpay`） |
 | `invalid_request` | 缺少 `country`/`currency` |
@@ -139,6 +140,8 @@ description: "错误格式与完整的错误码目录"
 | `invalid_locale` | `PATCH /v1/me`（或注册）发送了非空且不属于 `en` / `es` / `zh` 的 locale。空字符串会存为英语。不同于 `invalid_language`（PDF 报告的 `lang`），也不同于组织管理员在 `default_locale` 上的 `invalid_value` |
 | `invalid_format` | 验证报告的 `format` 不是 `pdf` 或 `json` |
 | `batch_too_large` | 联系人导入超过 1,000 条（请分批上传） |
+| `batch_no_mirror` | 批次 send 需要已存在的核心银行客户镜像（先调用 `POST /v1/banking/customer`） |
+| `batch_already_tracked` | 该验证已在批次中被跟踪；请使用 `resubmit` 而不是 `send` |
 | `invalid_body` | 无法读取请求体（二进制上传、webhook） |
 | `invalid_image` | 头像请求体为空或不是支持的图片格式（PNG/JPEG/WebP，最大 512 KB） |
 | `invalid_interval` | 订阅的 `interval` 必须是 `daily`、`weekly`、`monthly` 或 `yearly` |
@@ -197,6 +200,10 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 | 422 | `verification_kind_mismatch` | 验证类型与产品不匹配（KYC ⇒ person/INDIVIDUAL，KYB ⇒ company/COMPANY） |
 | 422 | `verification_invalid` | 在需要第三方验证的场景引用了自身入驻的验证 |
 | 403 | `company_account_required` | 第三方验证（KYC/KYB 链接/提交）仅限企业账户 |
+| 400 | `domain_not_allowed` | 该域名不允许（自有 apex 与非公开主机名会被拒绝） |
+| 404 | `domain_not_found` | 你的账户下没有该 id 的验证域名 |
+| 409 | `domain_claimed` | 该域名已注册到其他账户 |
+| 409 | `domain_already_configured` | 你的账户已有验证域名（替换请先删除） |
 | 400 | `invalid_child` | 缺少子邀请 ID — 请传入 `GET /v1/me/verification/children` 返回的 `child_link_id` |
 | 409 | `already_verified` | 使用已通过验证的账户请求了入驻链接 |
 | 409 | `superseded` | 验证 ID 是冻结的迁移墓碑；读取内容来自活跃案件 | 不要在墓碑上作出决定、上传证据、创建活体链接、预签名/确认文档或 PATCH banking intent。读取 `migrated_to` 并操作活跃案件 |
@@ -205,6 +212,7 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 | 409 | `no_screening` | 在没有先行筛查的情况下发起 AML/CFT 重新筛查/监控 |
 | 409 | `no_banking_customer` | 传统 Banking 操作没有通用 banking profile（先调用 `POST /v1/banking/customer`）；EUR Banking 走直接虚拟 IBAN 流程 |
 | 400 | `banking_eur_requires_viban` | EUR Banking 账户通过虚拟 IBAN 开立。请在 Operar EUR 中请求 `purpose: "banking_eur"`，不要创建通用 banking customer |
+| 400 | `banking_gbp_requires_viban` | GBP Banking 账户通过虚拟 IBAN 开立。请在 Operar GBP 中请求 `purpose: "banking_gbp"`，不要创建通用 banking customer |
 | 409 | `banking_customer_exists` | 该账户已有银行账户资料（每个账户仅限一个） |
 | 409 | `resubmit_rejected_duplicate` | 被拒绝的银行客户与一个有效客户重复（同一身份证件）——请重新提交存续客户，或经人工审核后使用显式的 `acknowledge_duplicate` 重试 |
 | 409 | `idempotency_conflict` | 同一 banking profile claim 仍为 pending 或 payload 已变化——保持相同请求并等待核对 |
@@ -293,6 +301,7 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 
 | HTTP | `error` | 含义 |
 |---|---|---|
+| 502 | `screening_unavailable` | 地址 screening 暂时不可用；稍后使用相同的幂等请求重试。 |
 | 403 | `compliance_hold` | 该操作已被保留审核且未被处理；没有资金移动。API 消息为 `this operation was held for review and was not processed; no funds were moved; contact support with the request reference (X-Request-ID)`。门户会显示可复制的引用行，其中包含 UTC 时间、错误代码和短请求 ID；联系支持团队时请一并提供。 |
 | 403 | `geo_restricted` | 该服务或操作不适用于发起方或交易对手所在的司法辖区 |
 | 503 | `compliance_check_unavailable` | 合规校验无法完成，且 payout 无法写入技术筛查队列；请使用**相同**幂等键重试。队列可用时，`POST /v1/payouts` 会返回 `202` 且资源为 `status: pending`。其他校验和安全错误仍使用各自代码 |
@@ -475,6 +484,7 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 | HTTP | 代码 | 处理 |
 |---:|---|---|
 | 409 | `virtual_iban_limit_reached` | 个人账户该 purpose 已有虚拟 IBAN；请复用它，企业不受同样的 purpose 上限。 |
+| 409 | `shared_iban_close_blocked` | 该 IBAN 服务于多个用途（共享多用途 IBAN），无法直接关闭——请联系支持关闭或解绑某个用途。 |
 | 409 | `no_fee_charged` | 该虚拟 IBAN 未收费（首个注资免费），无需退款。 |
 | 409 | `wallet_not_ready` | 钱包仍为 `pending`/`provisioning`；读取详情直到变为 `active`。 |
 | 422 | `virtual_iban_limit_reached` | 预留时达到个人账户的 purpose 上限；不要创建第二个 key。 |
@@ -633,6 +643,16 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 确认值只对该目的地最近一次拒绝有效。使用相同幂等键但修改
 `options` 会返回 `idempotency_conflict`（`409`）。其他 payout 方式以及没有
 近期拒绝记录的目的地继续走正常的校验和发送流程。
+
+## 冻结 payout 报价
+
+| HTTP | `error` | 含义与处理 |
+|---|---|---|
+| 422 | `quote_expired` | 冻结报价已超过 3 分钟窗口。请用 POST /v1/quotes 申请新报价，并在过期前执行。 |
+| 409 | `quote_consumed` | 该报价已被一笔 payout 使用（一次性）。下次执行请申请新报价。 |
+| 409 | `quote_mismatch` | payout 参数（country、currency、method、amount 或 settlement asset）与报价不一致。请完全对齐或申请新报价。 |
+| 422 | `too_many_open_quotes` | 账户已有 20 个有效报价（上限）。请先执行或等待部分过期后再报价。 |
+| 422 | `quote_unsupported` | 该通道暂仅支持执行价。请省略 `quote_id`，按实时牌价执行。 |
 
 ## 身份验证抗攻击加固错误
 
