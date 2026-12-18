@@ -5,12 +5,24 @@ slug: zh/changelog
 lang: zh
 source_url: https://docs.cbpayapp.com/zh/changelog
 ---
-## v2.350 · 1 个版本 - 2026年12月18日
-### v2.350
+## v2.352 · 2 个版本 - 2026年12月18日
+### v2.352
 **新增**
 
 - 补充了加密货币提现合规结果的文档。组织管理员可以在 review 页面查看目的地址的 screening 状态、合规 hold 和最终 dispatch 结果；敏感的 hold 详情仍仅限 `compliance:read`。
 - 补充地址 screening 失败时的 `screening_unavailable` 错误说明。服务恢复后，请使用相同的幂等请求重试。
+### v2.351
+**变更**
+- `POST /v1/transfers` 现在会在解析收款人之前检查可用余额。无法解析的
+  目标统一使用 `404 recipient_not_found`；已撤销的
+  `recipient_unavailable` 和 `recipient_ambiguous` 不再返回。短时间内
+  出现多个无法解析的收款人后，客户端会收到 `429 too_many_attempts`，并
+  必须遵守 `Retry-After`。
+## v2.350 · 1 个版本 - 2026年12月17日
+### v2.350
+**修复**
+- Qscore 异议查询现在按账户隔离：每个账户只能列出和读取自己发起的异议。
+  其他账户拥有的异议返回标准的 `404 not_found` 响应。
 ## v2.349 · 1 个版本 - 2026年12月11日
 ### v2.349
 **变更**

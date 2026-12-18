@@ -135,7 +135,20 @@ Response `201` — the transfer is **synchronous and immediate**:
 }
 ```
 
-Replay with the same `idempotency_key` — `200` with the original transfer:
+Replay with the same `idempotency_key` — `200` with the original transfer.
+The replay returns the original response with `idempotency_hit: true` without
+re-checking the balance or recipient. Payment links keep their own validation
+errors (`already_paid`, `checkout_expired`, `checkout_amount_mismatch`,
+`idempotency_conflict`). For a normal transfer, the processing order is
+idempotent replay, available balance, abuse budget, and only then recipient
+resolution. Therefore `402 insufficient_funds` is evaluated before recipient
+errors, `self_transfer`, `contact_not_linked`, `invalid_phone` and
+`recipient_required`.
+
+After several unresolved recipients in a short period, the API returns
+`429 too_many_attempts` and a `Retry-After` header in seconds. Respect that
+header before trying again. Idempotent replays and payment-link payments are
+not subject to this unresolved-recipient limit.
 
 ```json
 {
@@ -152,8 +165,11 @@ sides see the movement in their history (`transfer_out` / `transfer_in`).
 > **Note**
 Every transfer saves the recipient as a [contact](https://docs.cbpayapp.com/en/guides/contacts)
 automatically (send `"save_contact": false` to skip it). For safety,
-`to_phone` only resolves accounts with an **OTP-verified** phone; if more
-than one account shares the number it answers `422 recipient_ambiguous`.
+`to_phone` only resolves accounts with an **OTP-verified** phone. If the
+destination cannot be resolved for any supported identifier (email, alias, QR,
+phone or account ID), including an ambiguous phone or an account that cannot
+receive transfers, the API returns `404 recipient_not_found` with
+`recipient not found or unable to receive transfers`.
 ## Querying transfers
 
 List your account's transfers (sent and received), with pagination and date
@@ -193,10 +209,9 @@ Each row carries `direction` (`sent` or `received`) from your perspective.
 | 400 | `invalid_phone` | `to_phone` could not be normalized to E.164 |
 | 400 | `self_transfer` | Source and destination are the same account |
 | 402 | `insufficient_funds` | Not enough available balance in that currency |
-| 404 | `recipient_not_found` | The email/ID does not match a CBPay account, or no verified phone matches |
-| 422 | `recipient_ambiguous` | More than one account shares that phone (use `to_account_id` or `to_email`) |
+| 404 | `recipient_not_found` | The destination cannot be resolved by email, alias, QR, phone or account ID; this also covers ambiguous phones and accounts that cannot receive |
 | 422 | `contact_not_linked` | The contact has no linked CBPay account |
-| 422 | `recipient_unavailable` | The destination account is blocked/closed |
+| 429 | `too_many_attempts` | Several unresolved recipients were attempted in a short period; wait for the seconds in `Retry-After` before retrying |
 ## FAQ
 
 #### Do internal transfers cost anything?
@@ -210,9 +225,8 @@ No — transfers are instantaneous and irreversible. If you sent to the wrong
 account, coordinate the return with the counterparty.
 #### How does sending by phone work?
 `to_phone` only resolves **verified** phone numbers of your organization.
-An unverified or unknown number answers 404; if more than one account
-matches you get `recipient_ambiguous` (422) — use `to_alias` or the account
-ID instead.
+An unverified, unknown or ambiguous number answers `404 recipient_not_found`.
+Use `to_alias` or the account ID when you know the destination.
 #### What are to_alias and to_qr_token?
 Alternative recipients: the account's immutable alias and its profile QR
 token (`GET /v1/me/qr`). All resolve within your organization only.

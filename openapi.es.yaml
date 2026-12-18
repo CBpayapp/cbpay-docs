@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.350'
+  version: '2.351'
   description: 'CBPay es una plataforma de pagos multimoneda: payouts y cobros fiat
 
     en toda América Latina, transferencias internas, fondeo y retiros
@@ -22736,11 +22736,7 @@ paths:
       - Qscore
       summary: Obtener una disputa
       operationId: getQscoreDispute
-      description: 'Devuelve el detalle y el estado actual de una disputa ARCO de tu
-
-        cuenta. Una disputa de otra cuenta devuelve `404 not_found` (aislamiento por
-
-        cuenta).'
+      description: Devuelve el detalle y estado actual de una disputa ARCO abierta por tu cuenta. Una credencial de administrador puede pasar `account_id` para acotar la consulta. Una disputa de otra cuenta, o de una cuenta protegida por el escudo god cuando consulta un administrador sin rol god, responde `404 not_found` con la misma respuesta que una disputa inexistente.
       parameters:
       - name: id
         in: path
@@ -22748,6 +22744,13 @@ paths:
         schema:
           type: string
         example: 6a1c4e92-3b7d-4f51-9e82-1c7f3a5d8b64
+      - name: account_id
+        in: query
+        required: false
+        description: Optional account scope for an org-admin credential.
+        schema:
+          type: string
+        example: 4a9c2e71-8b3d-4f2a-9c1e-5d7b2a8f3e41
       responses:
         '200':
           description: Detalle de la disputa.
@@ -22774,7 +22777,7 @@ paths:
             application/json:
               example:
                 error: not_found
-                message: not found
+                message: resource not foundnot found
   /v1/qscore/fraud/reports:
     post:
       tags:
@@ -24293,21 +24296,7 @@ paths:
       - Qscore
       summary: Listar disputas del sujeto (ARCO)
       operationId: listQscoreSubjectDisputes
-      description: 'Lista las disputas ARCO abiertas para un sujeto (derechos del
-
-        titular de los datos: rectificación y cancelación de datos crediticios).
-
-        Filtrable por `status` (`open`, `under_review`, `resolved_corrected`,
-
-        `resolved_rejected`). El ciclo de vida de la disputa se opera desde el panel
-
-        org admin o por tu organización vía `PATCH /v1/org/qscore/disputes/{id}`;
-
-        cada cambio se notifica al solicitante por email. Una disputa resuelta jamás
-
-        borra el registro disputado: la corrección es un registro nuevo que lo
-
-        reemplaza.'
+      description: Lista solo las disputas ARCO abiertas por tu cuenta. Una credencial de administrador puede listar las disputas de toda la organización y filtrar por `account_id`; los administradores sin rol god no ven las disputas abiertas por cuentas protegidas por el escudo god. `page=0` se trata como la página 1. Una disputa de otra cuenta responde `404 not_found`. La organización gestiona el ciclo de vida y una disputa resuelta nunca elimina el registro disputado.
       parameters:
       - name: docID
         in: path
@@ -30641,7 +30630,7 @@ paths:
       - Transferencias
       operationId: createTransfer
       summary: Crear una transferencia interna
-      description: 'Mueve saldo entre dos cuentas CBPay, de forma atómica y siempre gratuita — funciona cualquier combinación: persona a persona, persona a empresa, empresa a persona o empresa a empresa. Funciona con los doce saldos virtuales (USD, USDT, USDC, USDCE, BTC, GOLD, SILVER, PLATINUM, BOB, MXN, ARS y CLP) y siempre entre saldos de la **misma moneda** (sin conversión). El destino se resuelve por `to_account_id`, `to_email`, `to_phone` (solo teléfonos verificados por OTP) o `to_contact_id`. Cada transferencia guarda al destinatario como contacto automáticamente (desactívalo con `save_contact: false`). Los suscriptores de webhooks del receptor reciben `transfer_received`.'
+      description: 'Crea una transferencia interna. En transferencias normales, un reintento idempotente devuelve `200` con la transferencia original e `idempotency_hit: true` sin volver a revisar saldo ni destinatario; en otro caso, el saldo disponible se revisa antes de resolver el destinatario. Por eso el saldo insuficiente responde `402 insufficient_funds` antes de los errores del destinatario, `self_transfer`, `contact_not_linked`, `invalid_phone` o `recipient_required`. Todo destino no resuelto (email, alias, QR, teléfono o ID de cuenta), incluidos teléfonos ambiguos y cuentas que no pueden recibir, responde `404 recipient_not_found` con el mensaje `recipient not found or unable to receive transfers`. Tras varios destinatarios no resueltos en un período corto, responde `429 too_many_attempts` con `Retry-After` en segundos; no dependas de umbrales no documentados. Los links de cobro deciden el destino y mantienen sus propias validaciones.'
       parameters:
       - $ref: '#/components/parameters/idempotencyKeyHeader'
       requestBody:
@@ -30661,7 +30650,7 @@ paths:
                   format: email
                 to_phone:
                   type: string
-                  description: Teléfono E.164 de la cuenta destino. Solo resuelven cuentas con el teléfono verificado por OTP (si no, 404 recipient_not_found; 422 recipient_ambiguous si más de una cuenta comparte el número).
+                  description: Teléfono E.164 de la cuenta destino. Solo resuelven cuentas con el teléfono verificado por OTP; un teléfono desconocido o ambiguo responde 404 recipient_not_found.
                 to_contact_id:
                   type: string
                   format: uuid
@@ -30784,15 +30773,19 @@ paths:
               example:
                 error: recipient_not_found
                 message: no account matches that email
-        '422':
-          description: El destino no puede recibir transferencias (`recipient_unavailable`).
+        '429':
+          description: too_many_attempts after several unresolved recipients in a short period. Respect Retry-After seconds.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
-                error: recipient_unavailable
-                message: destination account cannot receive transfers
+                error: too_many_attempts
+                message: too many transfers to recipients that could not be found; wait and retry later
           x-money-out-errors:
           - amount_below_minimum
           - amount_above_maximum

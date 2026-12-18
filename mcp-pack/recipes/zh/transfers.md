@@ -124,7 +124,17 @@ curl -X POST https://api.qbank.cl/platform/v1/transfers \
 }
 ```
 
-使用相同的 `idempotency_key` 重放 — 返回 `200` 及原始转账记录：
+使用相同的 `idempotency_key` 重试 — `200` 返回原始转账。
+重试会返回带有 `idempotency_hit: true` 的原始响应，不会再次检查余额或
+收款人。收款链接保留自己的校验错误（`already_paid`、
+`checkout_expired`、`checkout_amount_mismatch`、`idempotency_conflict`）。
+普通转账的顺序是幂等重试、可用余额、滥用预算，最后才解析收款人。因此
+`402 insufficient_funds` 会先于收款人错误、`self_transfer`、
+`contact_not_linked`、`invalid_phone` 和 `recipient_required` 评估。
+
+在短时间内出现多个无法解析的收款人后，API 返回 `429 too_many_attempts`
+和以秒为单位的 `Retry-After` 响应头。再次尝试前请遵守该响应头。幂等
+重试和收款链接支付不受此未解析收款人限制。
 
 ```json
 {
@@ -138,7 +148,7 @@ curl -X POST https://api.qbank.cl/platform/v1/transfers \
 收款方可通过 `transfer_received` webhook 收到通知，双方都会在各自的历史记录中看到这笔流水（`transfer_out` / `transfer_in`）。
 
 > **注**
-每笔转账都会自动将收款人保存为[联系人](https://docs.cbpayapp.com/zh/guides/contacts)（发送 `"save_contact": false` 可跳过）。出于安全考虑，`to_phone` 只解析手机号经过 **OTP 验证**的账户；如果多个账户共用同一号码，会返回 `422 recipient_ambiguous`。
+每笔转账都会自动将收款人保存为[联系人](https://docs.cbpayapp.com/zh/guides/contacts)（发送 `"save_contact": false` 可跳过）。出于安全考虑，`to_phone` 只解析手机号经过 **OTP 验证**的账户。如果通过任何支持的标识符（邮箱、别名、QR、手机号或账户 ID）都无法解析目标，包括手机号有多个匹配账户或账户无法收款，API 都返回 `404 recipient_not_found`，消息为 `recipient not found or unable to receive transfers`。
 ## 查询转账
 
 列出你账户的转账记录（发出和收到），支持分页和日期筛选：
@@ -174,10 +184,9 @@ curl https://api.qbank.cl/platform/v1/transfers/77b1… \
 | 400 | `invalid_phone` | `to_phone` 无法规范化为 E.164 格式 |
 | 400 | `self_transfer` | 源账户与目标账户相同 |
 | 402 | `insufficient_funds` | 该币种可用余额不足 |
-| 404 | `recipient_not_found` | 邮箱/ID 未匹配到 CBPay 账户，或没有匹配的已验证手机号 |
-| 422 | `recipient_ambiguous` | 多个账户共用该手机号（请使用 `to_account_id` 或 `to_email`） |
+| 404 | `recipient_not_found` | 无法通过邮箱、别名、QR、手机号或账户 ID 解析目标；也包括手机号有多个匹配账户及账户无法收款的情况 |
 | 422 | `contact_not_linked` | 该联系人未关联 CBPay 账户 |
-| 422 | `recipient_unavailable` | 目标账户已被冻结/关闭 |
+| 429 | `too_many_attempts` | 短时间内出现多个无法解析的收款人；请等待 `Retry-After` 指定的秒数后再试 |
 ## 常见问题
 
 #### 内部转账有费用吗？
@@ -189,8 +198,8 @@ curl https://api.qbank.cl/platform/v1/transfers/77b1… \
 不可以 —— 转账即时且不可逆。如果转错了账户，请与对方协调退回。
 #### 按手机号发送是如何运作的？
 `to_phone` 只解析你组织内**已验证**的手机号。未验证或未知的号码返回
-404；如果多个账户匹配则返回 `recipient_ambiguous`（422）—— 改用
-`to_alias` 或账户 ID。
+未验证、未知或有多个匹配账户的号码都返回 `404 recipient_not_found`。
+如果知道目标，请改用 `to_alias` 或账户 ID。
 #### to_alias 和 to_qr_token 是什么？
 替代收款方式：账户的不可变别名和其个人资料 QR 令牌
 （`GET /v1/me/qr`）。全部只在你的组织内解析。
