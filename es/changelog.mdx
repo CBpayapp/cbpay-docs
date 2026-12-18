@@ -4,7 +4,19 @@ icon: "clock-rotate-left"
 description: "Historial de cambios de la API y de esta documentación"
 ---
 
-<Update label="18 de diciembre de 2026" description="v2.353 · 3 versiones">
+<Update label="18 de diciembre de 2026" description="v2.354 · 4 versiones">
+### v2.354
+**Agregado**
+
+- Las entregas Batch ahora validan las restricciones jurisdiccionales al
+  enviar y devuelven `422 prohibited_jurisdiction` cuando la nacionalidad
+  enviada está restringida para ese flujo Batch. La revisión de la cuenta
+  sigue visible para el rechazo y reembolso humano normal; esto no desactiva
+  la plataforma para esas nacionalidades.
+- Se agregaron límites del cliente antes del commit de Batch, con respuestas
+  accionables `422 batch_limits`: 100 referencias documentales por fila,
+  200 MiB totales por fila, manifiestos de 32 MiB, imágenes de 20 MP y
+  50 MiB por archivo.
 ### v2.353
 **Agregado**
 
