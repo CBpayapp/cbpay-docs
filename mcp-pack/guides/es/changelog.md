@@ -5,12 +5,25 @@ slug: es/changelog
 lang: es
 source_url: https://docs.cbpayapp.com/es/changelog
 ---
-## v2.350 · 1 versión - 18 de diciembre de 2026
-### v2.350
+## v2.352 · 2 versiones - 18 de diciembre de 2026
+### v2.352
 **Agregado**
 
 - Se documentó con mayor claridad el resultado de compliance en retiros crypto. Los administradores de la organización pueden revisar el estado del screening del destino, los holds de compliance y el resultado terminal del despacho; los detalles sensibles del hold siguen restringidos a `compliance:read`.
 - Se agregó la guía del error `screening_unavailable` para fallas del screening de direcciones. Reintenta la misma solicitud idempotente cuando el servicio se recupere.
+### v2.351
+**Cambiado**
+- `POST /v1/transfers` ahora revisa el saldo disponible antes de resolver al
+  destinatario. Los destinos no resolubles usan `404 recipient_not_found`;
+  los códigos retirados `recipient_unavailable` y `recipient_ambiguous` ya no
+  se emiten. Tras varios destinatarios no resueltos en un período corto, el
+  cliente recibe `429 too_many_attempts` y debe respetar `Retry-After`.
+## v2.350 · 1 versión - 17 de diciembre de 2026
+### v2.350
+**Corregido**
+- Las lecturas de disputas Qscore ahora quedan aisladas por cuenta: cada cuenta
+  lista y lee solo las disputas que abrió. Una disputa de otra cuenta responde
+  con el `404 not_found` estándar.
 ## v2.349 · 1 versión - 11 de diciembre de 2026
 ### v2.349
 **Cambiado**

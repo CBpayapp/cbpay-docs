@@ -187,7 +187,7 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 | 404 | `country_not_found` | 未知的 ISO 3166-1 alpha-2 国家/地区代码（城市目录） |
 | 404 | `bank_not_found` | 该 routing number 或 SWIFT/BIC 不在嵌入式银行目录中——payout/交易对手表单保持手动填写 |
 | 404 | `postal_code_not_found` | 未知邮政编码，或该国家/地区没有数据集（邮政编码查询）——地址字段保持手动填写 |
-| 404 | `recipient_not_found` | 转账目标不存在 |
+| 404 | `recipient_not_found` | 无法通过邮箱、别名、QR、手机号或账户 ID 解析目标；也包括手机号有多个匹配账户及账户无法收款的情况 |
 | 404 | `verification_not_found` | 账户尚未提交任何验证（在完成入驻前调用 `GET /v1/me/verification/report`） |
 | 409 | `duplicate` | 资源已存在 |
 | 409 | `receipt_not_available` | 技术筛查等待期间或扣款前筛查失败后，payout 暂无回执；请等待最终财务状态 |
@@ -226,9 +226,9 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 | 409 | `core_charge_terminal` | 底层银行卡扣款已经处于最终状态，因此平台不会再次入账 —— 读取当前 payin/扣款状态，切勿创建第二笔扣款 |
 | 503 | `card_reuse_unavailable` | 平台无法核对现有的开放银行卡收款。请使用**相同**幂等键重试原始请求；不要创建第二笔收款 |
 | 503 | `core_reuse_unavailable` | core 未返回完整且可恢复的银行卡会话。请使用**相同**幂等键重试原始请求 |
-| 422 | `recipient_unavailable` | 目标账户无法接收 |
-| 422 | `recipient_ambiguous` | 多个账户共用该 `to_phone` 号码（请使用 `to_account_id` 或 `to_email`） |
+
 | 422 | `contact_not_linked` | 该联系人没有可转账的已关联 CBPay 账户 |
+| 429 | `too_many_attempts` | 短时间内出现多个无法解析的收款人；请等待 `Retry-After` 指定的秒数后再试 |
 | 422 | `no_saved_destination` | 该联系人在该通道/链上没有已保存的目标 |
 | 422 | `wallet_limit_reached` | 该账户在此网络+资产组合下已持有对应钱包（充值钱包：所有账户；[隔离钱包](https://docs.cbpayapp.com/zh/guides/segregated-wallets)：个人账户） |
 | 422 | `insufficient_gas` | [独立钱包](https://docs.cbpayapp.com/zh/guides/segregated-wallets)没有支付网络费所需的原生 gas（TRX/ETH）；请为该地址充值后重试 |

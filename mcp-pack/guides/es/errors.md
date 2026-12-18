@@ -189,7 +189,7 @@ de la identidad del replay. Consulta el estado vivo con
 | 404 | `country_not_found` | Código de país ISO 3166-1 alpha-2 desconocido (catálogo de ciudades) |
 | 404 | `bank_not_found` | El routing number o SWIFT/BIC no está en el directorio bancario embebido — el formulario de payout/contraparte sigue manual |
 | 404 | `postal_code_not_found` | Código postal desconocido, o un país sin dataset (lookup por código postal) — los campos de dirección siguen manuales |
-| 404 | `recipient_not_found` | Destino de transferencia inexistente |
+| 404 | `recipient_not_found` | El destino no se puede resolver por email, alias, QR, teléfono o ID de cuenta; también cubre teléfonos ambiguos y cuentas que no pueden recibir |
 | 404 | `verification_not_found` | La cuenta aún no tiene ninguna verificación enviada (`GET /v1/me/verification/report` antes del onboarding) |
 | 409 | `duplicate` | El recurso ya existe |
 | 409 | `receipt_not_available` | El comprobante del payout no está disponible mientras espera el screening técnico o después de un fallo antes del débito; espera un estado financiero final |
@@ -230,9 +230,9 @@ de la identidad del replay. Consulta el estado vivo con
 | 409 | `core_charge_terminal` | El cobro de tarjeta subyacente ya tiene un estado final, por lo que la plataforma no lo volverá a acreditar — lee el estado actual del payin/cobro y no crees un segundo cobro |
 | 503 | `card_reuse_unavailable` | La plataforma no pudo verificar un cobro con tarjeta abierto existente. Reintenta la solicitud original con la **misma** clave de idempotencia; no crees un segundo cobro |
 | 503 | `core_reuse_unavailable` | El core no devolvió una sesión de tarjeta completa y recuperable. Reintenta la solicitud original con la **misma** clave de idempotencia |
-| 422 | `recipient_unavailable` | La cuenta destino no puede recibir |
-| 422 | `recipient_ambiguous` | Más de una cuenta comparte el teléfono de `to_phone` (usa `to_account_id` o `to_email`) |
+
 | 422 | `contact_not_linked` | El contacto no tiene cuenta CBPay asociada para transferirle |
+| 429 | `too_many_attempts` | Se intentaron varios destinatarios no resueltos en un período corto; espera los segundos indicados en `Retry-After` antes de reintentar |
 | 422 | `no_saved_destination` | El contacto no tiene destino guardado para ese corredor/chain |
 | 422 | `wallet_limit_reached` | La cuenta ya tiene su wallet de esa combinación red+activo (depósito: todas las cuentas; [segregadas](https://docs.cbpayapp.com/es/guides/segregated-wallets): personas) |
 | 422 | `insufficient_gas` | La [wallet segregada](https://docs.cbpayapp.com/es/guides/segregated-wallets) no tiene gas nativo (TRX/ETH) para el fee de red; fondea la dirección y reintenta |

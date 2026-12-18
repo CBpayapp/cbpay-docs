@@ -1,5 +1,5 @@
 {
-  "count": 501,
+  "count": 499,
   "errors": [
     {
       "category": {
@@ -1690,9 +1690,9 @@
       "code": "recipient_not_found",
       "http": 404,
       "meaning": {
-        "en": "Transfer destination does not exist",
-        "es": "Destino de transferencia inexistente",
-        "zh": "转账目标不存在"
+        "en": "The destination cannot be resolved by email, alias, QR, phone or account ID; this also covers ambiguous phones and accounts that cannot receive",
+        "es": "El destino no se puede resolver por email, alias, QR, teléfono o ID de cuenta; también cubre teléfonos ambiguos y cuentas que no pueden recibir",
+        "zh": "无法通过邮箱、别名、QR、手机号或账户 ID 解析目标；也包括手机号有多个匹配账户及账户无法收款的情况"
       }
     },
     {
@@ -2225,34 +2225,6 @@
         "en": "The core did not return a complete recoverable card session. Retry the original request with the **same** idempotency key",
         "es": "El core no devolvió una sesión de tarjeta completa y recuperable. Reintenta la solicitud original con la **misma** clave de idempotencia",
         "zh": "core 未返回完整且可恢复的银行卡会话。请使用**相同**幂等键重试原始请求"
-      }
-    },
-    {
-      "category": {
-        "en": "Money and state (402 / 404 / 409 / 422 / 429)",
-        "es": "Dinero y estado (402 / 404 / 409 / 422 / 429)",
-        "zh": "资金与状态（402 / 404 / 409 / 422 / 429）"
-      },
-      "code": "recipient_unavailable",
-      "http": 422,
-      "meaning": {
-        "en": "The destination account cannot receive",
-        "es": "La cuenta destino no puede recibir",
-        "zh": "目标账户无法接收"
-      }
-    },
-    {
-      "category": {
-        "en": "Money and state (402 / 404 / 409 / 422 / 429)",
-        "es": "Dinero y estado (402 / 404 / 409 / 422 / 429)",
-        "zh": "资金与状态（402 / 404 / 409 / 422 / 429）"
-      },
-      "code": "recipient_ambiguous",
-      "http": 422,
-      "meaning": {
-        "en": "More than one account shares the `to_phone` number (use `to_account_id` or `to_email`)",
-        "es": "Más de una cuenta comparte el teléfono de `to_phone` (usa `to_account_id` o `to_email`)",
-        "zh": "多个账户共用该 `to_phone` 号码（请使用 `to_account_id` 或 `to_email`）"
       }
     },
     {

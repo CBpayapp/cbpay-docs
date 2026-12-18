@@ -486,7 +486,16 @@ curl -X POST "https://api.qbank.cl/platform/v1/qscore/subjects/11111111-1/disput
 }
 ```
 
-Dispute lifecycle: `open` → `under_review` → `resolved_corrected` | `resolved_rejected` (final). List them with `GET /v1/qscore/subjects/{doc_id}/disputes?country=CL&status=open` (paginated) and read one with `GET /v1/qscore/disputes/{dispute_id}`. Resolution is handled by your org admin from the admin panel.
+Dispute lifecycle: `open` → `under_review` → `resolved_corrected` | `resolved_rejected` (final). Your account can list only the ARCO disputes it opened, using `GET /v1/qscore/subjects/{doc_id}/disputes?country=CL&status=open&page=1&page_size=50`; `meta.total` counts only those disputes. `page=0` is treated as page 1. You can read only your own disputes with `GET /v1/qscore/disputes/{dispute_id}`. If another account opened the dispute, the API returns the same `404 not_found` response as for an unknown dispute:
+
+```json
+{
+  "error": "not_found",
+  "message": "resource not found"
+}
+```
+
+Resolution is handled by your org admin from the admin panel.
 
 ## 9. Monitoring
 

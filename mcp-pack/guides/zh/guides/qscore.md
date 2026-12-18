@@ -468,7 +468,16 @@ curl -X POST "https://api.qbank.cl/platform/v1/qscore/subjects/11111111-1/disput
 }
 ```
 
-异议生命周期：`open` → `under_review` → `resolved_corrected` | `resolved_rejected`（最终）。使用 `GET /v1/qscore/subjects/{doc_id}/disputes?country=CL&status=open` 列出（分页），使用 `GET /v1/qscore/disputes/{dispute_id}` 读取单个。异议由您的组织管理员在管理面板中处理。
+异议生命周期：`open` → `under_review` → `resolved_corrected` | `resolved_rejected`（最终）。您的账户只能列出自己发起的 ARCO 异议，使用 `GET /v1/qscore/subjects/{doc_id}/disputes?country=CL&status=open&page=1&page_size=50`；`meta.total` 只统计这些异议。`page=0` 会按第 1 页处理。您只能读取自己发起的异议，使用 `GET /v1/qscore/disputes/{dispute_id}`。如果异议由其他账户发起，API 会返回与不存在异议相同的 `404 not_found`：
+
+```json
+{
+  "error": "not_found",
+  "message": "resource not found"
+}
+```
+
+异议由您的组织管理员在管理面板中处理。
 
 ## 9. 监控
 

@@ -5,12 +5,25 @@ slug: en/changelog
 lang: en
 source_url: https://docs.cbpayapp.com/en/changelog
 ---
-## v2.350 · 1 version - December 18, 2026
-### v2.350
+## v2.352 · 2 versions - December 18, 2026
+### v2.352
 **Added**
 
 - Added clearer documentation for crypto-withdrawal compliance outcomes. Organization administrators can inspect destination screening state, compliance holds, and terminal dispatch outcomes in the review surfaces; sensitive hold details remain restricted to `compliance:read`.
 - Added the `screening_unavailable` error guidance for address-screening failures. Retry the same idempotent request after the screening service recovers.
+### v2.351
+**Changed**
+- `POST /v1/transfers` now checks available funds before resolving a
+  recipient. Unresolved destinations use `404 recipient_not_found`; the
+  retired `recipient_unavailable` and `recipient_ambiguous` codes are no
+  longer emitted. After several unresolved recipients in a short period,
+  clients receive `429 too_many_attempts` and must respect `Retry-After`.
+## v2.350 · 1 version - December 17, 2026
+### v2.350
+**Fixed**
+- Qscore dispute reads are now isolated by account: an account lists and reads
+  only disputes it opened. A dispute owned by another account returns the
+  standard `404 not_found` response.
 ## v2.349 · 1 version - December 11, 2026
 ### v2.349
 **Changed**

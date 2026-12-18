@@ -136,8 +136,20 @@ Respuesta `201` — la transferencia es **síncrona e inmediata**:
 }
 ```
 
-Replay con la misma `idempotency_key` — `200` con la transferencia
-original:
+Reintenta con la misma `idempotency_key` — `200` con la transferencia original.
+El reintento devuelve la respuesta original con `idempotency_hit: true` sin
+volver a revisar el saldo ni el destinatario. Los links de cobro mantienen sus
+propias validaciones (`already_paid`, `checkout_expired`,
+`checkout_amount_mismatch`, `idempotency_conflict`). En una transferencia
+normal, el orden es reintento idempotente, saldo disponible, límite de abuso y
+recién después resolución del destinatario. Por eso `402 insufficient_funds`
+se evalúa antes de los errores del destinatario, `self_transfer`,
+`contact_not_linked`, `invalid_phone` y `recipient_required`.
+
+Tras varios destinatarios no resueltos en un período corto, la API responde
+`429 too_many_attempts` y una cabecera `Retry-After` en segundos. Respeta esa
+cabecera antes de volver a intentar. Los reintentos idempotentes y los pagos
+de links de cobro no están sujetos a este límite.
 
 ```json
 {
@@ -152,11 +164,13 @@ El receptor puede enterarse por el webhook `transfer_received` y ambos ven
 el movimiento en su historial (`transfer_out` / `transfer_in`).
 
 > **Nota**
-Cada transferencia guarda al destinatario como [contacto](https://docs.cbpayapp.com/es/guides/contacts)
-automáticamente (envía `"save_contact": false` para no guardarlo). Por
-seguridad, `to_phone` solo resuelve cuentas con el teléfono **verificado
-por OTP**; si más de una cuenta comparte el número responde
-`422 recipient_ambiguous`.
+Cada transferencia guarda automáticamente al destinatario como [contacto](https://docs.cbpayapp.com/es/guides/contacts)
+(envía `"save_contact": false` para omitirlo). Por seguridad, `to_phone` solo
+resuelve cuentas con teléfono **verificado por OTP**. Si el destino no se
+puede resolver por ningún identificador compatible (email, alias, QR, teléfono
+o ID de cuenta), incluso si el teléfono es ambiguo o la cuenta no puede recibir
+transferencias, la API responde `404 recipient_not_found` con
+`recipient not found or unable to receive transfers`.
 ## Consultar transferencias
 
 Lista las transferencias de tu cuenta (enviadas y recibidas), con
@@ -196,10 +210,9 @@ Cada fila trae `direction` (`sent` o `received`) desde tu perspectiva.
 | 400 | `invalid_phone` | `to_phone` no se pudo normalizar a E.164 |
 | 400 | `self_transfer` | Origen y destino son la misma cuenta |
 | 402 | `insufficient_funds` | Saldo disponible insuficiente en esa moneda |
-| 404 | `recipient_not_found` | El email/ID no corresponde a una cuenta CBPay, o ningún teléfono verificado coincide |
-| 422 | `recipient_ambiguous` | Más de una cuenta comparte ese teléfono (usa `to_account_id` o `to_email`) |
+| 404 | `recipient_not_found` | El destino no se puede resolver por email, alias, QR, teléfono o ID de cuenta; también cubre teléfonos ambiguos y cuentas que no pueden recibir |
 | 422 | `contact_not_linked` | El contacto no tiene cuenta CBPay asociada |
-| 422 | `recipient_unavailable` | La cuenta destino está bloqueada/cerrada |
+| 429 | `too_many_attempts` | Se intentaron varios destinatarios no resueltos en un período corto; espera los segundos indicados en `Retry-After` antes de reintentar |
 ## FAQ
 
 #### ¿Las transferencias internas tienen costo?
@@ -212,9 +225,8 @@ Para cambiar de asset, convierte primero con [Swaps](https://docs.cbpayapp.com/e
 No — las transferencias son instantáneas e irreversibles. Si enviaste a la
 cuenta equivocada, coordina la devolución con la contraparte.
 #### ¿Cómo funciona el envío por teléfono?
-`to_phone` solo resuelve números **verificados** de tu organización. Un
-número sin verificar o desconocido responde 404; si más de una cuenta calza
-recibes `recipient_ambiguous` (422) — usa `to_alias` o el ID de cuenta.
+`to_phone` solo resuelve números **verificados** de tu organización. Un teléfono no verificado, desconocido o ambiguo responde `404 recipient_not_found`.
+Usa `to_alias` o el ID de cuenta cuando conozcas el destino.
 #### ¿Qué son to_alias y to_qr_token?
 Destinatarios alternativos: el alias inmutable de la cuenta y el token de
 su QR de perfil (`GET /v1/me/qr`). Todos resuelven solo dentro de tu

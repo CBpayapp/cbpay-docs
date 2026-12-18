@@ -51,7 +51,6 @@ All errors share the same shape:
 | 404 | `member_not_found` | This credential has no member profile (API keys have no member) |
 | 409 | `self_action_forbidden` | You cannot change your own login status or reset your own password here — ask another owner (change your own password with `POST /v1/me/password`) |
 
-
 ### Registration 2FA enrollment
 
 | HTTP | `error` | Meaning and solution |
@@ -211,7 +210,7 @@ part of the replay identity. Read the live status with
 | 404 | `country_not_found` | Unknown ISO 3166-1 alpha-2 country code (cities catalog) |
 | 404 | `bank_not_found` | The routing number or SWIFT/BIC is not in the embedded bank directory — keep the payout/counterparty form manual |
 | 404 | `postal_code_not_found` | Unknown postal code, or a country without a dataset (postal code lookup) — keep the address fields manual |
-| 404 | `recipient_not_found` | Transfer destination does not exist |
+| 404 | `recipient_not_found` | The destination cannot be resolved by email, alias, QR, phone or account ID; this also covers ambiguous phones and accounts that cannot receive |
 | 404 | `verification_not_found` | The account has no submitted verification yet (`GET /v1/me/verification/report` before onboarding) |
 | 409 | `duplicate` | The resource already exists |
 | 409 | `receipt_not_available` | A payout receipt is not available while technical screening is pending or after a pre-debit screening failure; wait for a final financial state |
@@ -252,9 +251,10 @@ part of the replay identity. Read the live status with
 | 409 | `core_charge_terminal` | The underlying card charge already has a final status, so the platform will not credit it again — read the current payin/charge state and do not create a second charge |
 | 503 | `card_reuse_unavailable` | The platform could not verify an existing open card payment. Retry the original request with the **same** idempotency key; do not create a second charge |
 | 503 | `core_reuse_unavailable` | The core did not return a complete recoverable card session. Retry the original request with the **same** idempotency key |
-| 422 | `recipient_unavailable` | The destination account cannot receive |
-| 422 | `recipient_ambiguous` | More than one account shares the `to_phone` number (use `to_account_id` or `to_email`) |
+
+
 | 422 | `contact_not_linked` | The contact has no linked CBPay account to transfer to |
+| 429 | `too_many_attempts` | Several unresolved recipients were attempted in a short period; wait for the seconds in `Retry-After` before retrying |
 | 422 | `no_saved_destination` | The contact has no saved destination for that corridor/chain |
 | 422 | `wallet_limit_reached` | The account already holds its wallet for that network+asset pair (deposit: every account; [segregated](/en/guides/segregated-wallets): persons) |
 | 422 | `insufficient_gas` | The [segregated wallet](/en/guides/segregated-wallets) has no native gas (TRX/ETH) for the network fee; fund the address and retry |

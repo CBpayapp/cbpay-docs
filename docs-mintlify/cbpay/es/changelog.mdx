@@ -4,7 +4,69 @@ icon: "clock-rotate-left"
 description: "Historial de cambios de la API y de esta documentación"
 ---
 
-<Update label="6 de diciembre de 2026" description="v2.343 · 1 versión">
+<Update label="18 de diciembre de 2026" description="v2.352 · 2 versiones">
+### v2.352
+**Agregado**
+
+- Se documentó con mayor claridad el resultado de compliance en retiros crypto. Los administradores de la organización pueden revisar el estado del screening del destino, los holds de compliance y el resultado terminal del despacho; los detalles sensibles del hold siguen restringidos a `compliance:read`.
+- Se agregó la guía del error `screening_unavailable` para fallas del screening de direcciones. Reintenta la misma solicitud idempotente cuando el servicio se recupere.
+### v2.351
+**Cambiado**
+- `POST /v1/transfers` ahora revisa el saldo disponible antes de resolver al
+  destinatario. Los destinos no resolubles usan `404 recipient_not_found`;
+  los códigos retirados `recipient_unavailable` y `recipient_ambiguous` ya no
+  se emiten. Tras varios destinatarios no resueltos en un período corto, el
+  cliente recibe `429 too_many_attempts` y debe respetar `Retry-After`.
+</Update>
+<Update label="17 de diciembre de 2026" description="v2.350 · 1 versión">
+### v2.350
+**Corregido**
+- Las lecturas de disputas Qscore ahora quedan aisladas por cuenta: cada cuenta
+  lista y lee solo las disputas que abrió. Una disputa de otra cuenta responde
+  con el `404 not_found` estándar.
+</Update>
+<Update label="11 de diciembre de 2026" description="v2.349 · 1 versión">
+### v2.349
+**Cambiado**
+
+- El registro, la confirmación del email y el alta OAuth de cuentas nuevas aceptan el campo opcional `turnstile_token` de verificación humana. Cuando el gate antifarm está activo, un token ausente o inválido responde `400 turnstile_required`; reintenta la misma operación con un token nuevo.
+</Update>
+<Update label="9 de diciembre de 2026" description="v2.348 · 1 versión">
+### v2.348
+**Cambiado**
+
+- El OCR clásico v2.28 agrega el upgrade V228 de titular triple R1/R2:
+  evidencia de identidad válida y única junto con contexto de cuenta/domicilio
+  puede subir un titular a `0.8`; las categorías empresa quedan excluidas.
+  Tests 119–123.
+- El OCR clásico v2.29 agrega V229: una marca monetaria con monto y su código
+  ISO correspondiente, sin rivales, puede subir la evidencia de moneda a
+  `0.8`; el `$` pelado sigue siendo conservador. Tests 124–128.
+- No cambian endpoints públicos, nombres de webhooks, resultados ni identidad
+  del proveedor; los flags solo apagan boosts aditivos.
+</Update>
+<Update label="8 de diciembre de 2026" description="v2.347 · 2 versiones">
+### v2.347
+**Cambiado**
+
+- El OCR clásico v2.26 rechaza falsos positivos de ciudad por apellido del
+  titular más ZIP de siete dígitos; v2.27 agrega etiquetas holder y el alias
+  `full_name` cuando falta el titular.
+- El esquema KYB v0 `wolfsberg` exige `legal_name` e `issue_date`, con un
+  carve-out para el membrete de una carta bancaria. Los tests 113–118 cubren
+  el delta verificado.
+- OCV Unknown Watch sigue siendo la vía para conteos de baja confianza,
+  near-miss, override humano y bloqueador único. F3 queda en **NO-MOVE** y
+  el trabajo del titular se redirige a F2-holder. No cambian endpoints
+  públicos ni webhooks.
+### v2.346
+**Agregado**
+- Se agregaron quotes firmes de un solo uso para los métodos `bank_transfer` y `qr` de `BO`/`BOB`. `POST /v1/quotes` congela el precio de ejecución por tres minutos; los payouts y confirmaciones QR que calzan devuelven `firm_quote_id` para conciliar.
+</Update>
+<Update label="6 de diciembre de 2026" description="v2.344 · 2 versiones">
+### v2.344
+**Cambiado**
+- Los links directos de pago con tarjeta (`POST /v1/payins` con `method: card`) ahora se ven con la marca checkout de la empresa, igual que los links universales. Antes siempre salían con marca default. Los links ya emitidos no cambian; las cuentas sin marca no ven diferencia.
 ### v2.343
 **Agregado**
 - Soporte para QR PIX BACEN dinámico COB y COBV: el scan resuelve la cobranza
