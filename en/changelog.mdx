@@ -4,7 +4,18 @@ icon: "clock-rotate-left"
 description: "History of API and documentation changes"
 ---
 
-<Update label="December 18, 2026" description="v2.354 · 4 versions">
+<Update label="December 18, 2026" description="v2.355 · 5 versions">
+### v2.355
+**Changed**
+
+- Information submitted for a banking or card review now automatically
+  satisfies and clears system-known requested keys that the submission
+  provides. Legacy requirement keys outside the supported grammar are left
+  unchanged, and the cleared keys are recorded in the review event history.
+- A transaction review now accepts up to 50 files.
+- Approved verification submissions with stale or providerless liveness
+  sessions now expose those sessions as completed and approved with reason
+  `admin_decision`, without inventing provider scores or gate results.
 ### v2.354
 **Added**
 

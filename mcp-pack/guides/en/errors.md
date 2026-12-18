@@ -380,7 +380,7 @@ Errors from the review of operations held by the transactional firewall ([guide]
 | 409 | `not_awaiting_info` | The review is not waiting for information (it already moved back to `in_review` or has a final decision) — check its current state |
 | 413 | `file_too_large` | The file exceeds the 50 MB limit — compress it or split it |
 | 415 | `unsupported_file_type` | Unsupported type — use PDF, PNG, JPEG, WEBP, TXT, CSV, DOC(X) or XLS(X) with the correct `Content-Type` header |
-| 422 | `file_limit_reached` | The review already has 20 files |
+| 422 | `file_limit_reached` | The review already has 50 files |
 | 503 | `firewall_unavailable` | The policy could not be evaluated or the review could not be persisted — retry with the **same** idempotency key |
 | 503 | `storage_unavailable` | File storage is unavailable — retry in a few seconds |
 

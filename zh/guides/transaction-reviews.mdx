@@ -189,7 +189,7 @@ curl -X POST "https://api.qbank.cl/platform/v1/me/txn-reviews/7a3f2b1c-0000-4000
 **限制：**
 - 允许的类型：PDF、PNG、JPEG、WEBP、TXT、CSV、DOC(X)、XLS(X)——按 `Content-Type` 请求头校验。
 - 最大大小：每个文件 **50 MB**。
-- 每条审核最多 **20 个文件**。
+- 每条审核最多 **50 个文件**。
 
 ### 定向文件请求
 
@@ -292,7 +292,7 @@ webhook 负载刻意保持**中性**：只携带状态和操作摘要，绝不�
 | 409 | `not_awaiting_info` | 审核不在 `info_requested` 状态——只有在被要求提供信息时才能上传文件 |
 | 413 | `file_too_large` | 文件超过 50 MB |
 | 415 | `unsupported_file_type` | 请使用 PDF、PNG、JPEG、WEBP、TXT、CSV、DOC(X) 或 XLS(X)，并携带对应的 `Content-Type` |
-| 422 | `file_limit_reached` | 该审核已有 20 个文件 |
+| 422 | `file_limit_reached` | 该审核已有 50 个文件 |
 | 503 | `storage_unavailable` | 存储暂不可用；请稍后重试 |
 
 完整目录见[错误](/zh/errors)。
