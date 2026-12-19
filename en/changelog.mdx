@@ -4,7 +4,10 @@ icon: "clock-rotate-left"
 description: "History of API and documentation changes"
 ---
 
-<Update label="December 18, 2026" description="v2.355 · 5 versions">
+<Update label="December 18, 2026" description="v2.356 · 6 versions">
+### v2.356
+**Changed**
+- **Changed** — Account credentials now have a request-rate limit on the endpoints that create operations (`429 rate_limited` with `Retry-After`; see [Errors](/en/errors#rate-limits-429)). `callback_url` for webhooks must be HTTPS, a domain name and port 443 or 8443, and deliveries do not follow redirects (see [Webhooks](/en/webhooks)). The contact book checks up to 5,000 new phone numbers per account per UTC day (see [Contacts](/en/guides/contacts)). `POST /v1/me/email/change` verifies the second factor before reporting whether the email is available.
 ### v2.355
 **Changed**
 

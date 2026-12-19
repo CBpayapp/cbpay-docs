@@ -34,11 +34,28 @@ curl -X POST https://api.qbank.cl/platform/v1/webhooks/subscriptions \
   }'
 ```
 - `event_type`: one of the events below, or `*` for all.
-- `callback_url`: **HTTPS required**; localhost and private IPs are
-  rejected — for local development use an
-  [HTTPS tunnel](https://docs.cbpayapp.com/en/environment-testing#testing-webhooks-in-local-development).
+- `callback_url`: the HTTPS endpoint that receives the events. Rules:
+  - `https://` only.
+  - A **domain name**, not an IP address (a literal IP is rejected even when it is public).
+  - Port **443** (the default) or **8443**.
+  - No credentials in the URL (`https://user:password@…`).
+  - The domain must resolve to public addresses: `localhost`, private networks and cloud-internal addresses are rejected — for local development use an [HTTPS tunnel](https://docs.cbpayapp.com/en/environment-testing#testing-webhooks-in-local-development).
+  - Up to 2,048 characters.
 - `secret`: at least 16 characters; used to sign every delivery. Stored
   encrypted and cannot be retrieved.
+
+Creation errors:
+
+| HTTP | `error` | `message` | Fix |
+|---|---|---|---|
+| 400 | `invalid_callback_url` | `callback_url must use https` | Use an `https://` URL |
+| 400 | `invalid_callback_url` | `callback_url must use a hostname, not an IP address` | Use a domain name |
+| 400 | `invalid_callback_url` | `callback_url port is not allowed: use 443 or 8443` | Serve your endpoint on port 443 or 8443 |
+| 400 | `invalid_callback_url` | `callback_url userinfo is not allowed` | Remove the credentials from the URL |
+| 400 | `invalid_callback_url` | `callback_url host is not allowed`, `callback_url private or loopback IP is not allowed`, `callback_url host must resolve to a public IP` or `callback_url host resolves to private or loopback IP` | Point the domain to a public address |
+| 400 | `weak_secret` | `secret must be at least 16 characters` | Use a longer secret |
+| 429 | `rate_limited` | `too many requests to this endpoint; slow down and retry after the time indicated in Retry-After` | Account credentials can create up to 20 subscriptions per minute and 60 per hour; wait for `Retry-After` |
+
 The subscription receives **your account's** events. You can list active
 subscriptions at any time:
 ```bash
@@ -112,23 +129,6 @@ To reactivate it, same call with `{ "status": "active" }`.
 | `rwa_secondary_offer_open` | Title was locked for an internal bilateral RFQ sale |
 | `rwa_secondary_offer_closed` | An offer was cancelled or expired; the locked title returned to the maker |
 | `rwa_secondary_filled` | A taker accepted an offer; title and USDT crossed atomically |
-
-RWA payloads use exact decimal strings and include the operation identifier:
-
-```json
-{
-  "event_type": "rwa_distribution_credited",
-  "distribution_id": "66666666-6666-4666-8666-666666666666",
-  "project_code": "RWA-MIN01",
-  "period": "2026-Q4",
-  "tokens": "890.000000",
-  "share_usdt": "12.500000",
-  "fee_usdt": "0.125000",
-  "status": "completed"
-}
-```
-
-Verify the signature and deduplicate by `X-Webhook-Event-ID`. A delivery is a notification, not a command: use the corresponding `GET` endpoint to reconcile.
 | `crypto_deposit_credited` | An on-chain deposit was confirmed and credited |
 | `crypto_deposit_held` | An incoming deposit was held due to sender risk ([screening](https://docs.cbpayapp.com/en/guides/screenings)) |
 | `crypto_deposit_alert` | A deposit was credited but the sender shows high risk (informational) |
@@ -167,6 +167,24 @@ Verify the signature and deduplicate by `X-Webhook-Event-ID`. A delivery is a no
 | `member_security_event` | A security event of one of the account's users (sign-in, credential change, new factor, revoked session) |
 | `admin_announcement` | A named organization administrator approved a localized plain-text announcement for this account |
 | `warroom_outreach` | A named platform god sent a plain-text security notice to this account |
+
+RWA payloads use exact decimal strings and include the operation identifier:
+
+```json
+{
+  "event_type": "rwa_distribution_credited",
+  "distribution_id": "66666666-6666-4666-8666-666666666666",
+  "project_code": "RWA-MIN01",
+  "period": "2026-Q4",
+  "tokens": "890.000000",
+  "share_usdt": "12.500000",
+  "fee_usdt": "0.125000",
+  "status": "completed"
+}
+```
+
+Verify the signature and deduplicate by `X-Webhook-Event-ID`. A delivery is a notification, not a command: use the corresponding `GET` endpoint to reconcile.
+
 ### Payload of each event
 ```json payin_credited
 {
@@ -736,10 +754,12 @@ CBPay sends both signature headers on every platform webhook delivery. V1
 remains valid and continues to be sent, so adopting V2 is not a breaking
 change. New integrations should verify V2 first and keep the V1 fallback
 while migrating existing receivers.
+
 | Header | Signed input |
 |---|---|
 | `X-Webhook-Signature` (V1) | `timestamp + "." + raw_body` |
 | `X-Webhook-Signature-V2` | `timestamp + "." + event_type + "." + event_id + "." + raw_body` |
+
 Both inputs use the `X-Webhook-Timestamp`, `X-Webhook-Event` and
 `X-Webhook-Event-ID` values from the same request where applicable. The
 result is lowercase hexadecimal HMAC-SHA256 using the subscription secret.
@@ -803,6 +823,8 @@ re-serialized JSON. Reject old timestamps (> 5 minutes) to prevent replay.
 - If all 5 attempts fail the event is not resent — recover the state with
   the resource's `GET` (which is why no flow should depend ONLY on the
   webhook).
+- Each delivery connects only to the public addresses your domain resolves to at that moment. If the domain stops resolving to a public address, the attempt fails and is retried like any other error.
+- Redirects are not followed: a `3xx` answer counts as a failed attempt. Register the final URL.
 ### Your idempotency key comes back in the payload
 When the event comes from an operation you created with an
 `idempotency_key` (a payout, a card payin, a crypto withdrawal, a

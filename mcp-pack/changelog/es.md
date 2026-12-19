@@ -5,7 +5,10 @@ slug: es/changelog
 lang: es
 source_url: https://docs.cbpayapp.com/es/changelog
 ---
-## v2.355 · 5 versiones - 18 de diciembre de 2026
+## v2.356 · 6 versiones - 18 de diciembre de 2026
+### v2.356
+**Cambiado**
+- **Cambiado** — Las credenciales de cuenta tienen un límite de ritmo en los endpoints que crean operaciones (`429 rate_limited` con `Retry-After`; ver [Errores](https://docs.cbpayapp.com/es/errors)). El `callback_url` de los webhooks debe ser HTTPS, un nombre de dominio y puerto 443 u 8443, y las entregas no siguen redirecciones (ver [Webhooks](https://docs.cbpayapp.com/es/webhooks)). La libreta de contactos consulta hasta 5.000 teléfonos nuevos por cuenta y por día UTC (ver [Contactos](https://docs.cbpayapp.com/es/guides/contacts)). `POST /v1/me/email/change` comprueba el segundo factor antes de informar si el correo está disponible.
 ### v2.355
 **Cambiado**
 

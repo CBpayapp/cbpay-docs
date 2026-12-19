@@ -162,6 +162,41 @@ curl -X POST https://api.qbank.cl/platform/v1/contacts/merge \\
 `POST /v1/contacts/merge` 不是幂等操作。成功合并后源联系人已被删除，盲目重试会返回 `404`。遇到不明确的 timeout 不要重新发送；先读取联系人和建议，再由客户端决定。
 </Warning>
 
+## 电话号码查询限制
+
+创建、编辑或导入带电话号码的联系人时，系统会告诉你该号码是否属于某个 CBPay 账户（`has_cbpay`）。每个账户每天（UTC 日）最多可查询 **5,000 个新电话号码**。
+
+- 已在你通讯录中的号码不计入额度，因此重新发送整个通讯录不消耗额度。
+- 删除联系人不会返还额度。
+- 额度在 UTC 00:00 重置。
+
+**导入（`POST /v1/contacts/import`）。** 新号码按你发送的顺序处理。额度用完后，其余新号码作为被跳过的条目返回，带有 `reason: "daily_limit"`：只包含 `name` 和 `phone`（没有 `contact_id`，也没有 `has_cbpay`），不会被查询或保存，响应中会增加 `daily_limit_reached: true`。请在第二天重新发送。
+
+```json
+{
+  "imported": 2,
+  "matched": 1,
+  "total": 3,
+  "daily_limit_reached": true,
+  "contacts": [
+    { "name": "Ana Rojas", "phone": "+56911112222", "contact_id": "3f8a1b2c-4d5e-6f70-8a9b-0c1d2e3f4a5b", "has_cbpay": true },
+    { "name": "Luis Soto", "phone": "+56933334444", "contact_id": "7c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f", "has_cbpay": false },
+    { "name": "Marta Diaz", "phone": "+56955556666", "skipped": true, "reason": "daily_limit" }
+  ]
+}
+```
+
+**创建和编辑（`POST /v1/contacts`、`PATCH /v1/contacts/{id}`）。** 使用新号码且额度已用完时，API 返回 `429 too_many_attempts`，并带有 `Retry-After` 响应头（距 UTC 00:00 的秒数）。不带电话号码的请求，或号码已在你通讯录中的请求，仍可正常使用。
+
+```json
+{
+  "error": "too_many_attempts",
+  "message": "daily limit of new phone numbers reached; try again tomorrow"
+}
+```
+
+如果无法读取额度，这三个接口返回 `503 temporarily_unavailable`（消息为 `the service is temporarily unavailable; try again`）；不会查询或保存任何内容。请重新发送同一请求。
+
 ## 错误和状态
 
 | HTTP | 错误 | 含义 | 处理 |
@@ -170,6 +205,10 @@ curl -X POST https://api.qbank.cl/platform/v1/contacts/merge \\
 | 400 | `batch_too_large` | 合并超过 20 个联系人 | 拆分并逐次人工确认 |
 | 404 | `not_found` | 联系人或目的地不存在或属于其他账户 | 重新读取资料，不要猜测 ID |
 | 409 | `duplicate` | 电话或邮箱会与其他联系人冲突 | 编辑已有联系人或检查重复建议 |
+| 429 | `too_many_attempts` | 当日新电话号码额度已用完 | 等待 `Retry-After`，或保存不带新号码的联系人 |
+| 503 | `temporarily_unavailable` | 无法读取电话号码额度；未查询也未保存任何内容 | 重新发送同一请求 |
+
+完整错误目录和重试说明请参阅[错误](/zh/errors)参考页。
 
 联系人变更是同步的：成功的 `200` 或 `201` 是最终结果；`4xx` 表示拒绝且没有部分修改。联系人没有 webhook；从联系人发起的资金操作继续遵循 payout、转账或提现本身的状态和幂等规则。
 

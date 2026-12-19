@@ -159,6 +159,41 @@ La respuesta `200` es el contacto sobreviviente completo e incluye `merged_conta
 
 > **Importante**
 `POST /v1/contacts/merge` no es idempotente. Después de una fusión exitosa, los contactos fuente se eliminan y repetir ciegamente la solicitud devuelve `404`. No la reenvíes después de un timeout ambiguo: consulta el contacto y las sugerencias, y deja que el cliente decida.
+## Límite de búsqueda por teléfono
+
+Crear, editar o importar un contacto con teléfono te dice si ese teléfono es de una cuenta CBPay (`has_cbpay`). Cada cuenta puede consultar hasta **5.000 teléfonos nuevos por día** (día UTC).
+
+- Un teléfono que ya está en tu libreta no cuenta: volver a enviar tu agenda completa es gratis.
+- Borrar contactos no devuelve cupo.
+- El cupo se renueva a las 00:00 UTC.
+
+**Importación (`POST /v1/contacts/import`).** Los teléfonos nuevos se procesan en el orden en que los envías. Cuando el cupo se agota, los teléfonos nuevos que quedan vuelven como ítems omitidos con `reason: "daily_limit"`: traen solo `name` y `phone` (sin `contact_id` ni `has_cbpay`), no se consultan ni se guardan, y la respuesta agrega `daily_limit_reached: true`. Envíalos de nuevo al día siguiente.
+
+```json
+{
+  "imported": 2,
+  "matched": 1,
+  "total": 3,
+  "daily_limit_reached": true,
+  "contacts": [
+    { "name": "Ana Rojas", "phone": "+56911112222", "contact_id": "3f8a1b2c-4d5e-6f70-8a9b-0c1d2e3f4a5b", "has_cbpay": true },
+    { "name": "Luis Soto", "phone": "+56933334444", "contact_id": "7c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f", "has_cbpay": false },
+    { "name": "Marta Diaz", "phone": "+56955556666", "skipped": true, "reason": "daily_limit" }
+  ]
+}
+```
+
+**Alta y edición (`POST /v1/contacts`, `PATCH /v1/contacts/{id}`).** Con un teléfono nuevo y sin cupo, la API responde `429 too_many_attempts` con la cabecera `Retry-After` (segundos hasta las 00:00 UTC). Las solicitudes sin teléfono, o con un teléfono que ya está en tu libreta, siguen funcionando.
+
+```json
+{
+  "error": "too_many_attempts",
+  "message": "daily limit of new phone numbers reached; try again tomorrow"
+}
+```
+
+Si el cupo no se puede leer, los tres endpoints responden `503 temporarily_unavailable` (mensaje `the service is temporarily unavailable; try again`); no se consulta ni se guarda nada. Reintenta la misma solicitud.
+
 ## Errores y estados
 
 | HTTP | Error | Significado | Solución |
@@ -167,6 +202,10 @@ La respuesta `200` es el contacto sobreviviente completo e incluye `merged_conta
 | 400 | `batch_too_large` | Se enviaron más de 20 contactos | Divide la operación revisada por la persona |
 | 404 | `not_found` | Contacto o destino ausente o de otra cuenta | Vuelve a consultar; nunca adivines otro ID |
 | 409 | `duplicate` | Teléfono o email chocaría con otro contacto | Edita el existente o revisa duplicados |
+| 429 | `too_many_attempts` | Se agotó el cupo diario de teléfonos nuevos | Espera `Retry-After`, o guarda el contacto sin un teléfono nuevo |
+| 503 | `temporarily_unavailable` | No se pudo leer el cupo de teléfonos; no se consultó ni se guardó nada | Reintenta la misma solicitud |
+
+Para el catálogo completo de errores y la guía de reintentos, consulta la referencia de [Errores](https://docs.cbpayapp.com/es/errors).
 
 Las mutaciones son sincrónicas: `200` o `201` es final; `4xx` rechaza sin cambios parciales. No hay webhooks de contactos; el dinero iniciado desde un contacto conserva los estados e idempotencia normales de payout, transferencia o retiro.
 

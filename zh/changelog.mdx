@@ -4,7 +4,10 @@ icon: "clock-rotate-left"
 description: "API and documentation change history"
 ---
 
-<Update label="2026年12月18日" description="v2.355 · 5 个版本">
+<Update label="2026年12月18日" description="v2.356 · 6 个版本">
+### v2.356
+**变更**
+- **变更** — 账户凭证在创建业务操作的接口上有请求频率限制（`429 rate_limited`，带 `Retry-After`；见[错误](/zh/errors)）。Webhook 的 `callback_url` 必须是 HTTPS、域名且端口为 443 或 8443，投递不跟随重定向（见 [Webhooks](/zh/webhooks)）。通讯录每个账户每个 UTC 日最多查询 5,000 个新电话号码（见[联系人](/zh/guides/contacts)）。`POST /v1/me/email/change` 会先校验第二因素，再告知邮箱是否可用。
 ### v2.355
 **变更**
 

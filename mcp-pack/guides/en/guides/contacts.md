@@ -172,6 +172,41 @@ The `200` response is the surviving complete contact and includes `merged_contac
 
 > **Important**
 `POST /v1/contacts/merge` is not idempotent. After a successful merge, source contacts are deleted, so blindly retrying the same request returns `404`. Do not resend it after an ambiguous timeout; query the contact and duplicate suggestions, then let the client decide whether a new operation is needed.
+## Phone lookup limit
+
+Creating, editing or importing a contact with a phone number tells you whether that phone belongs to a CBPay account (`has_cbpay`). Each account can check up to **5,000 new phone numbers per day** (UTC day).
+
+- A phone that is already in your contact book does not count, so sending your whole address book again is free.
+- Deleting contacts does not give allowance back.
+- The allowance resets at 00:00 UTC.
+
+**Import (`POST /v1/contacts/import`).** New phones are processed in the order you send them. Once the allowance is used up, the remaining new phones come back as skipped items with `reason: "daily_limit"`: they carry `name` and `phone` only (no `contact_id`, no `has_cbpay`), they are neither checked nor saved, and the response adds `daily_limit_reached: true`. Send them again the next day.
+
+```json
+{
+  "imported": 2,
+  "matched": 1,
+  "total": 3,
+  "daily_limit_reached": true,
+  "contacts": [
+    { "name": "Ana Rojas", "phone": "+56911112222", "contact_id": "3f8a1b2c-4d5e-6f70-8a9b-0c1d2e3f4a5b", "has_cbpay": true },
+    { "name": "Luis Soto", "phone": "+56933334444", "contact_id": "7c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f", "has_cbpay": false },
+    { "name": "Marta Diaz", "phone": "+56955556666", "skipped": true, "reason": "daily_limit" }
+  ]
+}
+```
+
+**Create and edit (`POST /v1/contacts`, `PATCH /v1/contacts/{id}`).** With a new phone and no allowance left, the API answers `429 too_many_attempts` with a `Retry-After` header (seconds until 00:00 UTC). Requests without a phone, or with a phone that is already in your contact book, keep working.
+
+```json
+{
+  "error": "too_many_attempts",
+  "message": "daily limit of new phone numbers reached; try again tomorrow"
+}
+```
+
+If the allowance cannot be read, the three endpoints answer `503 temporarily_unavailable` (message `the service is temporarily unavailable; try again`); nothing is checked or saved. Retry the same request.
+
 ## Errors and states
 
 | HTTP | Error | What it means | What to do |
@@ -180,6 +215,10 @@ The `200` response is the surviving complete contact and includes `merged_contac
 | 400 | `batch_too_large` | More than 20 contacts were sent to merge | Split the user-reviewed operation |
 | 404 | `not_found` | The contact or destination is absent or belongs to another account | Re-fetch the profile; never guess another ID |
 | 409 | `duplicate` | A phone or email would collide with another contact | Edit the existing contact or review duplicates |
+| 429 | `too_many_attempts` | The daily allowance of new phone numbers is used up | Wait for `Retry-After`, or save the contact without a new phone |
+| 503 | `temporarily_unavailable` | The phone allowance could not be read; nothing was checked or saved | Retry the same request |
+
+For the complete error catalog and retry guidance, see the [Errors](https://docs.cbpayapp.com/en/errors) reference.
 
 Contact mutations are synchronous: a successful `200` or `201` is final, while `4xx` is rejected and made no partial change. There are no contact webhooks; money movement created from a contact keeps the normal payout, transfer or withdrawal status and idempotency rules of that operation.
 

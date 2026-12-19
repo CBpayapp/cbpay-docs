@@ -222,6 +222,21 @@ Cada fila trae `direction` (`sent` o `received`) desde tu perspectiva.
 | 404 | `recipient_not_found` | El destino no se puede resolver por email, alias, QR, teléfono o ID de cuenta; también cubre teléfonos ambiguos y cuentas que no pueden recibir |
 | 422 | `contact_not_linked` | El contacto no tiene cuenta CBPay asociada |
 | 429 | `too_many_attempts` | Se intentaron varios destinatarios no resueltos en un período corto; espera los segundos indicados en `Retry-After` antes de reintentar |
+| 429 | `rate_limited` | Más de 60 solicitudes en un minuto o 600 en una hora, o demasiadas transferencias tuyas buscando a su destinatario al mismo tiempo. Espera `Retry-After` y reintenta con la misma `idempotency_key` |
+
+### Límite de ritmo y orden de las comprobaciones
+
+`POST /v1/transfers` acepta hasta **60 solicitudes por minuto y 600 por hora por cuenta**. Sobre eso responde `429 rate_limited` con la cabecera `Retry-After`; espera esos segundos y reintenta con la misma `idempotency_key`. Los límites de todos los endpoints están en [Errores → Límites de solicitudes](/es/errors#límites-de-solicitudes-429).
+
+En una transferencia común (que no paga un link de cobro), las comprobaciones corren en este orden, así que la respuesta no depende de si el destinatario existe hasta el final:
+
+1. **Reintento.** Una `idempotency_key` que ya usaste devuelve la transferencia original (`200`, `idempotency_hit: true`).
+2. **Saldo.** Sin saldo suficiente la respuesta es `402 insufficient_funds`.
+3. **Tus límites.** Un monto fuera de tu mínimo, tu máximo o tus límites de velocidad responde `422` (`amount_below_minimum`, `amount_above_maximum` o `velocity_limit_exceeded`).
+4. **Destinatario.** Recién entonces se busca al destinatario; todo destinatario que no se puede resolver responde `404 recipient_not_found`.
+
+Si muchas de tus transferencias están buscando a su destinatario al mismo tiempo, la API responde `429 rate_limited` con `Retry-After: 1` y el mensaje `too many transfers in progress for this account; retry in a moment`. Reintenta de inmediato con la misma `idempotency_key`.
+
 ## FAQ
 
 <AccordionGroup>
