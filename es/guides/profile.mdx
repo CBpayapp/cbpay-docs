@@ -117,7 +117,11 @@ Esto evita que alguien apunte el login a un buzón que no controla.
 <Steps>
 <Step title="Iniciar el cambio">
 `POST /v1/me/email/change` con `new_email`. Si la política 2FA lo exige, envía
-también el header `X-OTP-Token` de la acción `email_change`.
+también el header `X-OTP-Token` de la acción `email_change`. El segundo factor
+se comprueba **antes** de que la API te diga si el email nuevo está disponible.
+Después de varios intentos con un email que ya está en uso, el endpoint
+responde `429 too_many_attempts` con la cabecera `Retry-After` para cualquier
+email hasta que pase ese tiempo.
 </Step>
 <Step title="Confirmar con el código">
 `POST /v1/me/email/confirm` con el `code` recibido en el email nuevo. Se avisa
@@ -364,6 +368,7 @@ agrega/quita un factor — tu red de seguridad ante un acceso no autorizado.
 | `alias_taken` | 409 | No se pudo derivar el alias del perfil porque todos los candidatos del nombre verificado están ocupados; contacta soporte en vez de inventar un alias |
 | `invalid_request` | 400 | El valor enviado no coincide con un candidato derivado del nombre verificado; omite el body o envía el valor derivado |
 | `email_in_use` | 409 | Otro login ya usa ese email |
+| `too_many_attempts` | 429 | Demasiados intentos de cambio de email con un email que ya está en uso; espera `Retry-After` y vuelve a intentar |
 | `no_pending_email` | 409 | No hay cambio de email pendiente; inícialo de nuevo |
 | `policy_locked_by_org` | 403 | Tu organización exige esa acción/canal; no se puede relajar |
 | `totp_enrollment_required` | 409 | Enrola la app antes de exigir el canal `totp` |

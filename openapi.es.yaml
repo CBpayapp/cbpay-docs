@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.355'
+  version: '2.356'
   description: 'CBPay es una plataforma de pagos multimoneda: payouts y cobros fiat
 
     en toda América Latina, transferencias internas, fondeo y retiros
@@ -2440,6 +2440,8 @@ paths:
                 token: pk_a1b2c3d4e5f60718.k9J2mX4pQ7wR5tY8uZ0aB3cD6eF1gH2i
                 label: production-backend
                 note: store this token now; it cannot be retrieved again
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '403':
           $ref: '#/components/responses/AccountRequired'
         '401':
@@ -5300,6 +5302,8 @@ paths:
           - amount_below_minimum
           - amount_above_maximum
           - velocity_limit_exceeded
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '503':
           description: El canal de payout no está disponible temporalmente (`channel_unavailable`); reintenta más tarde con la MISMA llave de idempotencia.
           content:
@@ -7625,7 +7629,7 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 error: invalid_phone
-                message: phone could not be normalized to E.164 (send +<country><number>)
+                message: 'phone must be E.164 format: plus sign, country code and number (example +56912345678)'
         '409':
           description: Ya existe un contacto con ese teléfono/email (duplicate).
           content:
@@ -7635,6 +7639,28 @@ paths:
               example:
                 error: duplicate
                 message: duplicate
+        '429':
+          description: '`too_many_attempts`: se agotó el cupo diario de teléfonos nuevos. `Retry-After` trae los segundos que faltan para las 00:00 UTC.'
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: too_many_attempts
+                message: daily limit of new phone numbers reached; try again tomorrow
+        '503':
+          description: '`temporarily_unavailable`: no se pudo leer el cupo de teléfonos; no se consultó ni se guardó nada. Reintenta la misma solicitud.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: temporarily_unavailable
+                message: the service is temporarily unavailable; try again
         '401':
           $ref: '#/components/responses/Unauthorized'
   /v1/contacts/duplicates:
@@ -7692,7 +7718,7 @@ paths:
       - Contacts
       operationId: importContacts
       summary: Importar la agenda del celular
-      description: Sube hasta 1,000 contactos por request (pagina si hay más). Los teléfonos se normalizan a E.164; los contactos existentes no se duplican; `has_cbpay` te dice qué contactos ya tienen una cuenta activa de tu mismo operador (match por teléfono).
+      description: 'Sube hasta 1,000 contactos por request (pagina si hay más). Los teléfonos se normalizan a E.164; los contactos existentes no se duplican; `has_cbpay` te dice qué contactos ya tienen una cuenta activa de tu mismo operador (match por teléfono). Los teléfonos nuevos que exceden el cupo diario de 5.000 por cuenta (día UTC) vuelven como ítems omitidos con `reason: daily_limit` (solo nombre y teléfono) y la respuesta agrega `daily_limit_reached: true`.'
       requestBody:
         required: true
         content:
@@ -7736,12 +7762,28 @@ paths:
                     type: integer
                   matched:
                     type: integer
+                  daily_limit_reached:
+                    type: boolean
+                    description: Presente y en `true` cuando quedaron teléfonos nuevos fuera porque se agotó el cupo diario.
                   total:
                     type: integer
                   contacts:
                     type: array
                     items:
                       type: object
+                      properties:
+                        name:
+                          type: string
+                        phone:
+                          type: string
+                        contact_id:
+                          type: string
+                        has_cbpay:
+                          type: boolean
+                        skipped:
+                          type: boolean
+                        reason:
+                          type: string
               example:
                 imported: 2
                 matched: 1
@@ -7764,6 +7806,15 @@ paths:
               example:
                 error: batch_too_large
                 message: send up to 1000 contacts per request (paginate the upload)
+        '503':
+          description: '`temporarily_unavailable`: no se pudo leer el cupo de teléfonos; no se consultó ni se guardó nada. Reintenta la misma solicitud.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: temporarily_unavailable
+                message: the service is temporarily unavailable; try again
         '401':
           $ref: '#/components/responses/Unauthorized'
   /v1/contacts/merge:
@@ -7918,7 +7969,7 @@ paths:
       - Contacts
       operationId: updateContact
       summary: Editar un contacto
-      description: Actualización parcial (nombre, alias, teléfono, email, favorito). Cambiar el teléfono re-ejecuta el match CBPay.
+      description: Actualización parcial (nombre, alias, teléfono, email, favorito). Cambiar el teléfono re-ejecuta el match CBPay. Cambiar el teléfono vuelve a buscar la coincidencia con CBPay y descuenta del cupo diario de 5.000 teléfonos nuevos por cuenta (día UTC).
       parameters:
       - name: contactID
         in: path
@@ -7963,6 +8014,28 @@ paths:
                 favorite: true
                 created_at: '2026-07-07T12:00:00Z'
                 updated_at: '2026-07-10T16:00:00Z'
+        '429':
+          description: '`too_many_attempts`: se agotó el cupo diario de teléfonos nuevos. `Retry-After` trae los segundos que faltan para las 00:00 UTC.'
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: too_many_attempts
+                message: daily limit of new phone numbers reached; try again tomorrow
+        '503':
+          description: '`temporarily_unavailable`: no se pudo leer el cupo de teléfonos; no se consultó ni se guardó nada. Reintenta la misma solicitud.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: temporarily_unavailable
+                message: the service is temporarily unavailable; try again
         '404':
           $ref: '#/components/responses/NotFound'
         '401':
@@ -8924,6 +8997,8 @@ paths:
           - amount_below_minimum
           - amount_above_maximum
           - velocity_limit_exceeded
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '503':
           description: Retiros no habilitados para este corredor (`withdrawals_unavailable`).
           content:
@@ -9864,6 +9939,8 @@ paths:
                 idempotency_key: kyb-sub-cust-456-1
                 created_at: '2026-07-10T12:10:00Z'
                 updated_at: '2026-07-10T12:10:00Z'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '400':
           description: idempotency_key_required / invalid_payload / invalid_country
           content:
@@ -10943,6 +11020,8 @@ paths:
                 idempotency_key: kyc-sub-cust-789-1
                 created_at: '2026-07-10T12:05:00Z'
                 updated_at: '2026-07-10T12:05:00Z'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '400':
           description: idempotency_key_required / invalid_payload / missing_person
           content:
@@ -12542,7 +12621,7 @@ paths:
       - Cuenta
       operationId: changeEmail
       summary: Cambiar mi email de login
-      description: Inicia el cambio del email de login. Se envía un código al email NUEVO; confirma con `POST /v1/me/email/confirm`. Cuando la política OTP lo pide, también se exige un `X-OTP-Token` de la acción `email_change`. Verificar el email nuevo es obligatorio — evita que un atacante apunte el login a un buzón que no controla.
+      description: Inicia el cambio del email de login. Se envía un código al email NUEVO; confirma con `POST /v1/me/email/confirm`. Cuando la política OTP lo pide, también se exige un `X-OTP-Token` de la acción `email_change`. El segundo factor se verifica antes de que la API informe si el correo nuevo está disponible. Verificar el email nuevo es obligatorio — evita que un atacante apunte el login a un buzón que no controla.
       parameters:
       - name: X-OTP-Token
         in: header
@@ -12573,6 +12652,19 @@ paths:
                 email: t***@***.com
                 expires_at: '2026-07-11T00:30:00Z'
                 note: confirm the change with POST /v1/me/email/confirm using the code sent to the new email
+        '429':
+          description: '`too_many_attempts`: demasiados intentos con un correo que ya está en uso. Espera los segundos de `Retry-After`.'
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: too_many_attempts
+                message: too many email change attempts; wait and retry later
         '409':
           description: El email nuevo ya está en uso (`email_in_use`).
   /v1/me/email/confirm:
@@ -17314,14 +17406,26 @@ paths:
                     error: card_reuse_unavailable
                     message: could not verify an existing card payment
         '429':
-          description: La cuenta tiene 50 sesiones de tarjeta abiertas y no se pudo desalojar una sesión `pending` sin intentos (`too_many_open_card_sessions`). Los payins segregados que superarían el tope diario de wallets (default 50 por cuenta al día, ampliable por organización) devuelven `too_many_segregated_wallets`.
+          description: La cuenta tiene 50 sesiones de tarjeta abiertas y no se pudo desalojar una sesión `pending` sin intentos (`too_many_open_card_sessions`), o superó el límite de ritmo (`rate_limited`). Los payins segregados que superarían el tope diario de wallets (default 50 por cuenta al día, ampliable por organización) devuelven `too_many_segregated_wallets`.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              example:
-                error: too_many_open_card_sessions
-                message: too many open card payment sessions
+              examples:
+                openCardSessions:
+                  summary: Demasiadas sesiones de tarjeta abiertas
+                  value:
+                    error: too_many_open_card_sessions
+                    message: too many open card payment sessions
+                rateLimited:
+                  summary: Límite de ritmo del endpoint
+                  value:
+                    error: rate_limited
+                    message: too many requests to this endpoint; slow down and retry after the time indicated in Retry-After
         '409':
           description: '`idempotency_conflict` — esta clave de idempotencia ya se usó con otro payload. Las claves son únicas por cuenta: usa una clave por operación lógica. Para QR, la comparación usa país, moneda, método y monto numérico; la descripción no forma parte de la identidad. Un `get_or_create` segregado con una clave ya ligada a otro par chain/asset devuelve `segregated_key_conflict`.'
           content:
@@ -20128,6 +20232,8 @@ paths:
           - amount_below_minimum
           - amount_above_maximum
           - velocity_limit_exceeded
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '503':
           description: El canal de payout está temporalmente no disponible (`channel_unavailable`); reintenta más tarde con la MISMA clave de idempotencia.
           content:
@@ -22777,7 +22883,7 @@ paths:
             application/json:
               example:
                 error: not_found
-                message: resource not foundnot found
+                message: resource not found
   /v1/qscore/fraud/reports:
     post:
       tags:
@@ -30630,7 +30736,7 @@ paths:
       - Transferencias
       operationId: createTransfer
       summary: Crear una transferencia interna
-      description: 'Crea una transferencia interna. En transferencias normales, un reintento idempotente devuelve `200` con la transferencia original e `idempotency_hit: true` sin volver a revisar saldo ni destinatario; en otro caso, el saldo disponible se revisa antes de resolver el destinatario. Por eso el saldo insuficiente responde `402 insufficient_funds` antes de los errores del destinatario, `self_transfer`, `contact_not_linked`, `invalid_phone` o `recipient_required`. Todo destino no resuelto (email, alias, QR, teléfono o ID de cuenta), incluidos teléfonos ambiguos y cuentas que no pueden recibir, responde `404 recipient_not_found` con el mensaje `recipient not found or unable to receive transfers`. Tras varios destinatarios no resueltos en un período corto, responde `429 too_many_attempts` con `Retry-After` en segundos; no dependas de umbrales no documentados. Los links de cobro deciden el destino y mantienen sus propias validaciones.'
+      description: 'Crea una transferencia interna. En transferencias normales, un reintento idempotente devuelve `200` con la transferencia original e `idempotency_hit: true` sin volver a revisar saldo ni destinatario; en otro caso, el saldo disponible se revisa antes de resolver el destinatario. Por eso el saldo insuficiente responde `402 insufficient_funds` antes de los errores del destinatario, `self_transfer`, `contact_not_linked`, `invalid_phone` o `recipient_required`. Todo destino no resuelto (email, alias, QR, teléfono o ID de cuenta), incluidos teléfonos ambiguos y cuentas que no pueden recibir, responde `404 recipient_not_found` con el mensaje `recipient not found or unable to receive transfers`. Tras varios destinatarios no resueltos en un período corto, responde `429 too_many_attempts` con `Retry-After` en segundos; no dependas de umbrales no documentados. Los límites del emisor (`amount_below_minimum`, `amount_above_maximum`, `velocity_limit_exceeded`) se comprueban antes de buscar al destinatario. Los links de cobro deciden el destino y mantienen sus propias validaciones.'
       parameters:
       - $ref: '#/components/parameters/idempotencyKeyHeader'
       requestBody:
@@ -30772,9 +30878,9 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 error: recipient_not_found
-                message: no account matches that email
+                message: recipient not found or unable to receive transfers
         '429':
-          description: too_many_attempts after several unresolved recipients in a short period. Respect Retry-After seconds.
+          description: '`too_many_attempts` after several unresolved recipients in a short period, or `rate_limited` when the account exceeds 60 requests per minute or 600 per hour, or when too many of its transfers are looking up a recipient at the same moment (`Retry-After: 1`). Respect Retry-After seconds and retry with the same idempotency_key.'
           headers:
             Retry-After:
               schema:
@@ -30783,9 +30889,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              example:
-                error: too_many_attempts
-                message: too many transfers to recipients that could not be found; wait and retry later
+              examples:
+                unresolvedRecipients:
+                  value:
+                    error: too_many_attempts
+                    message: too many transfers to recipients that could not be found; wait and retry later
+                rateLimited:
+                  value:
+                    error: rate_limited
+                    message: too many requests to this endpoint; slow down and retry after the time indicated in Retry-After
+                transfersInProgress:
+                  value:
+                    error: rate_limited
+                    message: too many transfers in progress for this account; retry in a moment
           x-money-out-errors:
           - amount_below_minimum
           - amount_above_maximum
@@ -31891,7 +32007,7 @@ paths:
       - Webhooks
       operationId: createWebhookSubscription
       summary: Crear una suscripción de webhook
-      description: 'Suscribe un callback HTTPS a los eventos de la cuenta que llama.
+      description: 'Suscribe un callback HTTPS a los eventos de la cuenta que llama. Las entregas se conectan solo a las direcciones públicas a las que el dominio resuelve en ese momento y no siguen redirecciones.
 
 
         Las entregas van firmadas: `X-Webhook-Signature = hex(HMAC-SHA256(secret, timestamp + "." + body))` con el timestamp en `X-Webhook-Timestamp`. Hasta 5 intentos con backoff incremental.
@@ -31924,8 +32040,6 @@ paths:
                   - banking_customer_status_changed
                   - banking_operation_status_changed
                   - banking_virtual_iban_inbound
-                  - banking_virtual_iban_inbound
-                  - banking_virtual_iban_inbound
                   - aml_screening_updated
                   - kyc_verification_status_changed
                   - kyb_verification_status_changed
@@ -31942,7 +32056,7 @@ paths:
                 callback_url:
                   type: string
                   format: uri
-                  description: Solo HTTPS; localhost e IPs privadas se rechazan.
+                  description: Solo HTTPS. Debe ser un nombre de dominio (no una dirección IP) en el puerto 443 u 8443, sin credenciales en la URL y que resuelva a direcciones públicas; hasta 2.048 caracteres. Se rechaza con `400 invalid_callback_url`.
                 secret:
                   type: string
                   minLength: 16
@@ -31982,9 +32096,31 @@ paths:
                 created_at: '2026-07-07T12:00:00Z'
                 secret_stored: true
         '400':
-          $ref: '#/components/responses/BadRequest'
+          description: Solicitud inválida. `invalid_callback_url` cuando la URL de destino no se acepta; `weak_secret` cuando el secreto tiene menos de 16 caracteres.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notHostname:
+                  summary: Dirección IP en vez de un nombre de dominio
+                  value:
+                    error: invalid_callback_url
+                    message: callback_url must use a hostname, not an IP address
+                portNotAllowed:
+                  summary: Puerto distinto de 443 u 8443
+                  value:
+                    error: invalid_callback_url
+                    message: 'callback_url port is not allowed: use 443 or 8443'
+                userinfo:
+                  summary: Credenciales en la URL
+                  value:
+                    error: invalid_callback_url
+                    message: callback_url userinfo is not allowed
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '401':
           $ref: '#/components/responses/Unauthorized'
     get:
@@ -32661,6 +32797,19 @@ components:
           example:
             error: unauthorized
             message: invalid or missing credentials
+    RateLimited:
+      description: '`rate_limited`: la cuenta superó el límite de ritmo de este endpoint. Espera los segundos de `Retry-After` y reintenta con la misma `idempotency_key`.'
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: rate_limited
+            message: too many requests to this endpoint; slow down and retry after the time indicated in Retry-After
   schemas:
     OrgRailVariant:
       type: object
@@ -33122,7 +33271,7 @@ components:
       properties:
         category:
           type: string
-          description: 'KYC: identity, proofOfResidence. KYB: legalPresence, ownershipStructure, controlStructure, companyDetails.'
+          description: 'Categoría OCR canónica. Los alias de identidad y las categorías UBO indexadas se normalizan antes del juicio. KYC: identity, proofOfResidence. KYB: legalPresence, ownershipStructure, controlStructure, companyDetails. Las categorías wealth/KYB v0 incluyen sourceOfWealth, legalPresence, certificateOfGoodStanding, registerShareholder, ownershipStructure, controlStructure, dividendEvidence, financialStatements, compliance_report, amlPolicy y mlroCV.'
         filename:
           type: string
         ocr:

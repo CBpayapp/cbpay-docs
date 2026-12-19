@@ -110,7 +110,11 @@ prevents anyone from pointing the login at a mailbox they do not control.
 ### Start the change
 
 `POST /v1/me/email/change` with `new_email`. If the 2FA policy requires it,
-also send the `X-OTP-Token` header for the `email_change` action.
+also send the `X-OTP-Token` header for the `email_change` action. The second
+factor is checked **before** the API tells you whether the new email is available.
+After several attempts with an email that is already in use, the endpoint
+answers `429 too_many_attempts` with a `Retry-After` header for any email until
+that time passes.
 ### Confirm with the code
 
 `POST /v1/me/email/confirm` with the `code` received at the new email. The old
@@ -350,6 +354,7 @@ factor is added/removed — your safety net against unauthorized access.
 | `alias_taken` | 409 | The profile alias could not be derived because every verified-name candidate is taken; contact support rather than inventing an alias |
 | `invalid_request` | 400 | The supplied value does not match a candidate derived from the verified name; omit the body or send the derived value |
 | `email_in_use` | 409 | Another login already uses that email |
+| `too_many_attempts` | 429 | Too many email-change attempts with an email that is already in use; wait for `Retry-After` and try again |
 | `no_pending_email` | 409 | No pending email change; start it again |
 | `policy_locked_by_org` | 403 | Your organization requires that action/channel; it cannot be weakened |
 | `totp_enrollment_required` | 409 | Enroll the app before requiring the `totp` channel |

@@ -4,7 +4,10 @@ icon: "clock-rotate-left"
 description: "Historial de cambios de la API y de esta documentación"
 ---
 
-<Update label="18 de diciembre de 2026" description="v2.355 · 5 versiones">
+<Update label="18 de diciembre de 2026" description="v2.356 · 6 versiones">
+### v2.356
+**Cambiado**
+- **Cambiado** — Las credenciales de cuenta tienen un límite de ritmo en los endpoints que crean operaciones (`429 rate_limited` con `Retry-After`; ver [Errores](/es/errors)). El `callback_url` de los webhooks debe ser HTTPS, un nombre de dominio y puerto 443 u 8443, y las entregas no siguen redirecciones (ver [Webhooks](/es/webhooks)). La libreta de contactos consulta hasta 5.000 teléfonos nuevos por cuenta y por día UTC (ver [Contactos](/es/guides/contacts)). `POST /v1/me/email/change` comprueba el segundo factor antes de informar si el correo está disponible.
 ### v2.355
 **Cambiado**
 

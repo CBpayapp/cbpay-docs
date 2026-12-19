@@ -96,7 +96,7 @@ curl -X POST https://api.qbank.cl/platform/v1/auth/password/reset-link \
 
 <Steps>
 <Step title="发起更换">
-使用 `new_email` 调用 `POST /v1/me/email/change`。如果 2FA 策略要求，还需为 `email_change` 操作附带 `X-OTP-Token` 请求头。
+使用 `new_email` 调用 `POST /v1/me/email/change`。如果 2FA 策略要求，还需为 `email_change` 操作附带 `X-OTP-Token` 请求头。API 会在告诉你新邮箱是否可用**之前**先校验第二因素。使用已被占用的邮箱多次尝试后，该接口会对任何邮箱返回 `429 too_many_attempts` 并带有 `Retry-After` 响应头，直到该时间过去。
 </Step>
 <Step title="用验证码确认">
 使用在新邮箱收到的 `code` 调用 `POST /v1/me/email/confirm`。旧邮箱会收到更换通知。
@@ -306,6 +306,7 @@ SMS/WhatsApp OTP 挑战：`POST /v1/otp/challenges` + verify）。号码未验�
 | `alias_taken` | 409 | 已验证姓名的所有候选别名都被占用；请联系支持，不要自行编造别名 |
 | `invalid_request` | 400 | 提供的值不匹配已验证姓名派生的候选值；省略 body 或发送派生值 |
 | `email_in_use` | 409 | 另一个登录已使用该邮箱 |
+| `too_many_attempts` | 429 | 使用已被占用的邮箱尝试更改次数过多；等待 `Retry-After` 后重试 |
 | `no_pending_email` | 409 | 没有待确认的邮箱更换；请重新发起 |
 | `policy_locked_by_org` | 403 | 你所在组织强制要求该操作/渠道；无法削弱 |
 | `totp_enrollment_required` | 409 | 在要求 `totp` 渠道之前需先注册应用 |

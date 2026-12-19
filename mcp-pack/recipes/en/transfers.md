@@ -212,6 +212,21 @@ Each row carries `direction` (`sent` or `received`) from your perspective.
 | 404 | `recipient_not_found` | The destination cannot be resolved by email, alias, QR, phone or account ID; this also covers ambiguous phones and accounts that cannot receive |
 | 422 | `contact_not_linked` | The contact has no linked CBPay account |
 | 429 | `too_many_attempts` | Several unresolved recipients were attempted in a short period; wait for the seconds in `Retry-After` before retrying |
+| 429 | `rate_limited` | More than 60 requests in a minute or 600 in an hour, or too many of your transfers looking up a recipient at the same moment. Wait for `Retry-After` and retry with the same `idempotency_key` |
+
+### Request-rate limit and checks order
+
+`POST /v1/transfers` accepts up to **60 requests per minute and 600 per hour per account**. Beyond that it answers `429 rate_limited` with a `Retry-After` header; wait those seconds and retry with the same `idempotency_key`. The limits of every endpoint are in [Errors → Rate limits](https://docs.cbpayapp.com/en/errors#rate-limits-429).
+
+For an ordinary transfer (one that does not pay a payment link), the checks run in this order, so the answer does not depend on whether the recipient exists until the very end:
+
+1. **Replay.** An `idempotency_key` you already used returns the original transfer (`200`, `idempotency_hit: true`).
+2. **Funds.** Without enough balance the answer is `402 insufficient_funds`.
+3. **Your limits.** An amount outside your minimum, maximum or velocity limits answers `422` (`amount_below_minimum`, `amount_above_maximum` or `velocity_limit_exceeded`).
+4. **Recipient.** Only then is the recipient looked up; any recipient that cannot be resolved answers `404 recipient_not_found`.
+
+If many of your transfers are looking up a recipient at the same moment, the API answers `429 rate_limited` with `Retry-After: 1` and the message `too many transfers in progress for this account; retry in a moment`. Retry right away with the same `idempotency_key`.
+
 ## FAQ
 
 #### Do internal transfers cost anything?

@@ -226,7 +226,6 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 | 409 | `core_charge_terminal` | 底层银行卡扣款已经处于最终状态，因此平台不会再次入账 —— 读取当前 payin/扣款状态，切勿创建第二笔扣款 |
 | 503 | `card_reuse_unavailable` | 平台无法核对现有的开放银行卡收款。请使用**相同**幂等键重试原始请求；不要创建第二笔收款 |
 | 503 | `core_reuse_unavailable` | core 未返回完整且可恢复的银行卡会话。请使用**相同**幂等键重试原始请求 |
-
 | 422 | `contact_not_linked` | 该联系人没有可转账的已关联 CBPay 账户 |
 | 429 | `too_many_attempts` | 短时间内出现多个无法解析的收款人；请等待 `Retry-After` 指定的秒数后再试 |
 | 422 | `no_saved_destination` | 该联系人在该通道/链上没有已保存的目标 |
@@ -278,7 +277,6 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 | 422 | `invalid_source_instrument` | 所选来源不是活跃的 BO/BOB banking 工具；请选择有效目的地 |
 | 409 | `intent_abandoned` | 第三方验证被拒绝；请求 banking 前先创建新的验证链接 |
 | 409 | `deposit_account_conflict` | core 返回的充值目的地已分配给其他组织——先完成对账再重试 |
-
 | 422 | `deposit_account_not_recoverable` | 待处理目的地不是可恢复的 MX/MXN/bank_transfer 工具 |
 | 422 | `export_rejected` | 处理方拒绝了该独立钱包的私钥导出 |
 | 422 | `stored_card_corridor_mismatch` | 该[已保存卡片](https://docs.cbpayapp.com/zh/guides/stored-cards-subscriptions)属于与本次收款不同的国家/货币走廊 |
@@ -386,6 +384,41 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 | 410 | `challenge_expired` | 该挑战已过期 — 请重新申请并在有效期内完成签名 |
 | 422 | `signature_mismatch` | 签名与挑战地址不匹配 — 请用要绑定的钱包对挑战原文进行签名 |
 | 422 | `sign_rejected` | 签名方拒绝了该请求 — `message` 中包含已脱敏的原因。141–280 个字符的 `statement` 也会在此处被拒绝（信封最多接受 140 个字符） |
+
+### 请求频率限制（429）
+
+账户凭证（成员会话或账户 API key）在创建业务操作的接口上有请求频率限制。窗口为滑动窗口，按账户、按接口分别按每分钟和每小时计数。对该接口的每一次请求都会计数，包括幂等重试和之后因校验失败的请求。组织和平台的管理凭证不受这些限制。
+
+| 接口 | 每分钟 | 每小时 |
+|---|---|---|
+| `POST /v1/transfers` | 60 | 600 |
+| `POST /v1/payouts` 和 `POST /v1/banking/fiat-transfers`（共用一个窗口） | 120 | 1,500 |
+| `POST /v1/payins` | 120 | 1,500 |
+| `POST /v1/crypto/withdrawals` | 20 | 120 |
+| `POST /v1/api-keys` | 10 | 30 |
+| `POST /v1/webhooks/subscriptions` | 20 | 60 |
+| `POST /v1/kyc/submissions` | 10 | 60 |
+| `POST /v1/kyb/submissions` | 10 | 60 |
+
+超过窗口后，API 返回 `429 rate_limited`，并带有 `Retry-After` 响应头（秒）：
+
+```json
+{
+  "error": "rate_limited",
+  "message": "too many requests to this endpoint; slow down and retry after the time indicated in Retry-After"
+}
+```
+
+等待 `Retry-After` 指定的秒数后，使用**相同的** `idempotency_key` 重新发送同一请求。`429` 不会创建或转移任何资金。
+
+| HTTP | `error` | 何时出现 | 处理方式 |
+|---|---|---|---|
+| 429 | `rate_limited` | 账户超过了该接口的请求频率限制（见上表） | 等待 `Retry-After`；使用相同的 `idempotency_key` 重试 |
+| 429 | `rate_limited` | `POST /v1/transfers`：该账户同时有过多转账正在查找收款方。`Retry-After` 为 `1`，消息为 `too many transfers in progress for this account; retry in a moment` | 立即使用相同的 `idempotency_key` 重试 |
+| 429 | `too_many_attempts` | `POST /v1/transfers`：短时间内多个收款方无法找到 | 等待 `Retry-After` |
+| 429 | `too_many_attempts` | `POST /v1/contacts` 和 `PATCH /v1/contacts/{id}`：当日新电话号码额度已用完（见[联系人](https://docs.cbpayapp.com/zh/guides/contacts#电话号码查询限制)） | 等待 `Retry-After`（距 UTC 00:00 的秒数） |
+| 429 | `too_many_attempts` | `POST /v1/me/email/change`：使用已被占用的邮箱尝试次数过多。消息为 `too many email change attempts; wait and retry later` | 等待 `Retry-After` |
+| 503 | `temporarily_unavailable` | 联系人：无法读取电话号码额度；未查询也未保存任何内容 | 重新发送同一请求 |
 
 ### 服务端（5xx）
 
@@ -799,6 +832,8 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 
 ## Expense platform errors
 
+| HTTP | `error` | 原因 | 解决方案 |
+|---:|---|---|---|
 | 400 | `duplicate_category` | 组织已存在该自定义费用类别 key | 选择其他 `c_` key |
 | 400 | `invalid_batch` | 批量操作的 ID 少于 1 个或超过 100 个 | 发送 1–100 个费用 UUID |
 | 400 | `invalid_horizon` | horizon 不是 3、6 或 12 个月 | 使用 `horizon=3`、`6` 或 `12` |

@@ -196,6 +196,21 @@ curl https://api.qbank.cl/platform/v1/transfers/77b1… \
 | 404 | `recipient_not_found` | 无法通过邮箱、别名、QR、手机号或账户 ID 解析目标；也包括手机号有多个匹配账户及账户无法收款的情况 |
 | 422 | `contact_not_linked` | 该联系人未关联 CBPay 账户 |
 | 429 | `too_many_attempts` | 短时间内出现多个无法解析的收款人；请等待 `Retry-After` 指定的秒数后再试 |
+| 429 | `rate_limited` | 一分钟内超过 60 次请求或一小时内超过 600 次，或你有过多转账同时在查找收款方。等待 `Retry-After` 后使用相同的 `idempotency_key` 重试 |
+
+### 请求频率限制与校验顺序
+
+`POST /v1/transfers` 每个账户每分钟最多接受 **60 次请求，每小时最多 600 次**。超过后返回 `429 rate_limited`，并带有 `Retry-After` 响应头；等待相应秒数后使用相同的 `idempotency_key` 重试。所有接口的限制见[错误 → 请求频率限制](/zh/errors#请求频率限制429)。
+
+对于普通转账（不是支付收款链接的转账），校验按以下顺序进行，因此在最后一步之前，响应不取决于收款方是否存在：
+
+1. **重放。** 已使用过的 `idempotency_key` 返回原始转账（`200`，`idempotency_hit: true`）。
+2. **余额。** 余额不足时返回 `402 insufficient_funds`。
+3. **你的限额。** 金额超出你的最低、最高或速度限额时返回 `422`（`amount_below_minimum`、`amount_above_maximum` 或 `velocity_limit_exceeded`）。
+4. **收款方。** 之后才查找收款方；任何无法解析的收款方都返回 `404 recipient_not_found`。
+
+如果你有很多转账同时在查找收款方，API 返回 `429 rate_limited`，`Retry-After: 1`，消息为 `too many transfers in progress for this account; retry in a moment`。请立即使用相同的 `idempotency_key` 重试。
+
 ## 常见问题
 
 <AccordionGroup>

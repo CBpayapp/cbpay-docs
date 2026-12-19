@@ -37,9 +37,26 @@ curl -X POST https://api.qbank.cl/platform/v1/webhooks/subscriptions \
 ```
 
 - `event_type`：下表中的事件之一，或使用 `*` 订阅全部事件。
-- `callback_url`：**必须为 HTTPS**；localhost 和私有 IP 会被拒绝——本地开发请使用
-  [HTTPS 隧道](https://docs.cbpayapp.com/zh/environment-testing#testing-webhooks-in-local-development)。
+- `callback_url`：接收事件的 HTTPS 端点。规则：
+  - 仅支持 `https://`。
+  - 必须是**域名**，不能是 IP 地址（即使是公网 IP 也会被拒绝）。
+  - 端口为 **443**（默认）或 **8443**。
+  - URL 中不能包含凭证（`https://user:password@…`）。
+  - 域名必须解析到公网地址：`localhost`、私有网络和云内部地址会被拒绝。本地开发请使用 [HTTPS 隧道](https://docs.cbpayapp.com/zh/environment-testing#在本地开发中测试-webhook)。
+  - 最长 2,048 个字符。
 - `secret`：至少 16 个字符；用于对每次投递签名。加密存储，无法再次获取。
+
+创建时的错误：
+
+| HTTP | `error` | `message` | 解决方法 |
+|---|---|---|---|
+| 400 | `invalid_callback_url` | `callback_url must use https` | 使用 `https://` URL |
+| 400 | `invalid_callback_url` | `callback_url must use a hostname, not an IP address` | 使用域名 |
+| 400 | `invalid_callback_url` | `callback_url port is not allowed: use 443 or 8443` | 在 443 或 8443 端口提供你的端点 |
+| 400 | `invalid_callback_url` | `callback_url userinfo is not allowed` | 从 URL 中移除凭证 |
+| 400 | `invalid_callback_url` | `callback_url host is not allowed`、`callback_url private or loopback IP is not allowed`、`callback_url host must resolve to a public IP` 或 `callback_url host resolves to private or loopback IP` | 将域名指向公网地址 |
+| 400 | `weak_secret` | `secret must be at least 16 characters` | 使用更长的密钥 |
+| 429 | `rate_limited` | `too many requests to this endpoint; slow down and retry after the time indicated in Retry-After` | 账户凭证每分钟最多创建 20 个订阅，每小时最多 60 个；等待 `Retry-After` |
 
 订阅接收的是**您账户**的事件。您可以随时列出当前有效的订阅：
 
@@ -121,8 +138,6 @@ curl -X PATCH https://api.qbank.cl/platform/v1/webhooks/subscriptions/5f3a… \
 | `rwa_secondary_offer_open` | 份额已锁定用于内部双边 RFQ 出售 |
 | `rwa_secondary_offer_closed` | 要约已取消或过期；锁定份额已返还做市方 |
 | `rwa_secondary_filled` | 受让方已接受要约；份额与 USDT 已原子交割 |
-
-RWA 载荷使用精确的小数字符串；请验证签名并按 `X-Webhook-Event-ID` 去重。Webhook 只是通知，不是命令；请使用对应的 `GET` 接口对账。
 | `crypto_deposit_credited` | 一笔链上充值已确认并入账 |
 | `crypto_deposit_held` | 一笔入账充值因发送方风险被暂扣（[筛查](https://docs.cbpayapp.com/zh/guides/screenings)） |
 | `crypto_deposit_alert` | 一笔充值已入账，但发送方显示高风险（仅提示） |
@@ -161,6 +176,8 @@ RWA 载荷使用精确的小数字符串；请验证签名并按 `X-Webhook-Even
 | `member_security_event` | 账户成员的安全事件（登录、凭据更改、新增验证因素、会话被撤销） |
 | `admin_announcement` | 命名的组织管理员批准了面向该账户的本地化纯文本公告 |
 | `warroom_outreach` | 命名的平台 god 向该账户发送了纯文本安全通知 |
+
+RWA 载荷使用精确的小数字符串；请验证签名并按 `X-Webhook-Event-ID` 去重。Webhook 只是通知，不是命令；请使用对应的 `GET` 接口对账。
 
 ### 各事件的载荷
 
@@ -834,6 +851,8 @@ HMAC 必须基于**原始请求体**（收到的字节原样）计算，而不�
 
 - 使用 `X-Webhook-Event-ID` 去重：同一事件可能送达多次（至少一次投递语义）。
 - 如果 5 次尝试全部失败，该事件不会再次发送——请通过资源的 `GET` 接口恢复状态（这也是任何流程都不应只依赖 webhook 的原因）。
+- 每次投递只连接到你的域名当时解析到的公网地址。如果域名不再解析到公网地址，该次尝试失败，并像其他错误一样重试。
+- 不跟随重定向：`3xx` 响应视为一次失败的尝试。请注册最终的 URL。
 
 ### 您的幂等键会随负载返回
 

@@ -5,7 +5,10 @@ slug: en/changelog
 lang: en
 source_url: https://docs.cbpayapp.com/en/changelog
 ---
-## v2.355 · 5 versions - December 18, 2026
+## v2.356 · 6 versions - December 18, 2026
+### v2.356
+**Changed**
+- **Changed** — Account credentials now have a request-rate limit on the endpoints that create operations (`429 rate_limited` with `Retry-After`; see [Errors](https://docs.cbpayapp.com/en/errors#rate-limits-429)). `callback_url` for webhooks must be HTTPS, a domain name and port 443 or 8443, and deliveries do not follow redirects (see [Webhooks](https://docs.cbpayapp.com/en/webhooks)). The contact book checks up to 5,000 new phone numbers per account per UTC day (see [Contacts](https://docs.cbpayapp.com/en/guides/contacts)). `POST /v1/me/email/change` verifies the second factor before reporting whether the email is available.
 ### v2.355
 **Changed**
 

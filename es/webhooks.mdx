@@ -32,11 +32,28 @@ curl -X POST https://api.qbank.cl/platform/v1/webhooks/subscriptions \
   }'
 ```
 - `event_type`: uno de los eventos de la tabla siguiente, o `*` para todos.
-- `callback_url`: **HTTPS obligatorio**; se rechazan localhost e IPs
-  privadas — para desarrollo local usa un
-  [túnel HTTPS](/es/environment-testing#probar-webhooks-en-desarrollo-local).
+- `callback_url`: el endpoint HTTPS que recibe los eventos. Reglas:
+  - Solo `https://`.
+  - Un **nombre de dominio**, no una dirección IP (una IP literal se rechaza aunque sea pública).
+  - Puerto **443** (el predeterminado) u **8443**.
+  - Sin credenciales en la URL (`https://usuario:clave@…`).
+  - El dominio debe resolver a direcciones públicas: `localhost`, las redes privadas y las direcciones internas de nube se rechazan. Para desarrollo local usa un [túnel HTTPS](/es/environment-testing#probar-webhooks-en-desarrollo-local).
+  - Hasta 2.048 caracteres.
 - `secret`: mínimo 16 caracteres; se usa para firmar cada entrega. Se
   almacena cifrado y no puede recuperarse.
+
+Errores al crear:
+
+| HTTP | `error` | `message` | Solución |
+|---|---|---|---|
+| 400 | `invalid_callback_url` | `callback_url must use https` | Usa una URL `https://` |
+| 400 | `invalid_callback_url` | `callback_url must use a hostname, not an IP address` | Usa un nombre de dominio |
+| 400 | `invalid_callback_url` | `callback_url port is not allowed: use 443 or 8443` | Publica tu endpoint en el puerto 443 u 8443 |
+| 400 | `invalid_callback_url` | `callback_url userinfo is not allowed` | Quita las credenciales de la URL |
+| 400 | `invalid_callback_url` | `callback_url host is not allowed`, `callback_url private or loopback IP is not allowed`, `callback_url host must resolve to a public IP` o `callback_url host resolves to private or loopback IP` | Apunta el dominio a una dirección pública |
+| 400 | `weak_secret` | `secret must be at least 16 characters` | Usa un secreto más largo |
+| 429 | `rate_limited` | `too many requests to this endpoint; slow down and retry after the time indicated in Retry-After` | Las credenciales de cuenta pueden crear hasta 20 suscripciones por minuto y 60 por hora; espera `Retry-After` |
+
 La suscripción recibe los eventos de **tu cuenta**. Puedes listar las
 suscripciones activas en cualquier momento:
 ```bash
@@ -109,23 +126,6 @@ Para reactivarla, el mismo llamado con `{ "status": "active" }`.
 | `rwa_secondary_offer_open` | Título bloqueado para una venta RFQ bilateral interna |
 | `rwa_secondary_offer_closed` | Una oferta se canceló o expiró; el título bloqueado volvió al maker |
 | `rwa_secondary_filled` | Un taker aceptó una oferta; título y USDT cruzaron atómicos |
-
-Los payloads RWA usan cadenas decimales exactas e incluyen el identificador de la operación:
-
-```json
-{
-  "event_type": "rwa_distribution_credited",
-  "distribution_id": "66666666-6666-4666-8666-666666666666",
-  "project_code": "RWA-MIN01",
-  "period": "2026-Q4",
-  "tokens": "890.000000",
-  "share_usdt": "12.500000",
-  "fee_usdt": "0.125000",
-  "status": "completed"
-}
-```
-
-Verifica la firma y deduplica por `X-Webhook-Event-ID`. El webhook notifica; no es un comando. Usa el `GET` correspondiente para conciliar.
 | `crypto_deposit_credited` | Un depósito on-chain fue confirmado y abonado |
 | `crypto_deposit_held` | Un depósito entrante quedó retenido por riesgo del remitente ([screening](/es/guides/screenings)) |
 | `crypto_deposit_alert` | Un depósito se acreditó pero el remitente presenta riesgo alto (informativo) |
@@ -164,6 +164,24 @@ Verifica la firma y deduplica por `X-Webhook-Event-ID`. El webhook notifica; no 
 | `member_security_event` | Hecho de seguridad de un usuario de la cuenta (inicio de sesión, cambio de credenciales, factor nuevo, sesión revocada) |
 | `admin_announcement` | Un administrador nombrado de la organización aprobó un anuncio localizado de texto plano para esta cuenta |
 | `warroom_outreach` | Un god nombrado de plataforma envió un aviso de seguridad de texto plano a esta cuenta |
+
+Los payloads RWA usan cadenas decimales exactas e incluyen el identificador de la operación:
+
+```json
+{
+  "event_type": "rwa_distribution_credited",
+  "distribution_id": "66666666-6666-4666-8666-666666666666",
+  "project_code": "RWA-MIN01",
+  "period": "2026-Q4",
+  "tokens": "890.000000",
+  "share_usdt": "12.500000",
+  "fee_usdt": "0.125000",
+  "status": "completed"
+}
+```
+
+Verifica la firma y deduplica por `X-Webhook-Event-ID`. El webhook notifica; no es un comando. Usa el `GET` correspondiente para conciliar.
+
 ### Payload de cada evento
 <CodeGroup>
 ```json payin_credited
@@ -742,10 +760,12 @@ CBPay envía ambos headers de firma en cada entrega de webhook de plataforma.
 V1 sigue siendo válida y se continúa enviando, por lo que adoptar V2 no rompe
 la compatibilidad. Las integraciones nuevas deben verificar V2 primero y
 mantener el fallback a V1 mientras migran los receptores existentes.
+
 | Header | Entrada firmada |
 |---|---|
 | `X-Webhook-Signature` (V1) | `timestamp + "." + raw_body` |
 | `X-Webhook-Signature-V2` | `timestamp + "." + event_type + "." + event_id + "." + raw_body` |
+
 Ambas entradas usan los valores de `X-Webhook-Timestamp`, `X-Webhook-Event`
 y `X-Webhook-Event-ID` de la misma solicitud cuando corresponde. El resultado
 es un HMAC-SHA256 hexadecimal en minúsculas usando el secreto de la
@@ -813,6 +833,8 @@ prevenir replay.
 - Si los 5 intentos fallan, el evento no se reenvía — recupera el estado
   con el `GET` del recurso (por eso ningún flujo debe depender SOLO del
   webhook).
+- Cada entrega se conecta solo a las direcciones públicas a las que tu dominio resuelve en ese momento. Si el dominio deja de resolver a una dirección pública, el intento falla y se reintenta como cualquier otro error.
+- No se siguen redirecciones: una respuesta `3xx` cuenta como intento fallido. Registra la URL final.
 ### Tu idempotency key vuelve en el payload
 Cuando el evento viene de una operación que creaste con una
 `idempotency_key` (un payout, un payin con tarjeta, un retiro crypto, un

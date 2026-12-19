@@ -248,7 +248,6 @@ part of the replay identity. Read the live status with
 | 409 | `core_charge_terminal` | The underlying card charge already has a final status, so the platform will not credit it again — read the current payin/charge state and do not create a second charge |
 | 503 | `card_reuse_unavailable` | The platform could not verify an existing open card payment. Retry the original request with the **same** idempotency key; do not create a second charge |
 | 503 | `core_reuse_unavailable` | The core did not return a complete recoverable card session. Retry the original request with the **same** idempotency key |
-
 | 422 | `contact_not_linked` | The contact has no linked CBPay account to transfer to |
 | 429 | `too_many_attempts` | Several unresolved recipients were attempted in a short period; wait for the seconds in `Retry-After` before retrying |
 | 422 | `no_saved_destination` | The contact has no saved destination for that corridor/chain |
@@ -300,7 +299,6 @@ part of the replay identity. Read the live status with
 | 422 | `invalid_source_instrument` | The selected source is not an active BO/BOB banking instrument; choose an active banking destination |
 | 409 | `intent_abandoned` | The third-party verification was rejected; create a new verification link before requesting banking |
 | 409 | `deposit_account_conflict` | The core returned a deposit destination already assigned to another organization — reconcile before retrying |
-
 | 422 | `deposit_account_not_recoverable` | The pending destination is not an MX/MXN/bank_transfer instrument that can be recovered |
 | 422 | `export_rejected` | The processor rejected the segregated wallet key export |
 | 422 | `stored_card_corridor_mismatch` | The [saved card](https://docs.cbpayapp.com/en/guides/stored-cards-subscriptions) belongs to a different country/currency corridor than the charge |
@@ -410,6 +408,41 @@ Codes from message signing with wallets (EIP-191 on EVM, TIP-191 on TRON): serve
 | 410 | `challenge_expired` | This challenge expired — request a new one and sign it within its validity window |
 | 422 | `signature_mismatch` | The signature does not match the challenge address — sign the exact challenge message with the wallet you are linking |
 | 422 | `sign_rejected` | The signer rejected the request — the `message` carries the scrubbed reason. A `statement` of 141–280 characters also lands here (the envelope accepts at most 140) |
+
+### Rate limits (429)
+
+Account credentials (a member session or an account API key) have a request-rate limit on the endpoints that create operations. The window is sliding, per account and per endpoint, counted per minute and per hour. Every request to the endpoint counts, including idempotent retries and requests that later fail validation. Organization and platform administrative credentials are not subject to these limits.
+
+| Endpoint | Per minute | Per hour |
+|---|---|---|
+| `POST /v1/transfers` | 60 | 600 |
+| `POST /v1/payouts` and `POST /v1/banking/fiat-transfers` (one shared window) | 120 | 1,500 |
+| `POST /v1/payins` | 120 | 1,500 |
+| `POST /v1/crypto/withdrawals` | 20 | 120 |
+| `POST /v1/api-keys` | 10 | 30 |
+| `POST /v1/webhooks/subscriptions` | 20 | 60 |
+| `POST /v1/kyc/submissions` | 10 | 60 |
+| `POST /v1/kyb/submissions` | 10 | 60 |
+
+When a window is exceeded the API answers `429 rate_limited` with a `Retry-After` header (seconds):
+
+```json
+{
+  "error": "rate_limited",
+  "message": "too many requests to this endpoint; slow down and retry after the time indicated in Retry-After"
+}
+```
+
+Wait the seconds in `Retry-After` and send the same request again with the **same** `idempotency_key`. A `429` never creates or moves anything.
+
+| HTTP | `error` | When | What to do |
+|---|---|---|---|
+| 429 | `rate_limited` | The account exceeded the request-rate limit of the endpoint (table above) | Wait for `Retry-After`; retry with the same `idempotency_key` |
+| 429 | `rate_limited` | `POST /v1/transfers`: too many of the account's transfers are looking up a recipient at the same moment. `Retry-After` is `1` and the message is `too many transfers in progress for this account; retry in a moment` | Retry right away with the same `idempotency_key` |
+| 429 | `too_many_attempts` | `POST /v1/transfers`: several recipients could not be found in a short period | Wait for `Retry-After` |
+| 429 | `too_many_attempts` | `POST /v1/contacts` and `PATCH /v1/contacts/{id}`: the daily allowance of new phone numbers is used up (see [Contacts](https://docs.cbpayapp.com/en/guides/contacts#phone-lookup-limit)) | Wait for `Retry-After` (seconds until 00:00 UTC) |
+| 429 | `too_many_attempts` | `POST /v1/me/email/change`: too many attempts with an email that is already in use. The message is `too many email change attempts; wait and retry later` | Wait for `Retry-After` |
+| 503 | `temporarily_unavailable` | Contacts: the phone allowance could not be read; nothing was checked or saved | Retry the same request |
 
 ### Service (5xx)
 
@@ -829,6 +862,8 @@ These codes are used by organization payroll and recurring-expense series operat
 
 ## Expense platform errors
 
+| HTTP | `error` | Cause | Solution |
+|---:|---|---|---|
 | 400 | `duplicate_category` | The organization already has the custom expense category key | Choose another `c_` key |
 | 400 | `invalid_batch` | A bulk expense operation has fewer than 1 or more than 100 IDs | Send 1–100 expense UUIDs |
 | 400 | `invalid_horizon` | The forecast horizon is not 3, 6 or 12 months | Use `horizon=3`, `6` or `12` |
