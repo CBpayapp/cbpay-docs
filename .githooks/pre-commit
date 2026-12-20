@@ -16,6 +16,18 @@ if [ -d "$root/.git" ]; then
 	exit 1
 fi
 
+# Candado (2026-12-20): publicaciones anteriores dejaron dentro de este repo una copia
+# anidada de la fuente (docs-mintlify/<sitio>/...) y el sitio la sirvio por URL directa.
+# La raiz de este repo ES el sitio: ninguna ruta puede agregarse ni cambiarse bajo
+# docs-mintlify/. Las herramientas exportan con la forma de la fuente; lo que se publica
+# se copia a la raiz. Borrar lo que quede ahi siempre pasa. (--no-renames: un renombre
+# cuenta como borrado mas alta; "? : git imprime entre comillas las rutas con caracteres
+# especiales; -i : en discos que no distinguen mayusculas seria la misma carpeta.)
+if git diff --cached --name-only --no-renames --diff-filter=d | grep -qiE '^"?docs-mintlify/'; then
+	echo "error: staged paths under docs-mintlify/ - this repo root IS the site; copy the generated files to the repo root, not to a nested source path" >&2
+	exit 1
+fi
+
 # qx-claim espejo: el script canonico vive en Qxchange (cero drift); los
 # claims de ESTE repo viven en SU .git (paths relativos por repo).
 claim_script="${QX_CLAIM_PS1:-C:/Users/satur/QBANK/Qxchange/scripts/qx-claim.ps1}"
