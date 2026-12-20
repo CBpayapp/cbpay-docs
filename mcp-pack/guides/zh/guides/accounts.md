@@ -222,3 +222,8 @@ USD 主账户的 payin 直接入账时，响应包含 `credit_asset: USD` 以及
 表示的 fiat 入账金额；`usdt_credited` 仍用于 USD 等值报表。争议 hold
 跟随实际入账资产：USD 入账使用 `hold_asset: USD`。`disputed` 与 `held` 使用 hold 资产的单位；
 `disputed_usdt` 与 `held_usdt` 是归一化后的等值字段。
+
+## 转账联系人与账户搜索
+
+`GET /v1/me/search` 返回的转账联系人可能没有 `email` 或 `phone`。按可见
+名称搜索或使用 `to_contact_id`；收款账户的邮箱或电话不会复制到该联系人。

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.356'
+  version: '2.357'
   description: "CBPay is a multi-currency payment platform: fiat payouts and collections\nacross Latin America, internal transfers, on-chain funding and\nwithdrawals, and KYC screening. Every account holds independent\nvirtual balances — USD (the principal currency), USDT, USDC, USDCE, BTC, GOLD, SILVER and PLATINUM (grams of fine metal), plus BOB, MXN, ARS, CLP (local fiat; BOB/MXN/ARS use two decimals, CLP uses zero decimals) — convertible on demand with swaps.\nPayouts and service fees can be paid from any of the seven platform settlement balances\n(`PUT /v1/settlement` or per-payout `settlement_asset`), and payins\ncan auto-convert to the asset of your choice (`default_payin_asset`).\n\nAll amounts are decimal strings in each currency's precision (2 decimals\nfor USD/BOB/MXN/ARS, 0 for CLP, 6 for USDT/USDC/USDCE/GOLD/SILVER/PLATINUM, and 8 for BTC). Errors always return\n`{\"error\": \"<code>\", \"message\": \"<detail>\"}`.\nBreaking change (2026-11-13): BOB, MXN, ARS and CLP settlement assets and BANK_* mirrors are Banking-only. Platform fiat settlement is rejected with HTTP 400; existing fiat defaults migrate automatically to USDT (legacy accounts keep USDT; new accounts default to USD). Use Banking for fiat operations.\n"
 servers:
 - url: https://api.qbank.cl/platform
@@ -3344,7 +3344,7 @@ paths:
       security: []
       operationId: register
       summary: Start account registration
-      description: Creates a person or company account in pending verification state. It never creates a session. New and duplicate emails return the same response to prevent account enumeration; the real owner receives an email notice on duplicate attempts.
+      description: 'Creates a person or company account in pending verification state. It never creates a session. New and duplicate emails return the same response to prevent account enumeration; the real owner receives an email notice on duplicate attempts. `display_name` must be a name: an email-shaped value or a value that is only a phone or document number (seven or more digits, with or without punctuation) returns `400 invalid_display_name`.'
       requestBody:
         required: true
         content:
@@ -7421,7 +7421,7 @@ paths:
       - Contacts
       operationId: listContacts
       summary: List contacts
-      description: "Your account's private contact book, ordered by favorites and last use. Contacts are created automatically by every send (transfer, payout, crypto withdrawal), by manual CRUD or by importing the phone's address book."
+      description: "Your account's private contact book, ordered by favorites and last use. Contacts are created automatically by every send (transfer, payout, crypto withdrawal), by manual CRUD or by importing the phone's address book. Transfer-created contacts can omit the recipient email and phone unless the same value identified the recipient in that transfer; they remain usable through `to_contact_id`."
       parameters:
       - $ref: '#/components/parameters/page'
       - $ref: '#/components/parameters/pageSize'
@@ -7939,7 +7939,7 @@ paths:
       - Contacts
       operationId: updateContact
       summary: Update a contact
-      description: Partial update (name, alias, phone, email, favorite). Changing the phone re-runs the CBPay match and observes the 5,000-new-phone UTC-day allowance.
+      description: Partial update (name, alias, phone, email, favorite). Changing the phone re-runs the CBPay match and observes the 5,000-new-phone UTC-day allowance. Editing a transfer-created linked contact does not remove its account link when the phone is empty or matches no account if the saved CBPay destination still backs that link.
       parameters:
       - name: contactID
         in: path
@@ -11834,7 +11834,7 @@ paths:
       - Account
       operationId: updateMe
       summary: Update my profile
-      description: Once your identity verification is approved, `display_name`, `tax_id` and `country` are filled from the verified identity and locked (`409 identity_locked`). If an own verification submission is open, changing `country` returns `409 verification_in_progress`; if only an open hosted link exists, the link is revoked and reissued for the new country at no cost. `phone` stays editable with its own verification flow.
+      description: Once your identity verification is approved, `display_name`, `tax_id` and `country` are filled from the verified identity and locked (`409 identity_locked`). If an own verification submission is open, changing `country` returns `409 verification_in_progress`; if only an open hosted link exists, the link is revoked and reissued for the new country at no cost. `phone` stays editable with its own verification flow. A changed `display_name` must be a name and cannot be or contain an email address or be only a phone or document number (seven or more digits, with or without punctuation); resending the stored value is allowed.
       requestBody:
         required: true
         content:
@@ -11887,6 +11887,11 @@ paths:
               example:
                 error: invalid_locale
                 message: locale must be en, es or zh
+              examples:
+                invalid_display_name:
+                  value:
+                    error: invalid_display_name
+                    message: display_name must be a name; an email address or a phone number is not allowed
         '409':
           description: Identity fields are locked after verification approval, or an open own verification submission blocks a country change.
           content:
@@ -12816,7 +12821,7 @@ paths:
       - Account
       operationId: listMyCompanyInvites
       summary: List my company invitations
-      description: "Company invitations addressed to the calling login's mailbox. Human sessions only."
+      description: "Company invitations addressed to the calling login's mailbox. Human sessions only. In this invitee view, `invited_by` is the inviter's visible name and is omitted when no publishable name exists; it is never the inviter's email."
       parameters:
       - $ref: '#/components/parameters/page'
       - $ref: '#/components/parameters/pageSize'
@@ -13704,7 +13709,7 @@ paths:
       - Account
       operationId: searchMyAccount
       summary: Search your account activity
-      description: Search operations, ledger entries and your saved contacts within the authenticated account. Account records and data belonging to other accounts are never returned. Queries are trimmed, must contain 2–128 characters, and are limited to 60 requests per minute per account.
+      description: Search operations, ledger entries and your saved contacts within the authenticated account. Account records and data belonging to other accounts are never returned. Queries are trimmed, must contain 2–128 characters, and are limited to 60 requests per minute per account. Transfer-created contacts may omit recipient email and phone, so search them by name or linked contact ID.
       parameters:
       - name: q
         in: query
@@ -25554,7 +25559,7 @@ paths:
       - Referrer portal
       operationId: getReferrerStatement
       summary: My statement
-      description: 'Full statement of the calling referrer in a range: totals, per-client summary, per-transaction detail, closings and reconciliation flag. `format` json (default), pdf or xlsx; `lang` es/en/zh.'
+      description: 'Full statement of the calling referrer in a range: totals, per-client summary, per-transaction detail, closings and reconciliation flag. `format` json (default), pdf or xlsx; `lang` es/en/zh. In client summaries, a missing visible customer name is represented by the account identifier instead of the email.'
       parameters:
       - name: from
         in: query
@@ -30775,7 +30780,7 @@ paths:
       - Transfers
       operationId: createTransfer
       summary: Create an internal transfer
-      description: 'Creates an internal transfer. For ordinary transfers, an idempotency replay returns `200` with the original transfer and `idempotency_hit: true` without re-checking funds or the recipient; otherwise available funds are checked before recipient resolution. Insufficient funds therefore returns `402 insufficient_funds` before recipient errors, `self_transfer`, `contact_not_linked`, `invalid_phone` or `recipient_required`. Any unresolved destination (email, alias, QR, phone or account ID), including ambiguous phones and accounts unable to receive, returns `404 recipient_not_found` with message `recipient not found or unable to receive transfers`. After several unresolved recipients in a short period, the response is `429 too_many_attempts` with `Retry-After` seconds; do not rely on undocumented thresholds. Sender limits (`amount_below_minimum`, `amount_above_maximum`, `velocity_limit_exceeded`) are checked before the recipient is looked up. Checkout links decide the destination and keep their own validation errors.'
+      description: 'Creates an internal transfer. For ordinary transfers, an idempotency replay returns `200` with the original transfer and `idempotency_hit: true` without re-checking funds or the recipient; otherwise available funds are checked before recipient resolution. Insufficient funds therefore returns `402 insufficient_funds` before recipient errors, `self_transfer`, `contact_not_linked`, `invalid_phone` or `recipient_required`. Any unresolved destination (email, alias, QR, phone or account ID), including ambiguous phones and accounts unable to receive, returns `404 recipient_not_found` with message `recipient not found or unable to receive transfers`. After several unresolved recipients in a short period, the response is `429 too_many_attempts` with `Retry-After` seconds; do not rely on undocumented thresholds. Sender limits (`amount_below_minimum`, `amount_above_maximum`, `velocity_limit_exceeded`) are checked before the recipient is looked up. Checkout links decide the destination and keep their own validation errors. When `save_contact` is enabled, the saved contact keeps the visible name and linked account and copies email/phone only when that same value identified the recipient in this request.'
       parameters:
       - $ref: '#/components/parameters/idempotencyKeyHeader'
       requestBody:
@@ -33514,12 +33519,13 @@ components:
           type: string
         phone:
           type: string
-          description: E.164.
+          description: E.164; may be omitted on transfer-created contacts when the recipient was identified by account ID, alias, QR, a linked contact or a checkout link.
         email:
           type: string
+          description: May be omitted on transfer-created contacts unless this email identified the recipient in the transfer request.
         has_cbpay:
           type: boolean
-          description: True when the phone matches an active account of your operator.
+          description: 'True when the contact is linked to a CBPay account of your operator: its phone matched an active account, or a transfer to that account saved it. A transfer-created contact can be linked without phone or email.'
         cbpay_account_id:
           type: string
           format: uuid
@@ -33771,6 +33777,7 @@ components:
           - expired
         invited_by:
           type: string
+          description: Visible inviter name in GET /v1/me/invites; company-scoped invitation views keep the inviter email.
         delivery:
           type: string
           enum:

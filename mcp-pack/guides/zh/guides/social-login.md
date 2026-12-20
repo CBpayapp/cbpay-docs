@@ -268,3 +268,7 @@ curl -X DELETE https://api.qbank.cl/platform/v1/me/identities/apple \
 #### 提供方的凭证可以当作 CBPay 令牌使用吗？
     不可以。提供方凭证只用于一次性验证你的身份；后续的
     每次调用都使用 CBPay 的 `access_token`。
+## 社交登录初始名称的隐私
+
+如果身份提供方返回邮箱形式的名称或仅为电话/证件号码的名称，新账户会改用中性可见名称。
+集成应将 `display_name` 视为展示字段，不应假定它是邮箱。

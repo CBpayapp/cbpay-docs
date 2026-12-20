@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.356'
+  version: '2.357'
   description: 'CBPay 是一个多币种支付平台:覆盖拉美的法币付款(payout)与收款(payin)、内部转账、链上充值与提现,以及 KYC 筛查。每个账户持有十二个相互独立的虚拟余额——USD(主资产,可随时更改默认值)、USDT、USDC、USDCE、BTC、 GOLD(纯金克数)、SILVER(纯银克数)、PLATINUM(纯铂金克数)和 BOB、MXN、ARS、CLP(法币账本; BOB/MXN/ARS 为 2 位小数, CLP 为 0 位)——其中七个可兑换资产可通过兑换(swap)按需转换。法币余额(BOB/MXN/ARS/CLP)仅累积带 `fiat_hold_local` 标记的留存 payin 与同币种直接扣款;不可 swap。
 
     payout 和服务费可从八个结算余额中的任意一个支付(用 `PUT /v1/settlement`
@@ -3346,11 +3346,11 @@ paths:
   /v1/auth/register:
     post:
       tags:
-      - '......'
+      - 身份认证
       security: []
       operationId: register
-      summary: '..................'
-      description: '...................................................................................................................................................................................................'
+      summary: 开始账户注册
+      description: 创建个人或公司账户。注册不会创建会话；新邮箱和重复邮箱返回相同响应以防止账户枚举。`display_name` 必须是名称：邮箱形式或仅为电话或证件号码（不少于七位数字，可带标点）的值会返回 `400 invalid_display_name`。
       requestBody:
         required: true
         content:
@@ -3429,21 +3429,21 @@ paths:
                 created_at: '2026-07-08T21:00:00Z'
                 expires_at: '2026-07-08T21:10:00Z'
         '201':
-          description: '.......................................'
+          description: 注册已开始；不会签发会话。
           content:
             application/json:
               example:
                 status: pending_verification
                 note: check your email for the verification code; complete registration with POST /v1/auth/register/confirm. If no code arrives, request a new one with POST /v1/auth/password/forgot
         '400':
-          description: invalid_type...invalid_email...invalid_display_name ... weak_password...或 pow_required, turnstile_required.
+          description: invalid_type、invalid_email、invalid_display_name、weak_password、pow_required 或 turnstile_required。
           content:
             application/json:
               example:
                 error: turnstile_required
                 message: complete the human verification and retry with the turnstile_token field
         '403':
-          description: org_suspended...
+          description: org_suspended。
   /v1/auth/register/2fa/passkey/begin:
     post:
       tags:
@@ -3745,10 +3745,10 @@ paths:
   /v1/auth/register/confirm:
     post:
       tags:
-      - '......'
+      - 身份认证
       security: []
       operationId: confirmRegistration
-      summary: '.................................'
+      summary: 通过邮箱验证码确认注册
       description: 验证注册邮箱代码并返回 pending_2fa_enrollment 和有效 30 分钟的 pending_token；完成 TOTP 或通行密钥注册前不会签发会话。无效或过期的身份/代码组合统一处理。
       requestBody:
         required: true
@@ -3808,9 +3808,9 @@ paths:
                 error: turnstile_required
                 message: complete the human verification and retry with the turnstile_token field
         '401':
-          description: '................................................ invalid_code...'
+          description: 验证码无效、已过期或不匹配时返回 invalid_code。
         '502':
-          description: otp_check_failed...
+          description: otp_check_failed。
         '503':
           description: 账户存储不可读时返回 temporarily_unavailable；请重试同一请求（未发生变更）。
   /v1/avatars/{accountID}:
@@ -7429,7 +7429,7 @@ paths:
       - 联系人
       operationId: listContacts
       summary: 列出联系人
-      description: 你账户的私人联系人簿,按收藏与最近使用排序。联系人由每次发送(转账、payout、加密提现)自动创建,也可手动增删改或导入手机通讯录。
+      description: 你账户的私人联系人簿,按收藏与最近使用排序。联系人由每次发送(转账、payout、加密提现)自动创建,也可手动增删改或导入手机通讯录。 转账创建的联系人只有在同一数据用于识别收款人时才包含邮箱和电话；仍可通过 `to_contact_id` 使用。
       parameters:
       - $ref: '#/components/parameters/page'
       - $ref: '#/components/parameters/pageSize'
@@ -7947,7 +7947,7 @@ paths:
       - 联系人
       operationId: updateContact
       summary: 更新联系人
-      description: 部分更新(name、alias、phone、email、favorite)。更改电话会重新执行 CBPay 匹配。修改电话号码会重新进行 CBPay 匹配，并计入每个账户每天（UTC）5,000 个新电话号码的额度。
+      description: 部分更新(name、alias、phone、email、favorite)。更改电话会重新执行 CBPay 匹配，并遵守每日（UTC）5,000 个新电话号码的额度。编辑转账创建的链接联系人时，如果电话为空或没有匹配账户且已保存的 CBPay 目的地仍支持该链接，账户链接不会被删除。
       parameters:
       - name: contactID
         in: path
@@ -11825,7 +11825,7 @@ paths:
       - 账户
       operationId: updateMe
       summary: 更新我的档案
-      description: 身份验证获批后，`display_name`、`tax_id` 和 `country` 将由已验证的身份自动填充并锁定（`409 identity_locked`）；`phone` 仍可通过其专属验证流程修改。
+      description: 身份验证获批后，`display_name`、`tax_id` 和 `country` 将由已验证的身份自动填充并锁定（`409 identity_locked`）；`phone` 仍可通过其专属验证流程修改。 新的 `display_name` 必须是名称，不能是或包含邮箱，也不能仅为电话或证件号码（不少于七位数字，可带标点）；重新发送已保存的值是允许的。
       requestBody:
         required: true
         content:
@@ -11878,6 +11878,11 @@ paths:
               example:
                 error: invalid_locale
                 message: locale must be en, es or zh
+              examples:
+                invalid_display_name:
+                  value:
+                    error: invalid_display_name
+                    message: display_name must be a name; an email address or a phone number is not allowed
         '409':
           description: 验证通过后身份字段将被锁定；如果自有验证案件仍在进行， 更改国家会返回 `409 verification_in_progress`。
           content:
@@ -12804,7 +12809,7 @@ paths:
       - 账户
       operationId: listMyCompanyInvites
       summary: 列出我的企业邀请
-      description: 发给当前登录邮箱的企业邀请。仅限人工会话。
+      description: 发给当前登录邮箱的企业邀请。仅限人工会话。 在受邀者视图中，`invited_by` 是邀请者的可见名称；没有可发布名称时省略，绝不是邀请者邮箱。
       parameters:
       - $ref: '#/components/parameters/page'
       - $ref: '#/components/parameters/pageSize'
@@ -13692,7 +13697,7 @@ paths:
       - Account
       operationId: searchMyAccount
       summary: 搜索账户活动
-      description: 在已认证账户内搜索操作、账本分录和已保存联系人。绝不会返回账户记录或其他账户的数据。查询会去除首尾空格，长度必须为 2–128 个字符，每个账户每分钟最多 60 次请求。
+      description: 在已认证账户内搜索操作、账本分录和已保存联系人。绝不会返回账户记录或其他账户的数据。查询会去除首尾空格，长度必须为 2–128 个字符，每个账户每分钟最多 60 次请求。 转账创建的联系人可能没有收款人邮箱和电话；请按名称或链接联系人 ID 搜索。
       parameters:
       - name: q
         in: query
@@ -25483,7 +25488,7 @@ paths:
       - 推荐人门户
       operationId: getReferrerStatement
       summary: 我的对账单
-      description: 调用方推荐人在区间内的完整对账单：合计、按客户汇总、按交易明细、结算和对账标志。`format` json（默认）、pdf 或 xlsx；`lang` es/en/zh。
+      description: 调用方推荐人在区间内的完整对账单：合计、按客户汇总、按交易明细、结算和对账标志。`format` json（默认）、pdf 或 xlsx；`lang` es/en/zh。 客户摘要没有可见名称时使用账户标识符，而不是邮箱。
       parameters:
       - name: from
         in: query
@@ -30613,7 +30618,7 @@ paths:
       - 转账
       operationId: createTransfer
       summary: 创建内部转账
-      description: '创建内部转账。普通转账的幂等重试会在不重新检查余额或收款人的情况下返回原始转账和 `idempotency_hit: true`；否则先检查可用余额，再解析收款人。因此余额不足会在收款人错误、`self_transfer`、`contact_not_linked`、`invalid_phone` 或 `recipient_required` 之前返回 `402 insufficient_funds`。任何无法解析的目标（邮箱、别名、QR、手机号或账户 ID），包括手机号有多个匹配账户及账户无法收款，都会返回 `404 recipient_not_found`，消息为 `recipient not found or unable to receive transfers`。短时间内出现多个无法解析的收款人后返回带秒数 `Retry-After` 的 `429 too_many_attempts`；不要依赖未公开的阈值。发送方限额（`amount_below_minimum`、`amount_above_maximum`、`velocity_limit_exceeded`）会在查找收款方之前校验。收款链接决定目标并保留自己的校验错误。'
+      description: '创建内部转账。普通转账的幂等重试会在不重新检查余额或收款人的情况下返回原始转账和 `idempotency_hit: true`；否则先检查可用余额，再解析收款人。因此余额不足会在收款人错误、`self_transfer`、`contact_not_linked`、`invalid_phone` 或 `recipient_required` 之前返回 `402 insufficient_funds`。任何无法解析的目标（邮箱、别名、QR、手机号或账户 ID），包括手机号有多个匹配账户及账户无法收款，都会返回 `404 recipient_not_found`，消息为 `recipient not found or unable to receive transfers`。短时间内出现多个无法解析的收款人后返回带秒数 `Retry-After` 的 `429 too_many_attempts`；不要依赖未公开的阈值。发送方限额（`amount_below_minimum`、`amount_above_maximum`、`velocity_limit_exceeded`）会在查找收款方之前校验。收款链接决定目标并保留自己的校验错误。 启用 `save_contact` 时，联系人保留可见名称和链接账户，并且只有在同一数据用于本次识别时才复制邮箱或电话。'
       parameters:
       - $ref: '#/components/parameters/idempotencyKeyHeader'
       requestBody:
@@ -33456,12 +33461,13 @@ components:
           type: string
         phone:
           type: string
-          description: E.164。
+          description: E.164；如果转账收款人通过账户 ID、别名、二维码、已关联联系人或收款链接识别，则由转账创建的联系人可以省略此字段。
         email:
           type: string
+          description: 转账联系人只有在此邮箱用于识别收款人时才会包含此字段。
         has_cbpay:
           type: boolean
-          description: 当手机号匹配你运营方的活跃账户时为 true。
+          description: 当联系人已关联到你运营方的 CBPay 账户时为 true：其手机号匹配了活跃账户，或由向该账户的转账保存。由转账创建的联系人可以在没有电话和邮箱的情况下保持关联。
         cbpay_account_id:
           type: string
           format: uuid
@@ -33713,6 +33719,7 @@ components:
           - expired
         invited_by:
           type: string
+          description: GET /v1/me/invites 中邀请者的可见名称；公司邀请视图仍保留邀请者邮箱。
         delivery:
           type: string
           enum:

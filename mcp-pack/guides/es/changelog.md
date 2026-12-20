@@ -5,6 +5,11 @@ slug: es/changelog
 lang: es
 source_url: https://docs.cbpayapp.com/es/changelog
 ---
+## v2.357 · 1 versión - 20 de diciembre de 2026
+### v2.357
+**Cambiado**
+- Los contactos creados por transferencias conservan solo el dato usado para identificar al destinatario en ese pedido; siguen disponibles sin exponer correo ni teléfono.
+- Los nombres visibles no pueden ser un correo ni un número de teléfono o de documento (siete o más dígitos, con o sin puntuación), y la bandeja del invitado muestra el nombre visible de quien invitó.
 ## v2.356 · 6 versiones - 18 de diciembre de 2026
 ### v2.356
 **Cambiado**

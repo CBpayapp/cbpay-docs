@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.356'
+  version: '2.357'
   description: 'CBPay es una plataforma de pagos multimoneda: payouts y cobros fiat
 
     en toda América Latina, transferencias internas, fondeo y retiros
@@ -3366,11 +3366,11 @@ paths:
   /v1/auth/register:
     post:
       tags:
-      - Autenticaci...n
+      - Autenticación
       security: []
       operationId: register
       summary: Iniciar el registro de una cuenta
-      description: Crea una cuenta de persona o empresa en estado pendiente de verificaci...n. Nunca crea una sesi...n. Los emails nuevos y duplicados devuelven la misma respuesta para evitar enumeraci...n; al titular real se le avisa por email ante un duplicado.
+      description: 'Crea una cuenta de persona o empresa en estado pendiente de verificación. Nunca crea una sesión. Los emails nuevos y duplicados devuelven la misma respuesta para evitar enumeración; al titular real se le avisa por email ante un duplicado. `display_name` debe ser un nombre: un correo o un valor que es solo un número de teléfono o de documento (siete o más dígitos, con o sin puntuación) devuelve `400 invalid_display_name`.'
       requestBody:
         required: true
         content:
@@ -3449,14 +3449,14 @@ paths:
                 created_at: '2026-07-08T21:00:00Z'
                 expires_at: '2026-07-08T21:10:00Z'
         '201':
-          description: Registro iniciado; no se emite sesi...n.
+          description: Registro iniciado; no se emite sesión.
           content:
             application/json:
               example:
                 status: pending_verification
                 note: check your email for the verification code; complete registration with POST /v1/auth/register/confirm. If no code arrives, request a new one with POST /v1/auth/password/forgot
         '400':
-          description: invalid_type, invalid_email, invalid_display_name, weak_password o pow_required, turnstile_required.
+          description: invalid_type, invalid_email, invalid_display_name, weak_password, pow_required o turnstile_required.
           content:
             application/json:
               example:
@@ -3765,10 +3765,10 @@ paths:
   /v1/auth/register/confirm:
     post:
       tags:
-      - Autenticaci...n
+      - Autenticación
       security: []
       operationId: confirmRegistration
-      summary: Confirmar el registro con el c...digo del email
+      summary: Confirmar el registro con el código del email
       description: Valida el código del email y devuelve pending_2fa_enrollment con un pending_token válido por 30 minutos; no emite sesión hasta completar el enrolamiento TOTP o passkey. Las combinaciones de identidad/código inválidas son uniformes.
       requestBody:
         required: true
@@ -3828,7 +3828,7 @@ paths:
                 error: turnstile_required
                 message: complete the human verification and retry with the turnstile_token field
         '401':
-          description: invalid_code para codigo invalido, vencido o sin coincidencia.
+          description: invalid_code para código inválido, vencido o sin coincidencia.
         '502':
           description: otp_check_failed.
         '503':
@@ -7451,7 +7451,7 @@ paths:
       - Contacts
       operationId: listContacts
       summary: Listar contactos
-      description: La libreta privada de tu cuenta, ordenada por favoritos y último uso. Los contactos se crean automáticamente con cada envío (transferencia, payout, retiro crypto), por CRUD manual o importando la agenda del celular.
+      description: La libreta privada de tu cuenta, ordenada por favoritos y último uso. Los contactos se crean automáticamente con cada envío (transferencia, payout, retiro crypto), por CRUD manual o importando la agenda del celular. Los contactos creados por transferencias pueden omitir correo y teléfono del destinatario salvo que ese mismo dato lo identificara; siguen disponibles mediante `to_contact_id`.
       parameters:
       - $ref: '#/components/parameters/page'
       - $ref: '#/components/parameters/pageSize'
@@ -7969,7 +7969,7 @@ paths:
       - Contacts
       operationId: updateContact
       summary: Editar un contacto
-      description: Actualización parcial (nombre, alias, teléfono, email, favorito). Cambiar el teléfono re-ejecuta el match CBPay. Cambiar el teléfono vuelve a buscar la coincidencia con CBPay y descuenta del cupo diario de 5.000 teléfonos nuevos por cuenta (día UTC).
+      description: Actualización parcial (nombre, alias, teléfono, email, favorito). Cambiar el teléfono vuelve a ejecutar la coincidencia con CBPay y respeta el cupo de 5.000 teléfonos nuevos por día UTC. Editar un contacto enlazado creado por transferencia no quita el enlace cuando el teléfono está vacío o no coincide con una cuenta si el destino CBPay guardado sigue respaldándolo.
       parameters:
       - name: contactID
         in: path
@@ -11847,7 +11847,7 @@ paths:
       - Cuenta
       operationId: updateMe
       summary: Actualizar mi perfil
-      description: Con la verificación de identidad aprobada, `display_name`, `tax_id` y `country` se rellenan desde la identidad verificada y quedan bloqueados (`409 identity_locked`). Si hay un expediente de verificación propia abierto, cambiar `country` devuelve `409 verification_in_progress`; si solo hay un link alojado abierto, se revoca y reemite gratis para el país nuevo. `phone` sigue editable con su propio flujo.
+      description: Con la verificación de identidad aprobada, `display_name`, `tax_id` y `country` se rellenan desde la identidad verificada y quedan bloqueados (`409 identity_locked`). Si hay un expediente de verificación propia abierto, cambiar `country` devuelve `409 verification_in_progress`; si solo hay un link alojado abierto, se revoca y reemite gratis para el país nuevo. `phone` sigue editable con su propio flujo. Un `display_name` nuevo debe ser un nombre y no puede ser o contener un correo ni ser solo un número de teléfono o de documento (siete o más dígitos, con o sin puntuación); reenviar el valor guardado sí se permite.
       requestBody:
         required: true
         content:
@@ -11900,6 +11900,11 @@ paths:
               example:
                 error: invalid_locale
                 message: locale must be en, es or zh
+              examples:
+                invalid_display_name:
+                  value:
+                    error: invalid_display_name
+                    message: display_name must be a name; an email address or a phone number is not allowed
         '409':
           description: Los campos de identidad quedan bloqueados tras aprobar la verificación, o un expediente propio abierto bloquea el cambio de país.
           content:
@@ -12826,7 +12831,7 @@ paths:
       - Cuenta
       operationId: listMyCompanyInvites
       summary: Listar mis invitaciones de empresa
-      description: Invitaciones de empresa dirigidas al buzón del acceso en sesión. Solo sesiones humanas.
+      description: Invitaciones de empresa dirigidas al buzón del acceso en sesión. Solo sesiones humanas. En esta vista del invitado, `invited_by` es el nombre visible de quien invitó y se omite si no hay un nombre publicable; nunca es su correo.
       parameters:
       - $ref: '#/components/parameters/page'
       - $ref: '#/components/parameters/pageSize'
@@ -13714,7 +13719,7 @@ paths:
       - Account
       operationId: searchMyAccount
       summary: Buscar la actividad de tu cuenta
-      description: Busca operaciones, asientos de ledger y contactos guardados dentro de la cuenta autenticada. Nunca devuelve la cuenta ni datos de otras cuentas. La consulta se recorta, debe tener 2–128 caracteres y permite como máximo 60 solicitudes por minuto por cuenta.
+      description: Busca operaciones, asientos de ledger y contactos guardados dentro de la cuenta autenticada. Nunca devuelve la cuenta ni datos de otras cuentas. La consulta se recorta, debe tener 2–128 caracteres y permite como máximo 60 solicitudes por minuto por cuenta. Los contactos creados por transferencias pueden omitir correo y teléfono; búscalos por nombre o por el ID del contacto enlazado.
       parameters:
       - name: q
         in: query
@@ -25622,7 +25627,7 @@ paths:
       - Portal del referidor
       operationId: getReferrerStatement
       summary: Mi informe
-      description: 'Informe completo del referidor llamante en un rango: totales, resumen por cliente, detalle por transacción, cierres y bandera de cuadratura. `format` json (default), pdf o xlsx; `lang` es/en/zh.'
+      description: 'Informe completo del referidor llamante en un rango: totales, resumen por cliente, detalle por transacción, cierres y bandera de cuadratura. `format` json (default), pdf o xlsx; `lang` es/en/zh. En los resúmenes de clientes, si falta un nombre visible se usa el identificador de la cuenta en lugar del correo.'
       parameters:
       - name: from
         in: query
@@ -30736,7 +30741,7 @@ paths:
       - Transferencias
       operationId: createTransfer
       summary: Crear una transferencia interna
-      description: 'Crea una transferencia interna. En transferencias normales, un reintento idempotente devuelve `200` con la transferencia original e `idempotency_hit: true` sin volver a revisar saldo ni destinatario; en otro caso, el saldo disponible se revisa antes de resolver el destinatario. Por eso el saldo insuficiente responde `402 insufficient_funds` antes de los errores del destinatario, `self_transfer`, `contact_not_linked`, `invalid_phone` o `recipient_required`. Todo destino no resuelto (email, alias, QR, teléfono o ID de cuenta), incluidos teléfonos ambiguos y cuentas que no pueden recibir, responde `404 recipient_not_found` con el mensaje `recipient not found or unable to receive transfers`. Tras varios destinatarios no resueltos en un período corto, responde `429 too_many_attempts` con `Retry-After` en segundos; no dependas de umbrales no documentados. Los límites del emisor (`amount_below_minimum`, `amount_above_maximum`, `velocity_limit_exceeded`) se comprueban antes de buscar al destinatario. Los links de cobro deciden el destino y mantienen sus propias validaciones.'
+      description: 'Crea una transferencia interna. En transferencias normales, un reintento idempotente devuelve `200` con la transferencia original e `idempotency_hit: true` sin volver a revisar saldo ni destinatario; en otro caso, el saldo disponible se revisa antes de resolver el destinatario. Por eso el saldo insuficiente responde `402 insufficient_funds` antes de los errores del destinatario, `self_transfer`, `contact_not_linked`, `invalid_phone` o `recipient_required`. Todo destino no resuelto (email, alias, QR, teléfono o ID de cuenta), incluidos teléfonos ambiguos y cuentas que no pueden recibir, responde `404 recipient_not_found` con el mensaje `recipient not found or unable to receive transfers`. Tras varios destinatarios no resueltos en un período corto, responde `429 too_many_attempts` con `Retry-After` en segundos; no dependas de umbrales no documentados. Los límites del emisor (`amount_below_minimum`, `amount_above_maximum`, `velocity_limit_exceeded`) se comprueban antes de buscar al destinatario. Los links de cobro deciden el destino y mantienen sus propias validaciones. Con `save_contact` activado, el contacto conserva nombre visible y cuenta enlazada y copia correo/teléfono solo si ese mismo dato identificó al destinatario en este pedido.'
       parameters:
       - $ref: '#/components/parameters/idempotencyKeyHeader'
       requestBody:
@@ -33399,12 +33404,13 @@ components:
           type: string
         phone:
           type: string
-          description: E.164.
+          description: E.164; puede omitirse en contactos creados por transferencia cuando el destinatario se identificó por ID de cuenta, alias, QR, contacto enlazado o link de cobro.
         email:
           type: string
+          description: Puede omitirse en contactos creados por transferencia salvo que este correo identificara al destinatario en el pedido.
         has_cbpay:
           type: boolean
-          description: True cuando el teléfono corresponde a una cuenta activa de tu operador.
+          description: 'True cuando el contacto está enlazado a una cuenta CBPay de tu operador: su teléfono coincidió con una cuenta activa, o lo guardó una transferencia a esa cuenta. Un contacto creado por transferencia puede estar enlazado sin teléfono ni correo.'
         cbpay_account_id:
           type: string
           format: uuid
@@ -33656,6 +33662,7 @@ components:
           - expired
         invited_by:
           type: string
+          description: Nombre visible de quien invitó en GET /v1/me/invites; las vistas de invitaciones de la empresa conservan el correo.
         delivery:
           type: string
           enum:

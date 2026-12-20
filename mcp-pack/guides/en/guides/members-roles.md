@@ -102,7 +102,7 @@ email. Reusing that key for different data returns `idempotency_conflict`.
 
 ## Review, accept or decline
 
-The invitee lists invitations from the human session. Supported filters are
+The invitee lists invitations from the human session. In this inbox, `invited_by` is the inviter's visible name when one can be published; it is not the inviter's email. Supported filters are
 `status=pending|accepted|declined|revoked|expired`, `page` and `page_size`;
 the default page size is 50 and the maximum is 200.
 
@@ -458,3 +458,22 @@ accepted member instead; disabling the member revokes its sessions.
 #### Where does an email payee receive funds?
 An email payee always resolves to the mailbox owner's personal account, not a
 company account that person operates.
+## What `invited_by` means
+
+In `GET /v1/me/invites`, `invited_by` is the visible name of the account that
+sent the invitation, never that account's email. If no publishable visible
+name exists, the field is omitted. In the company's
+`GET /v1/members/invites` view, `invited_by` remains the email of the member
+who sent the invitation.
+
+```json
+{
+  "invite_id": "7f3a9c1e-4b5d-4e6f-8a9b-0c1d2e3f4a5b",
+  "company_name": "Acme SpA",
+  "role": "operator",
+  "status": "pending",
+  "invited_by": "Taylor Morgan"
+}
+```
+
+Treat `invited_by` as optional in the invitee inbox.

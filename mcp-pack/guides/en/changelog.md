@@ -5,6 +5,11 @@ slug: en/changelog
 lang: en
 source_url: https://docs.cbpayapp.com/en/changelog
 ---
+## v2.357 · 1 version - December 20, 2026
+### v2.357
+**Changed**
+- Transfer-created contacts now keep only the recipient data used for identification in that request; linked contacts remain usable without exposing an email or phone.
+- Visible names cannot be an email address or a phone/document number (seven or more digits, with or without punctuation), and invitee inboxes show the inviter's visible name.
 ## v2.356 · 6 versions - December 18, 2026
 ### v2.356
 **Changed**

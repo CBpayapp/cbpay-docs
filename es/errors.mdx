@@ -922,3 +922,12 @@ Estos códigos se usan en las operaciones de nómina y en la gestión de series 
 | HTTP | Code | Fix |
 |---|---|---|
 | 409 | `invalid_proposal` | The manual refill proposal is not valid. Send the required payload with a new idempotency key after checking the amount, account and authorization context. |
+
+## `invalid_display_name`
+
+| HTTP | Código | Significado y solución |
+|---:|---|---|
+| 400 | `invalid_display_name` | `display_name` es un correo, contiene un correo o es solo un número de teléfono o de documento (siete o más dígitos, con o sin puntuación). Pide el nombre de la persona o empresa y reintenta. El mensaje es `display_name must be a name; an email address or a phone number is not allowed`. |
+
+Aplica al registrar, cambiar el nombre del perfil o crear/editar una cuenta
+como administrador. Reenviar el mismo nombre guardado en un PATCH sí se permite.

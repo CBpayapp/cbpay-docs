@@ -301,3 +301,28 @@ SMS/WhatsApp OTP 挑战：`POST /v1/otp/challenges` + verify）。号码未验�
 TOTP（`begin` → `confirm`）返回 10 个恢复码；短信（`begin` → `confirm`）
 验证 E.164 手机号并创建首个会话。现有 `/v1/me/totp/*` 和
 `/v1/me/passkeys/register/*` 仍用于后续管理。
+
+## 可见名称的隐私
+
+其他账户可以看到 `display_name`，因此它必须是名称。API 会拒绝本身是或
+包含邮箱地址的值，也会拒绝仅为号码（例如电话或证件号码，可带常见标点，如
+`+56 9 0000 0000` 或 `11.111.111-1`），且数字不少于七位的值。包含字母和
+数字的名称，例如 `Taller Juan 912345678`，可以接受。
+
+规则适用于 `POST /v1/auth/register`、值发生变化时的 `PATCH /v1/me`，
+以及管理员的 `POST /v1/accounts` / `PATCH /v1/accounts/{accountID}`。
+PATCH 重新发送已经保存的同一个名称不会失败。
+
+```json
+{
+  "error": "invalid_display_name",
+  "message": "display_name must be a name; an email address or a phone number is not allowed"
+}
+```
+
+收到此 `400` 时，请向用户索取其姓名（或公司名称），然后用该值重试。
+账户的 `display_name` 可以为空；集成不应假定名称总是存在，应显示
+`Account` 等中性文本。
+
+个人资料别名从可见名称派生。邮箱形式的名称或仅为电话/证件号码的名称不会
+用于派生别名。

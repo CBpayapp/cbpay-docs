@@ -251,3 +251,30 @@ Liquida un [link de cobro](https://docs.cbpayapp.com/es/guides/checkout) por tra
 el destino se fuerza a la cuenta del link y el monto debe cubrir el due
 cotizado (si no, `checkout_amount_mismatch`, 422).
 Los errores de límites money-out están en la referencia pública de errores.
+
+## Privacidad del contacto al guardar una transferencia
+
+Con `save_contact` activado (valor predeterminado), el contacto guardado
+contiene el nombre visible del destinatario y su cuenta enlazada. Contiene
+`email` o `phone` solo cuando ese mismo dato identificó al destinatario en este
+pedido: `to_email`, `to_phone` o un `to_contact_id` cuyo contacto propio tiene
+teléfono y no tiene enlace. Identificar por ID de cuenta, alias, QR, contacto
+enlazado o link de cobro no copia el correo ni el teléfono del destinatario.
+El contacto sigue disponible mediante `to_contact_id`.
+
+```json
+{
+  "contact_id": "3f8a1b2c-4d5e-6f70-8a9b-0c1d2e3f4a5b",
+  "display_name": "Carlos Soto",
+  "phone": "+56900000000",
+  "cbpay_account_id": "389d34a3-6c61-4782-b822-95ac173068dc",
+  "source": "transfer"
+}
+```
+
+`GET /v1/contacts`, `GET /v1/contacts/{contactID}` y `GET /v1/me/search`
+pueden devolver un contacto creado por transferencia sin `email` ni `phone`.
+Búscalo por nombre o usa su `to_contact_id`; buscar el correo o teléfono de la
+cuenta destinataria no encontrará ese contacto. Los contactos creados por
+transferencias antes de esta regla conservan nombre y enlace, pero ya no
+exponen el correo ni el teléfono del destinatario.

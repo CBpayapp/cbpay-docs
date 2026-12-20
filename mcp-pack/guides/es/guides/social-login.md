@@ -270,3 +270,9 @@ proveedor).
 #### ¿La credencial del proveedor sirve como token de CBPay?
     No. La credencial del proveedor solo se usa una vez para verificarte;
     todas las llamadas siguientes usan el `access_token` de CBPay.
+## Privacidad del nombre inicial del login social
+
+Si el proveedor entrega un nombre con forma de correo o que es solo un número
+de teléfono o de documento, la cuenta
+comienza con un nombre visible neutro. Las integraciones deben tratar
+`display_name` como un dato de presentación y no asumir que es un correo.
