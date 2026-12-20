@@ -42,7 +42,7 @@ Los payouts que nacen en estado `compliance_pending` se guardan en el contacto d
 
 ## Agenda en el portal
 
-La pantalla `/contacts` tiene una barra de herramientas con búsqueda, origen, solo CBPay, favoritos, tipo de destino, país y orden. Muestra el total entregado por el servidor y permite paginar. La búsqueda también encuentra datos de destinos cuando la lista se expande: etiquetas, campos del corredor de payout y texto de red o dirección cripto.
+La pantalla `/contacts` tiene una barra de herramientas con búsqueda, origen, solo CBPay, favoritos, tipo de destino, país y orden. Muestra el total entregado por el servidor y permite paginar. La búsqueda también encuentra datos de destinos cuando la lista se expande: etiquetas, campos del corredor de payout y texto de red o dirección cripto. Los contactos creados por transferencias pueden omitir el correo y el teléfono del destinatario; usa el nombre o el `to_contact_id` vinculado.
 
 Cada fila abre `/contacts/{id}`. El perfil tiene barra de herramientas con volver, editar y eliminar, estado favorito, cantidad de destinos y tarjetas agrupadas. Desde cada tarjeta se puede cambiar la etiqueta, eliminarla o usar **Enviar**. Ese botón abre `/payouts/new?contact_id=<contact_id>&destination_id=<destination_id>` para usar exactamente el destino guardado.
 
@@ -211,4 +211,50 @@ Las mutaciones son sincrónicas: `200` o `201` es final; `4xx` rechaza sin cambi
 
 ## Preguntas frecuentes
 
-#### ¿Una persona debe tener un contacto aunque tenga varias cuentas bancarias?Sí. Mantén un contacto y agrega un destino payout por país, moneda y método cuando corresponda.#### ¿Por qué dos personas con el mismo nombre no se fusionaron solas?Las sugerencias son conservadoras. Si hay más de un candidato, la plataforma no infiere identidad; usa la vista previa y elige el sobreviviente.#### ¿Puedo reintentar una fusión después de un timeout?No a ciegas. La fusión no es idempotente. Lee primero el contacto y las sugerencias; tras el éxito los IDs fuente ya no existen.#### ¿Cómo envío desde el perfil?Selecciona Enviar en la tarjeta del destino. El portal abre `/payouts/new?contact_id=...&destination_id=...` con ese contexto.#### ¿Otra cuenta puede leer mis destinos?No. Las lecturas y escrituras están limitadas a la cuenta autenticada.#### ¿Qué pasa si elimino un destino?Se elimina solo ese destino; el contacto y los demás permanecen.#### ¿Qué pasa cuando uso un destino payout guardado con un nombre nuevo?Si el nombre identifica a un solo contacto, el destino payout se mueve a ese contacto. Los envíos con el mismo nombre conservan el destino y los homónimos ambiguos no se mueven.#### ¿Los destinos cripto o CBPay se reubican?No. La reubicación aplica solo a destinos payout.#### ¿Cuándo se guarda un payout en revisión de cumplimiento?Después de aprobarse cuando `save_contact` está habilitado. Su valor predeterminado es `true`; los payouts QR nunca se guardan automáticamente.
+#### ¿Una persona debe tener un contacto aunque tenga varias cuentas bancarias?Sí. Mantén un contacto y agrega un destino payout por país, moneda y método cuando corresponda.#### ¿Por qué dos personas con el mismo nombre no se fusionaron solas?Las sugerencias son conservadoras. Si hay más de un candidato, la plataforma no infiere identidad; usa la vista previa y elige el sobreviviente.#### ¿Puedo reintentar una fusión después de un timeout?No a ciegas. La fusión no es idempotente. Lee primero el contacto y las sugerencias; tras el éxito los IDs fuente ya no existen.#### ¿Cómo envío desde el perfil?Selecciona Enviar en la tarjeta del destino. El portal abre `/payouts/new?contact_id=...&destination_id=...` con ese contexto.#### ¿Otra cuenta puede leer mis destinos?No. Las lecturas y escrituras están limitadas a la cuenta autenticada.#### ¿Qué pasa si elimino un destino?Se elimina solo ese destino; el contacto y los demás permanecen.#### ¿Qué pasa cuando uso un destino payout guardado con un nombre nuevo?Si el nombre identifica a un solo contacto, el destino payout se mueve a ese contacto. Los envíos con el mismo nombre conservan el destino y los homónimos ambiguos no se mueven.#### ¿Los destinos cripto o CBPay se reubican?No. La reubicación aplica solo a destinos payout.#### ¿Cuándo se guarda un payout en revisión de cumplimiento?Después de aprobarse cuando `save_contact` está habilitado. Su valor predeterminado es `true`; los payouts QR nunca se guardan automáticamente.## Contactos creados por transferencias y privacidad
+
+Cuando `POST /v1/transfers` guarda un contacto, conserva el nombre visible del
+destinatario y el enlace a su cuenta. Incluye `email` o `phone` solo cuando ese
+mismo dato identificó al destinatario en este pedido: `to_email`, `to_phone` o
+un `to_contact_id` cuyo contacto propio tiene teléfono y no tiene enlace. Si
+se usó `to_account_id`, alias, QR, un contacto enlazado o un link de cobro, el
+contacto puede omitir ambos campos aunque el pedido los haya enviado. El
+contacto sigue funcionando con `to_contact_id`.
+
+Esto aplica a `GET /v1/contacts`, `GET /v1/contacts/{contactID}` y
+`GET /v1/me/search`: un contacto creado por transferencia sin `email` ni
+`phone` no se encuentra buscando el correo o teléfono del destinatario, pero
+sí por nombre y sigue disponible para otra transferencia.
+
+Los contactos creados por transferencias antes de esta regla conservan su
+nombre y enlace a la cuenta, pero ya no muestran el correo ni el teléfono del
+destinatario.
+
+## Mantener enlazado un contacto
+
+`PATCH /v1/contacts/{contactID}` mantiene el enlace creado por una transferencia
+cuando editas el contacto. Enviar un teléfono nuevo puede cambiar el enlace si
+ese teléfono coincide con una cuenta. Un teléfono vacío o sin coincidencia no
+quita un enlace respaldado por el destino CBPay guardado en ese contacto.
+
+```bash
+curl -X PATCH https://api.qbank.cl/platform/v1/contacts/3f8a1b2c-4d5e-6f70-8a9b-0c1d2e3f4a5b \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"display_name":"Carlos Soto","favorite":true}'
+```
+
+```json
+{
+  "contact_id": "3f8a1b2c-4d5e-6f70-8a9b-0c1d2e3f4a5b",
+  "display_name": "Carlos Soto",
+  "has_cbpay": true,
+  "cbpay_account_id": "389d34a3-6c61-4782-b822-95ac173068dc",
+  "source": "transfer",
+  "favorite": true
+}
+```
+
+#### ¿Puedo usar un contacto sin correo ni teléfono?
+Sí. Usa su `cbpay_account_id` enlazado mediante `to_contact_id`; el contacto
+no necesita mostrar el correo ni el teléfono del destinatario.

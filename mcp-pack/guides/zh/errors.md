@@ -893,3 +893,12 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 | HTTP | Code | Fix |
 |---|---|---|
 | 409 | `invalid_proposal` | The manual refill proposal is not valid. Send the required payload with a new idempotency key after checking the amount, account and authorization context. |
+
+## `invalid_display_name`
+
+| HTTP | 代码 | 含义和解决方案 |
+|---:|---|---|
+| 400 | `invalid_display_name` | `display_name` 是邮箱、包含邮箱，或仅为电话或证件号码（不少于七位数字，可带标点）。请索取个人或公司的姓名后重试。响应消息为 `display_name must be a name; an email address or a phone number is not allowed`。 |
+
+注册、修改资料名称以及管理员创建或更新账户时都会验证。PATCH 重新发送
+相同的已保存名称是允许的。

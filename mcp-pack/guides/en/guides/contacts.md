@@ -42,7 +42,7 @@ Payouts created with `compliance_pending` are saved to the beneficiary contact a
 
 ## Manage contacts in the portal
 
-The portal's `/contacts` screen has a toolbar with search, source, CBPay-only, favorites, destination type, country and sort filters. It shows the server-side total and lets the user page through results. Search also matches destination data when the list is expanded, including labels, payout corridor fields and crypto chain/address text.
+The portal's `/contacts` screen has a toolbar with search, source, CBPay-only, favorites, destination type, country and sort filters. It shows the server-side total and lets the user page through results. Search also matches destination data when the list is expanded, including labels, payout corridor fields and crypto chain/address text. Transfer-created contacts may omit the recipient email and phone; use the name or linked `to_contact_id`.
 
 Each row opens `/contacts/{id}`. The profile has a toolbar with back navigation, edit and delete actions, favorite state, a destination count and grouped destination cards. From a card the user can rename its label, delete it, or use the contextual **Send** action. A destination send opens `/payouts/new?contact_id=<contact_id>&destination_id=<destination_id>` so the wizard can use that exact saved destination.
 
@@ -224,4 +224,49 @@ Contact mutations are synchronous: a successful `200` or `201` is final, while `
 
 ## FAQ
 
-#### Does one person need one contact even with several bank accounts?Yes. Keep one contact and attach one payout destination per country, currency and method as needed.#### Why did two people with the same name not merge automatically?Duplicate suggestions are deliberately conservative. If more than one candidate is possible, the platform does not infer identity; use the preview and select the survivor yourself.#### Can I retry a merge after a timeout?No blind retry. The merge is not idempotent. Read the contact and duplicate suggestions first; after success the source IDs no longer exist.#### How do I send from the profile?Select a destination's Send action. The portal opens `/payouts/new?contact_id=...&destination_id=...` and the wizard uses that destination context.#### Can another account read my destinations?No. Contact and destination reads and writes are scoped to the authenticated account.#### What happens if a destination is removed?Only that destination is deleted. The contact and its other destinations remain available.#### What happens when a saved payout destination is used with a new beneficiary name?If the name identifies one contact, the payout destination moves to that contact. Same-name resends keep the existing destination, while ambiguous homonyms are left unchanged.#### Are crypto or CBPay destinations re-homed?No. Re-homing applies only to payout destinations.#### When is a compliance-pending payout saved?After approval when `save_contact` is enabled. It defaults to `true`; QR payouts are never auto-saved.
+#### Does one person need one contact even with several bank accounts?Yes. Keep one contact and attach one payout destination per country, currency and method as needed.#### Why did two people with the same name not merge automatically?Duplicate suggestions are deliberately conservative. If more than one candidate is possible, the platform does not infer identity; use the preview and select the survivor yourself.#### Can I retry a merge after a timeout?No blind retry. The merge is not idempotent. Read the contact and duplicate suggestions first; after success the source IDs no longer exist.#### How do I send from the profile?Select a destination's Send action. The portal opens `/payouts/new?contact_id=...&destination_id=...` and the wizard uses that destination context.#### Can another account read my destinations?No. Contact and destination reads and writes are scoped to the authenticated account.#### What happens if a destination is removed?Only that destination is deleted. The contact and its other destinations remain available.#### What happens when a saved payout destination is used with a new beneficiary name?If the name identifies one contact, the payout destination moves to that contact. Same-name resends keep the existing destination, while ambiguous homonyms are left unchanged.#### Are crypto or CBPay destinations re-homed?No. Re-homing applies only to payout destinations.#### When is a compliance-pending payout saved?After approval when `save_contact` is enabled. It defaults to `true`; QR payouts are never auto-saved.## Transfer-created contacts and privacy
+
+When `POST /v1/transfers` saves a contact, the contact keeps the recipient's
+visible name and linked account. It includes `email` or `phone` only when that
+same value identified the recipient in this request: `to_email`, `to_phone`, or
+a `to_contact_id` whose own contact has a phone and no account link. If the
+recipient was identified by `to_account_id`, alias, QR, a linked contact or a
+checkout link, the saved contact can omit both fields even if the request
+included them. The contact still works with `to_contact_id`.
+
+This applies to `GET /v1/contacts`, `GET /v1/contacts/{contactID}` and
+`GET /v1/me/search`: a transfer-created contact without `email` or `phone`
+cannot be found by that recipient email or phone, but it remains searchable by
+name and usable for another transfer.
+
+Contacts created from transfers before this rule keep their name and account
+link, but no longer expose the recipient's email or phone.
+
+## Keep a linked contact linked
+
+`PATCH /v1/contacts/{contactID}` keeps the account link created by a transfer
+when you edit the contact. Sending a new phone can change the link when that
+phone matches an account. A phone that is empty or matches no account does not
+remove a link that is backed by the saved CBPay destination in that contact.
+
+```bash
+curl -X PATCH https://api.qbank.cl/platform/v1/contacts/3f8a1b2c-4d5e-6f70-8a9b-0c1d2e3f4a5b \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"display_name":"Carlos Soto","favorite":true}'
+```
+
+```json
+{
+  "contact_id": "3f8a1b2c-4d5e-6f70-8a9b-0c1d2e3f4a5b",
+  "display_name": "Carlos Soto",
+  "has_cbpay": true,
+  "cbpay_account_id": "389d34a3-6c61-4782-b822-95ac173068dc",
+  "source": "transfer",
+  "favorite": true
+}
+```
+
+#### Can I use a contact without email or phone?
+Yes. Use its linked `cbpay_account_id` through `to_contact_id`; the contact
+does not need to reveal the recipient's email or phone.

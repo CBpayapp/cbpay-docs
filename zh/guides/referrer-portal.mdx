@@ -167,3 +167,8 @@ PDF 和 XLSX 使用组织配置的 white-label logo、颜色、名称和 footer�
   <Accordion title="下载超时后怎么办？">使用相同日期范围和格式重复只读请求；报表请求不会触发付款。</Accordion>
   <Accordion title="支持哪些格式？">JSON 用于应用，PDF 用于正式报告，XLSX 用于分析。</Accordion>
 </AccordionGroup>
+
+## 对账单中的客户名称
+
+在对账单的客户摘要中，`display_name` 是被推荐客户的可见名称。如果客户
+没有可见名称，API 使用该账户的标识符，而不是邮箱。

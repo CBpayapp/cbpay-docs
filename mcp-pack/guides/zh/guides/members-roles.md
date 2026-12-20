@@ -96,7 +96,9 @@ API 返回原邀请且不会再次发送邮件；相同 key 配不同数据会�
 
 ## 查看、接受或拒绝
 
-被邀请人使用人类会话查看邀请。支持 `status=pending|accepted|declined|revoked|expired`、`page` 和 `page_size`；默认 50，最大 200。
+被邀请人使用人类会话查看邀请。在此收件箱中，如果可以发布，`invited_by`
+是邀请者的可见名称；不是邀请者的邮箱。支持
+`status=pending|accepted|declined|revoked|expired`、`page` 和 `page_size`；默认 50，最大 200。
 
 ```bash
 curl "$CBPAY_API/v1/me/invites?status=pending&page=1&page_size=50" \
@@ -430,3 +432,20 @@ passkey 和社交关联只能在主账户中管理。
 禁用成员会撤销其会话。
 #### 通过邮箱付款的 payee 收款到哪里？
 始终记入邮箱持有人的个人账户，而不是该用户操作的企业账户。
+## `invited_by` 的含义
+
+在 `GET /v1/me/invites` 中，`invited_by` 是发送邀请账户的可见名称，绝不
+是该账户的邮箱。如果没有可发布的可见名称，则省略该字段。在公司的
+`GET /v1/members/invites` 视图中，`invited_by` 仍然是发送邀请成员的邮箱。
+
+```json
+{
+  "invite_id": "7f3a9c1e-4b5d-4e6f-8a9b-0c1d2e3f4a5b",
+  "company_name": "Acme SpA",
+  "role": "operator",
+  "status": "pending",
+  "invited_by": "Taylor Morgan"
+}
+```
+
+在受邀者收件箱中请将 `invited_by` 视为可选字段。

@@ -285,3 +285,9 @@ sigue siendo el equivalente USD para reportes. El hold de una controversia
 sigue el activo acreditado: los créditos USD usan `hold_asset: USD`. `disputed` y `held` usan las
 unidades del activo retenido; `disputed_usdt` y `held_usdt` son equivalentes
 normalizados.
+
+## Contactos de transferencias en la búsqueda de cuenta
+
+`GET /v1/me/search` puede devolver un contacto creado por transferencia sin
+`email` ni `phone`. Búscalo por su nombre visible o usa su `to_contact_id`;
+el correo o teléfono de la cuenta destinataria no se copia en ese contacto.

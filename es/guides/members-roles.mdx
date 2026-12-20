@@ -105,7 +105,9 @@ misma clave con datos distintos devuelve `idempotency_conflict`.
 
 ## Revisar, aceptar o rechazar
 
-El invitado consulta sus invitaciones desde una sesión humana. Puedes filtrar
+El invitado consulta sus invitaciones desde una sesión humana. En esta bandeja,
+`invited_by` es el nombre visible de quien invitó cuando se puede publicar; no
+es el correo de quien invitó. Puedes filtrar
 por `status=pending|accepted|declined|revoked|expired`, `page` y `page_size`;
 el tamaño predeterminado es 50 y el máximo es 200.
 
@@ -463,3 +465,23 @@ Siempre se abona a la cuenta persona del dueño del buzón, nunca a una empresa
 que esa persona opere.
 </Accordion>
 </AccordionGroup>
+
+## Qué significa `invited_by`
+
+En `GET /v1/me/invites`, `invited_by` es el nombre visible de la cuenta que
+envió la invitación, nunca su correo. Si no existe un nombre visible publicable,
+el campo se omite. En la vista de la empresa,
+`GET /v1/members/invites`, `invited_by` sigue siendo el correo del miembro que
+envió la invitación.
+
+```json
+{
+  "invite_id": "7f3a9c1e-4b5d-4e6f-8a9b-0c1d2e3f4a5b",
+  "company_name": "Acme SpA",
+  "role": "operator",
+  "status": "pending",
+  "invited_by": "Taylor Morgan"
+}
+```
+
+Trata `invited_by` como opcional en la bandeja del invitado.

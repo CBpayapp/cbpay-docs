@@ -927,3 +927,13 @@ These codes are used by organization payroll and recurring-expense series operat
 | HTTP | Code | Fix |
 |---|---|---|
 | 409 | `invalid_proposal` | The manual refill proposal is not valid. Send the required payload with a new idempotency key after checking the amount, account and authorization context. |
+
+## `invalid_display_name`
+
+| HTTP | Code | Meaning and solution |
+|---:|---|---|
+| 400 | `invalid_display_name` | `display_name` is an email address, contains an email address, or is only a phone or document number (seven or more digits, with or without punctuation). Ask for the person's or company's name and retry. The response message is `display_name must be a name; an email address or a phone number is not allowed`. |
+
+This validation applies when registering, changing a profile name, or creating
+or updating an account as an administrator. Re-sending the same saved name in a
+PATCH is allowed.

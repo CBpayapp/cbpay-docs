@@ -189,4 +189,8 @@ See the [error catalog](https://docs.cbpayapp.com/en/errors) for the shared resp
 
 ## FAQ
 
-#### Can I choose a referrer ID?No. The portal derives it from your authenticated payout account and ignores cross-referrer access.#### Can I change my percentage or clients here?No. Ask an organization administrator; this portal is read-only.#### Why is a commission pending?It has been accrued but has not yet been linked to an approved or paid monthly closing.#### What should I do after a timeout downloading a report?Repeat the read-only request with the same date range and format. No payment is triggered by a statement request.#### Which report formats are available?JSON for an application, PDF for a formal report and XLSX for analysis.
+#### Can I choose a referrer ID?No. The portal derives it from your authenticated payout account and ignores cross-referrer access.#### Can I change my percentage or clients here?No. Ask an organization administrator; this portal is read-only.#### Why is a commission pending?It has been accrued but has not yet been linked to an approved or paid monthly closing.#### What should I do after a timeout downloading a report?Repeat the read-only request with the same date range and format. No payment is triggered by a statement request.#### Which report formats are available?JSON for an application, PDF for a formal report and XLSX for analysis.## Client names in the statement
+
+In the statement's client summary, `display_name` is the referred customer's
+visible name. If the customer has no visible name, the API uses that account's
+identifier instead of its email.

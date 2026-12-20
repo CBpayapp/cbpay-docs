@@ -43,7 +43,7 @@ flowchart LR
 
 ## 门户中的联系人
 
-门户的 `/contacts` 页面提供工具栏，可按搜索词、来源、仅 CBPay、收藏、目的地类型、国家和排序筛选。页面显示服务器返回的 `total`，并支持分页。展开目的地后，搜索也会匹配标签、出金通道字段以及加密货币网络或地址。
+门户的 `/contacts` 页面提供工具栏，可按搜索词、来源、仅 CBPay、收藏、目的地类型、国家和排序筛选。页面显示服务器返回的 `total`，并支持分页。展开目的地后，搜索也会匹配标签、出金通道字段以及加密货币网络或地址。转账创建的联系人可能省略收款人的邮箱和电话；请使用姓名或已关联的 `to_contact_id`。
 
 每一行都可以打开 `/contacts/{id}`。资料页工具栏提供返回、编辑和删除，显示收藏状态、目的地数量以及按类型分组的目的地卡片。每张卡片都可以重命名标签、删除目的地，或点击 **发送**。该操作打开 `/payouts/new?contact_id=<contact_id>&destination_id=<destination_id>`，从而使用指定的已保存目的地。
 
@@ -225,3 +225,48 @@ curl -X POST https://api.qbank.cl/platform/v1/contacts/merge \\
 <Accordion title="加密货币或 CBPay 目的地会重新归类吗？">不会。重新归类仅适用于出金目的地。</Accordion>
 <Accordion title="合规审核中的出金何时保存？">启用 `save_contact` 后，在审核通过时保存。默认值为 `true`；QR 出金永远不会自动保存。</Accordion>
 </AccordionGroup>
+
+## 转账创建的联系人与隐私
+
+`POST /v1/transfers` 自动保存联系人时，会保留收款人的可见名称和账户
+链接。只有在本次请求中使用同一个值识别收款人时，才会保存 `email` 或
+`phone`：`to_email`、`to_phone`，或一个自身有电话号码且没有账户链接的
+`to_contact_id`。如果使用 `to_account_id`、别名、二维码、已链接联系人或
+收款链接，联系人可以不包含这两个字段，即使请求正文带有它们。联系人仍
+然可以用 `to_contact_id` 转账。
+
+这适用于 `GET /v1/contacts`、`GET /v1/contacts/{contactID}` 和
+`GET /v1/me/search`：没有 `email` 或 `phone` 的转账联系人不能用收款人的
+邮箱或电话搜索，但仍可按名称搜索并用于下一次转账。
+
+在此规则之前由转账创建的联系人保留名称和账户链接，但不再显示收款人的
+邮箱或电话。
+
+## 保持联系人链接
+
+编辑联系人时，`PATCH /v1/contacts/{contactID}` 会保留转账创建的账户链接。
+发送新的电话号码时，如果该号码匹配账户，链接可能会改变。空号码或没有
+匹配的号码不会删除由该联系人已保存的 CBPay 目的地支持的链接。
+
+```bash
+curl -X PATCH https://api.qbank.cl/platform/v1/contacts/3f8a1b2c-4d5e-6f70-8a9b-0c1d2e3f4a5b \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"display_name":"Carlos Soto","favorite":true}'
+```
+
+```json
+{
+  "contact_id": "3f8a1b2c-4d5e-6f70-8a9b-0c1d2e3f4a5b",
+  "display_name": "Carlos Soto",
+  "has_cbpay": true,
+  "cbpay_account_id": "389d34a3-6c61-4782-b822-95ac173068dc",
+  "source": "transfer",
+  "favorite": true
+}
+```
+
+<Accordion title="没有邮箱或电话的联系人还能使用吗？">
+可以。通过 `to_contact_id` 使用其链接的 `cbpay_account_id`；联系人不需要
+暴露收款人的邮箱或电话。
+</Accordion>

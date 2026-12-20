@@ -502,3 +502,32 @@ interrupted; this crash-safe recovery completes enrollment. A normal TOTP
 begin response contains `totp_secret`, `otpauth_uri`, optional
 `qr_png_base64`, `steps` and `note`; SMS begin returns `phone_masked`,
 `steps` and `note`.
+
+## Display name privacy
+
+`display_name` is visible to other accounts, so it must be a name. The API
+rejects a value that is or contains an email address, and rejects a value that
+is only a number — such as a phone or document number, with or without its
+usual punctuation (for example `+56 9 0000 0000` or `11.111.111-1`) — with
+seven or more digits. A name that includes letters and a number, such as `Taller Juan
+912345678`, is accepted.
+
+The affected write endpoints are `POST /v1/auth/register`,
+`PATCH /v1/me` when the value changes, and administrator
+`POST /v1/accounts` / `PATCH /v1/accounts/{accountID}`. Sending the same
+already-saved value through a PATCH is accepted.
+
+```json
+{
+  "error": "invalid_display_name",
+  "message": "display_name must be a name; an email address or a phone number is not allowed"
+}
+```
+
+When this `400` is returned, ask the person for their name (or their
+company's name) and retry with that value. An account may have an empty
+`display_name`; integrations should not assume a name is always present and
+should show a neutral fallback such as `Account`.
+
+Profile aliases are derived from the visible name. An email-shaped name or a
+name that is only a phone or document number is not used as the alias source.

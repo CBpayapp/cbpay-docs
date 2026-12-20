@@ -165,4 +165,8 @@ Revisa el [catálogo de errores](https://docs.cbpayapp.com/es/errors) para el fo
 
 ## Preguntas frecuentes
 
-#### ¿Puedo elegir un referrer ID?No. Se deriva de tu cuenta de pago autenticada y no permite acceso cruzado.#### ¿Puedo cambiar mi porcentaje o clientes aquí?No. El portal es de solo lectura; solicítalo a un admin de la organización.#### ¿Por qué una comisión está pendiente?Fue devengada, pero todavía no se vinculó a un cierre mensual aprobado o pagado.#### ¿Qué hago después de un timeout al descargar?Repite la consulta de lectura con el mismo rango y formato; no activa ningún pago.#### ¿Qué formatos existen?JSON para una aplicación, PDF para un informe formal y XLSX para análisis.
+#### ¿Puedo elegir un referrer ID?No. Se deriva de tu cuenta de pago autenticada y no permite acceso cruzado.#### ¿Puedo cambiar mi porcentaje o clientes aquí?No. El portal es de solo lectura; solicítalo a un admin de la organización.#### ¿Por qué una comisión está pendiente?Fue devengada, pero todavía no se vinculó a un cierre mensual aprobado o pagado.#### ¿Qué hago después de un timeout al descargar?Repite la consulta de lectura con el mismo rango y formato; no activa ningún pago.#### ¿Qué formatos existen?JSON para una aplicación, PDF para un informe formal y XLSX para análisis.## Nombres de clientes en el estado de cuenta
+
+En el resumen de clientes del estado, `display_name` es el nombre visible del
+cliente referido. Si el cliente no tiene un nombre visible, la API usa el
+identificador de esa cuenta en lugar de su correo.

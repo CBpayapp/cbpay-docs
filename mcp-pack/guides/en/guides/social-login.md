@@ -269,3 +269,10 @@ password and that provider is the only one linked, the API responds
     No. The provider credential is used once to verify you; every following
     call uses the CBPay `access_token`.
 Passkey login also respects the enrollment gate: when `must_enroll_2fa` is true, `POST /v1/auth/passkey/login/finish` returns `pending_2fa_enrollment` and the member completes the registration wizard before receiving a session. A member still marked `RegisterPending` (email not yet verified) receives `invalid_credential` until the mailbox is confirmed; that is separate from the 2FA enrollment gate.
+
+## Privacy for the initial social-login name
+
+When the identity provider supplies an email-shaped name or a name that is only
+a phone or document number, the new
+account starts with a neutral visible name instead. Integrations should treat
+the returned `display_name` as display-only and not assume it is an email.

@@ -369,3 +369,32 @@ Los registros nuevos usan el wizard con `pending_token` descrito en
 la primera sesión. Los endpoints `/v1/me/totp/*` y
 `/v1/me/passkeys/register/*` siguen disponibles para administrar factores
 después.
+
+## Privacidad del nombre visible
+
+`display_name` lo ven otras cuentas, por lo que debe ser un nombre. La API
+rechaza un valor que sea o contenga una dirección de correo y rechaza un valor
+que sea solo un número —como un teléfono o un documento, con o sin su
+puntuación habitual (por ejemplo `+56 9 0000 0000` o `11.111.111-1`)— de siete
+o más dígitos. Un nombre con letras y un número, como `Taller Juan 912345678`,
+sí se acepta.
+
+Aplica a `POST /v1/auth/register`, `PATCH /v1/me` cuando cambia el valor y,
+para administradores, `POST /v1/accounts` / `PATCH /v1/accounts/{accountID}`.
+Reenviar en un PATCH el mismo valor ya guardado sí se acepta.
+
+```json
+{
+  "error": "invalid_display_name",
+  "message": "display_name must be a name; an email address or a phone number is not allowed"
+}
+```
+
+Cuando recibas este `400`, pide a la persona su nombre (o el de su empresa) y
+reintenta con ese valor. Una cuenta puede tener `display_name` vacío; las
+integraciones no deben asumir que siempre existe y deben mostrar un texto
+neutro como `Account`.
+
+Los alias de perfil se derivan del nombre visible. Un nombre con forma de correo
+o que es solo un número de teléfono o de documento no se usa como fuente del
+alias.
