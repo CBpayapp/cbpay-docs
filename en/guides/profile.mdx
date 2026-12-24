@@ -57,10 +57,11 @@ If you change `country` while your own verification has an open submission,
 `PATCH /v1/me` returns `409 verification_in_progress`. Finish or close that
 verification first; the API does not discard submitted evidence.
 
-If there is only an open hosted link and no submission yet, the country change
-is accepted and the platform automatically revokes the old link and issues a
-new one for the new country. This reissue is free. The response contains the
-updated account; do not continue using the revoked URL.
+If there is only an open hosted link and no submission yet, changing to a
+non-empty country automatically revokes the old link and issues a new one for
+the new country at no cost. Clearing the country revokes open links without
+reissuing them. The response contains the updated account; do not continue
+using a revoked URL.
 
 ## Password
 

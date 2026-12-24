@@ -34,7 +34,7 @@ flowchart LR
 
 > **注**
 新的自助申请需要已确认的 TOTP 或已注册的通行密钥；请参阅[个人资料与安全](https://docs.cbpayapp.com/zh/guides/profile)完成注册后重试。开放链接会在 gate 前重新返回，API key 自动化仍然豁免。
-### 申请您的验证链接
+> **重要**企业账户必须先设置国家，才能申请自有 KYB 链接。没有国家时，`POST /v1/me/verification/link` 返回 `409 country_required`，不会静默选择美国向导；请先通过 `PATCH /v1/me` 设置国家，再重试。### 申请您的验证链接
 
 ```bash
 curl -X POST https://api.qbank.cl/platform/v1/me/verification/link \

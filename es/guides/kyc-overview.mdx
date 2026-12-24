@@ -34,6 +34,7 @@ puede fondear y leer**. Cualquier acción de dinero saliente (payouts,
 transferencias, retiros, banking, tarjetas) responde
 `403 verification_required` hasta que apruebes.
 <Note>Las solicitudes nuevas exigen TOTP confirmado o passkey registrado; revisa [Perfil y seguridad](/es/guides/profile) para enrolar uno y reintenta. Los links abiertos se re-sirven antes del gate; la automatización con API key sigue exenta.</Note>
+<Warning>Una cuenta empresa debe tener país antes de pedir su link KYB propio. Sin país, `POST /v1/me/verification/link` responde `409 country_required` en vez de elegir el wizard de USA; fija primero el país con `PATCH /v1/me` y luego reintenta.</Warning>
 <Steps>
 <Step title="Pide tu link de verificación">
 ```bash

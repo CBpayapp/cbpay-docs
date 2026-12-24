@@ -11,7 +11,7 @@ source_url: https://docs.cbpayapp.com/en/guides/verify-custom-domains
 
 An active company account can use one verified subdomain for hosted KYC/KYB links. The custom host replaces only the host in a link; the brand and product style are frozen with the invite when the link is created. This lets you send a link such as `https://verify.acme.example/...` without moving the verification flow or exposing provider-specific infrastructure.
 
-The feature is self-serve for the company owner in the portal at **Settings → Styles → Custom domain** (`/settings/styles`). The same account owner can manage it through the API.
+The feature is self-serve for the company owner in the portal at **Settings → Styles → Domain** (`/settings/styles?tab=domain`). The **Domain** tab shows a not-configured badge until a custom domain is set up. The same account owner can manage it through the API.
 
 > **Note**
 Use a subdomain that you control, such as `verify.acme.example`. An apex domain is not supported because verification requires a CNAME and most DNS providers do not allow CNAME records at the apex. IP addresses, private hostnames, and domains under CBPay-owned suffixes are not supported.

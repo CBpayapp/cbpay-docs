@@ -1925,6 +1925,20 @@
         "es": "Dinero y estado (402 / 404 / 409 / 422 / 429)",
         "zh": "资金与状态（402 / 404 / 409 / 422 / 429）"
       },
+      "code": "country_required",
+      "http": 409,
+      "meaning": {
+        "en": "A company account without a country requested its own KYB link; set the account country with `PATCH /v1/me`, then retry `POST /v1/me/verification/link`",
+        "es": "Una cuenta empresa sin país pidió su propio link KYB; fija el país con `PATCH /v1/me` y luego reintenta `POST /v1/me/verification/link`",
+        "zh": "无国家的企业账户请求了自有 KYB 链接；请先通过 `PATCH /v1/me` 设置账户国家，再重试 `POST /v1/me/verification/link`"
+      }
+    },
+    {
+      "category": {
+        "en": "Money and state (402 / 404 / 409 / 422 / 429)",
+        "es": "Dinero y estado (402 / 404 / 409 / 422 / 429)",
+        "zh": "资金与状态（402 / 404 / 409 / 422 / 429）"
+      },
       "code": "superseded",
       "http": 409,
       "meaning": {
@@ -2673,20 +2687,6 @@
         "en": "The method chosen on the checkout link is not available for that link or country",
         "es": "El método elegido en el link de cobro no está disponible para ese link o país",
         "zh": "收款链接上所选方式对该链接或国家不可用"
-      }
-    },
-    {
-      "category": {
-        "en": "Money and state (402 / 404 / 409 / 422 / 429)",
-        "es": "Dinero y estado (402 / 404 / 409 / 422 / 429)",
-        "zh": "资金与状态（402 / 404 / 409 / 422 / 429）"
-      },
-      "code": "country_required",
-      "http": 400,
-      "meaning": {
-        "en": "Fiat materialization on the checkout link is missing `?country=XX`",
-        "es": "Materialización fiat del link de cobro sin `?country=XX`",
-        "zh": "收款链接的法币物化缺少 `?country=XX`"
       }
     },
     {
