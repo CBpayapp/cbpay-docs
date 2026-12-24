@@ -31,6 +31,8 @@ URL 和密钥。完整指南见[环境与测试](https://docs.cbpayapp.com/zh/en
 新账户默认英语，除非注册请求体、`Accept-Language` 或组织 `default_locale` 另有指定。
 可用 `PATCH /v1/me` `{ "locale": "en" }` 更改。JSON API 响应始终为英语。
 见[语言与 locale](https://docs.cbpayapp.com/zh/guides/locale)。
+#### 直接提交 KYB 需要哪些字段？
+在 `POST /v1/kyb/submissions` 中，`business` 对象必须包含 `legal_name`、`registration_number` 和完整的公司地址。使用包含 `line1` 与 `city` 的 `registered_address`、`address` 或 `physical_address`。地址缺失或不完整时，API 返回 `400 company_address_required`；补充地址后使用相同的幂等键重新提交开放案件。请参阅[KYC 与 KYB 验证](https://docs.cbpayapp.com/zh/guides/kyc-overview)。
 ## 资金与汇率
 
 #### 我的余额是什么货币？

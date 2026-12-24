@@ -3,8 +3,8 @@
     "name": "CBPay API",
     "description": "CBPay is a multi-currency payment platform: fiat payouts and collections\nacross Latin America, internal transfers, on-chain funding and\nwithdrawals, and KYC screening. Every account holds independent\nvirtual balances — USD (the principal currency), USDT, USDC, USDCE, BTC, GOLD, SILVER and PLATINUM (grams of fine metal), plus BOB, MXN, ARS, CLP (local fiat; BOB/MXN/ARS use two decimals, CLP uses zero decimals) — convertible on demand with swaps.\nPayouts and service fees can be paid from any of the seven platform settlement balances\n(`PUT /v1/settlement` or per-payout `settlement_asset`), and payins\ncan auto-convert to the asset of your choice (`default_payin_asset`).\n\nAll amounts are decimal strings in each currency's precision (2 decimals\nfor USD/BOB/MXN/ARS, 0 for CLP, 6 for USDT/USDC/USDCE/GOLD/SILVER/PLATINUM, and 8 for BTC). Errors always return\n`{\"error\": \"<code>\", \"message\": \"<detail>\"}`.\nBreaking change (2026-11-13): BOB, MXN, ARS and CLP settlement assets and BANK_* mirrors are Banking-only. Platform fiat settlement is rejected with HTTP 400; existing fiat defaults migrate automatically to USDT (legacy accounts keep USDT; new accounts default to USD). Use Banking for fiat operations.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_generated_at": "2026-12-20 16:22 UTC",
-    "_content_sha256": "25ae724f3da047e5912300dd5ec1510ec222a7cfe6763c507751703801e1aaea"
+    "_generated_at": "2026-12-24 13:20 UTC",
+    "_content_sha256": "a864ad8cf3309f2bee92e6d800533fd732a923db26113f266459b6b3e043653d"
   },
   "auth": {
     "type": "bearer",
@@ -16604,7 +16604,13 @@
                   "key": "q",
                   "value": "",
                   "disabled": true,
-                  "description": "Free-text search over case number, processor reason, lot, brand, masked PAN, note and IDs."
+                  "description": "Free-text search over case number, processor reason, lot, brand, masked PAN, note, IDs and the linked payin ID."
+                },
+                {
+                  "key": "payin_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Exact linked payin UUID. Non-UUID answers 400 invalid_payin_id."
                 },
                 {
                   "key": "sort",
@@ -16671,7 +16677,13 @@
                       "key": "q",
                       "value": "",
                       "disabled": true,
-                      "description": "Free-text search over case number, processor reason, lot, brand, masked PAN, note and IDs."
+                      "description": "Free-text search over case number, processor reason, lot, brand, masked PAN, note, IDs and the linked payin ID."
+                    },
+                    {
+                      "key": "payin_id",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Exact linked payin UUID. Non-UUID answers 400 invalid_payin_id."
                     },
                     {
                       "key": "sort",
@@ -17524,10 +17536,10 @@
                 "submissions"
               ]
             },
-            "description": "Company accounts only: verifies one of YOUR end customers (a business) sending the data directly. Body: external_customer_id, country?, business (the company fields), ubos?, directors?, signers?, bank_info?, metadata?. KYB requires a complete legal name and registration number; KYC requires names, date of birth, ISO alpha-3 nationality, document and ISO alpha-3 country. An unknown KYB country uses the generic wizard/profile with that ISO country; `country: generic` requires `generic_country`. Bills the fixed `kyb_verification` fee; `idempotency_key` required. Re-sending while open updates the same submission without charging again. Keys beginning with the case-sensitive prefix `self:` are reserved for admin self-links; merchant requests using them return 400 `invalid_payload` with message `reserved namespace`.",
+            "description": "Company accounts only: verifies one of YOUR end customers (a business) sending the data directly. Body: external_customer_id, country?, business (the company fields), ubos?, directors?, signers?, bank_info?, metadata?. KYB requires a complete legal name, a registration number and the company address (registered_address, address or physical_address with line1 and city; missing returns 400 company_address_required); KYC requires names, date of birth, ISO alpha-3 nationality, document and ISO alpha-3 country. An unknown KYB country uses the generic wizard/profile with that ISO country; `country: generic` requires `generic_country`. Bills the fixed `kyb_verification` fee; `idempotency_key` required. Re-sending while open updates the same submission without charging again. Keys beginning with the case-sensitive prefix `self:` are reserved for admin self-links; merchant requests using them return 400 `invalid_payload` with message `reserved namespace`.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"external_customer_id\": \"cust_456\",\n  \"idempotency_key\": \"kyb-sub-cust-456-1\",\n  \"country\": \"cl\",\n  \"business\": {\n    \"legal_name\": \"Comercial Andina SpA\",\n    \"tax_id\": \"76.543.210-3\"\n  },\n  \"ubos\": [\n    {\n      \"first_name\": \"Carlos\",\n      \"last_name\": \"Soto\",\n      \"ownership_percent\": 60\n    }\n  ]\n}",
+              "raw": "{\n  \"external_customer_id\": \"cust_456\",\n  \"idempotency_key\": \"kyb-sub-cust-456-1\",\n  \"country\": \"cl\",\n  \"business\": {\n    \"legal_name\": \"Comercial Andina SpA\",\n    \"tax_id\": \"76.543.210-3\",\n    \"registeredAddress\": {\n      \"line1\": \"Av Providencia 123\",\n      \"city\": \"Santiago\",\n      \"country\": \"CL\"\n    }\n  },\n  \"ubos\": [\n    {\n      \"first_name\": \"Carlos\",\n      \"last_name\": \"Soto\",\n      \"ownership_percent\": 60\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"

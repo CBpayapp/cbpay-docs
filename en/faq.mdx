@@ -65,6 +65,10 @@ Change yours with `PATCH /v1/me` `{ "locale": "en" }`. JSON API responses stay i
 See [Locale and language](/en/guides/locale).
 </Accordion>
 
+<Accordion title="What is required for a direct KYB submission?">
+For `POST /v1/kyb/submissions`, the `business` object must include `legal_name`, `registration_number`, and a complete company address. Use `registered_address`, `address`, or `physical_address` with both `line1` and `city`. If the address is missing or incomplete, the API returns `400 company_address_required`; add the address and resend the open case with the same idempotency key. See [KYC and KYB verification](/en/guides/kyc-overview).
+</Accordion>
+
 </AccordionGroup>
 
 ## Money and rates

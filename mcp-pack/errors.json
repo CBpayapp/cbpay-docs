@@ -1,5 +1,5 @@
 {
-  "count": 499,
+  "count": 510,
   "errors": [
     {
       "category": {
@@ -797,6 +797,20 @@
         "en": "The SMS country allowlist update needs `prefixes` (send `[]` to reset to the platform default)",
         "es": "La actualización de la allowlist SMS necesita `prefixes` (manda `[]` para volver al default de plataforma)",
         "zh": "更新短信国家白名单需要 `prefixes`（传 `[]` 可恢复平台默认值）"
+      }
+    },
+    {
+      "category": {
+        "en": "KYB company verification",
+        "es": "Verificación KYB de empresa",
+        "zh": "企业 KYB 验证"
+      },
+      "code": "company_address_required",
+      "http": 400,
+      "meaning": {
+        "en": "Direct KYB data is missing a complete company address. Add `registered_address`, `address`, or `physical_address` with `line1` and `city`, then resend the open submission with the same idempotency key.",
+        "es": "Al envío KYB directo le falta un domicilio completo de empresa. Agrega `registered_address`, `address` o `physical_address` con `line1` y `city`, y reenvía la submission abierta con la misma clave de idempotencia.",
+        "zh": "直接 KYB 数据缺少完整的公司地址。添加包含 `line1` 和 `city` 的 `registered_address`、`address` 或 `physical_address`，然后使用相同的幂等键重新提交开放案件。"
       }
     },
     {
@@ -2491,6 +2505,90 @@
         "en": "The BTC price reference diverged beyond the pre-trade guard; wait for convergence or split the operation, then retry with the same idempotency key",
         "es": "La referencia de precio BTC divergió más allá del price guard pre-trade; espera convergencia o divide la operación y reintenta con la misma clave de idempotencia",
         "zh": "BTC 价格参考值超出交易前价格保护的偏差上限；等待价格收敛或拆分操作，并使用相同幂等键重试"
+      }
+    },
+    {
+      "category": {
+        "en": "Money and state (402 / 404 / 409 / 422 / 429)",
+        "es": "Dinero y estado (402 / 404 / 409 / 422 / 429)",
+        "zh": "资金与状态（402 / 404 / 409 / 422 / 429）"
+      },
+      "code": "coverage_insufficient",
+      "http": 422,
+      "meaning": {
+        "en": "The quantity exceeds the sellable surplus over client liabilities (and in-flight proposals); lower the quantity or wait for pending tranches to settle",
+        "es": "El monto supera el excedente vendible sobre los pasivos de clientes (y propuestas en curso); baja el monto o espera que se liquiden los tramos pendientes",
+        "zh": "金额超出客户负债之上的可售盈余（含进行中的提案）；请降低金额或等待待结算批次完成"
+      }
+    },
+    {
+      "category": {
+        "en": "Money and state (402 / 404 / 409 / 422 / 429)",
+        "es": "Dinero y estado (402 / 404 / 409 / 422 / 429)",
+        "zh": "资金与状态（402 / 404 / 409 / 422 / 429）"
+      },
+      "code": "take_limit_exceeded",
+      "http": 422,
+      "meaning": {
+        "en": "The quantity exceeds the per-operation or remaining daily take limit; split the operation or retry later",
+        "es": "El monto supera el take por operación o el diario restante; divide la operación o reintenta más tarde",
+        "zh": "金额超出单笔或每日剩余额度；请拆分操作或稍后重试"
+      }
+    },
+    {
+      "category": {
+        "en": "Money and state (402 / 404 / 409 / 422 / 429)",
+        "es": "Dinero y estado (402 / 404 / 409 / 422 / 429)",
+        "zh": "资金与状态（402 / 404 / 409 / 422 / 429）"
+      },
+      "code": "fanout_exceeded",
+      "http": 422,
+      "meaning": {
+        "en": "The quantity needs more venue trades than allowed per proposal; split the proposal",
+        "es": "El monto necesita más trades venue de los permitidos por propuesta; divide la propuesta",
+        "zh": "金额所需 venue 交易笔数超出单个提案上限；请拆分提案"
+      }
+    },
+    {
+      "category": {
+        "en": "Money and state (402 / 404 / 409 / 422 / 429)",
+        "es": "Dinero y estado (402 / 404 / 409 / 422 / 429)",
+        "zh": "资金与状态（402 / 404 / 409 / 422 / 429）"
+      },
+      "code": "venue_rejected",
+      "http": 422,
+      "meaning": {
+        "en": "The execution venue rejected a tranche; nothing was decided, review tranche status before re-proposing",
+        "es": "El venue rechazó un tramo; nada se decidió, revisa el estado de tramos antes de re-proponer",
+        "zh": "venue 拒绝了某个批次；未做任何决定，重新提案前请先查看批次状态"
+      }
+    },
+    {
+      "category": {
+        "en": "Money and state (402 / 404 / 409 / 422 / 429)",
+        "es": "Dinero y estado (402 / 404 / 409 / 422 / 429)",
+        "zh": "资金与状态（402 / 404 / 409 / 422 / 429）"
+      },
+      "code": "venue_ambiguous",
+      "http": 503,
+      "meaning": {
+        "en": "Tranche state is uncertain after a transport or venue error; retry the same approve to converge (same idempotency keys, no duplicates)",
+        "es": "Estado incierto tras error de transporte o venue; reintenta el mismo approve para converger (mismas claves, sin duplicar)",
+        "zh": "传输或 venue 错误后批次状态不确定；请重试同一 approve 以收敛（相同幂等键，不会重复）"
+      }
+    },
+    {
+      "category": {
+        "en": "Money and state (402 / 404 / 409 / 422 / 429)",
+        "es": "Dinero y estado (402 / 404 / 409 / 422 / 429)",
+        "zh": "资金与状态（402 / 404 / 409 / 422 / 429）"
+      },
+      "code": "hedge_paused",
+      "http": 409,
+      "meaning": {
+        "en": "Native execution is paused; resume it before proposing",
+        "es": "La ejecución nativa está pausada; reanúdala antes de proponer",
+        "zh": "原生执行已暂停；请先恢复再提案"
       }
     },
     {
@@ -4697,6 +4795,62 @@
         "en": "The account cannot use integrations; read `GET /v1/integration-status` and resolve the returned eligibility reason.",
         "es": "La cuenta no puede usar integraciones; consulta `GET /v1/integration-status` y resuelve el motivo.",
         "zh": "账户不能使用集成；查询 `GET /v1/integration-status` 并处理返回的资格原因。"
+      }
+    },
+    {
+      "category": {
+        "en": "Service (5xx)",
+        "es": "Servicio (5xx)",
+        "zh": "服务端（5xx）"
+      },
+      "code": "invalid_payin_id",
+      "http": 400,
+      "meaning": {
+        "en": "The `payin_id` filter must be a UUID.",
+        "es": "El filtro `payin_id` debe ser un UUID.",
+        "zh": "`payin_id` 筛选必须为 UUID。"
+      }
+    },
+    {
+      "category": {
+        "en": "Service (5xx)",
+        "es": "Servicio (5xx)",
+        "zh": "服务端（5xx）"
+      },
+      "code": "invalid_rid",
+      "http": 400,
+      "meaning": {
+        "en": "The `rid` filter is too long (max 64 characters).",
+        "es": "El filtro `rid` es muy largo (máx 64 caracteres).",
+        "zh": "`rid` 筛选过长（最多 64 字符）。"
+      }
+    },
+    {
+      "category": {
+        "en": "Service (5xx)",
+        "es": "Servicio (5xx)",
+        "zh": "服务端（5xx）"
+      },
+      "code": "invalid_approval",
+      "http": 400,
+      "meaning": {
+        "en": "The `approval` filter is too long (max 32 characters).",
+        "es": "El filtro `approval` es muy largo (máx 32 caracteres).",
+        "zh": "`approval` 筛选过长（最多 32 字符）。"
+      }
+    },
+    {
+      "category": {
+        "en": "Service (5xx)",
+        "es": "Servicio (5xx)",
+        "zh": "服务端（5xx）"
+      },
+      "code": "invalid_last4",
+      "http": 400,
+      "meaning": {
+        "en": "The `last4` filter must be 3-8 digits.",
+        "es": "El filtro `last4` debe tener 3-8 dígitos.",
+        "zh": "`last4` 筛选必须为 3-8 位数字。"
       }
     },
     {

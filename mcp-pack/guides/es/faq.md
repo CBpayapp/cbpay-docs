@@ -51,6 +51,8 @@ Las cuentas existentes quedan preconfiguradas `locale=es` (one-shot en el deploy
 Las cuentas nuevas nacen en inglés salvo body de registro, `Accept-Language` o `default_locale` de la org.
 Cámbialo con `PATCH /v1/me` `{ "locale": "en" }`. Las respuestas JSON de la API siguen en inglés.
 Ver [Idioma y locale](https://docs.cbpayapp.com/es/guides/locale).
+#### ¿Qué se exige para un envío KYB directo?
+En `POST /v1/kyb/submissions`, el objeto `business` debe incluir `legal_name`, `registration_number` y un domicilio completo de la empresa. Usa `registered_address`, `address` o `physical_address` con `line1` y `city`. Si el domicilio falta o está incompleto, la API responde `400 company_address_required`; agrégalo y reenvía el caso abierto con la misma clave de idempotencia. Revisa [Verificación KYC y KYB](https://docs.cbpayapp.com/es/guides/kyc-overview).
 ## Dinero y tasas
 
 #### ¿En qué moneda está mi saldo?

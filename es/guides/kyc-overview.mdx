@@ -218,8 +218,7 @@ curl https://api.qbank.cl/platform/v1/kyb/links/{link_id} \
 ### Marca tus links de verificación
 
 Las cuentas empresa pueden configurar la apariencia de sus links KYC/KYB
-hosteados desde **Ajustes → Estilos → KYC/KYB**
-(`/settings/styles?tab=kyc`) en el portal. El preview usa la misma
+hosteados desde **Ajustes → Perfil → Estilos** en el portal. El preview usa la misma
 marca efectiva que tendrá un link nuevo. Puedes subir un logo PNG, revisar el
 preview y ajustar el nombre de la empresa, sitio web, dirección del footer,
 correo de soporte y colores.
@@ -334,6 +333,60 @@ curl -X POST https://api.qbank.cl/platform/v1/kyc/submissions \
 ```
 
 Notas del modo datos:
+
+### Envío KYB directo: el domicilio de empresa es obligatorio
+
+Para un cliente empresa, envía el payload KYB a `POST /v1/kyb/submissions`. El objeto `business` debe incluir `legal_name`, `registration_number` y un domicilio completo de la empresa. Puedes enviar el domicilio como `registered_address`, `address` o `physical_address`; el objeto elegido debe incluir `line1` y `city`. Este requisito aplica tanto a envíos directos por API como a flujos hosteados.
+
+```bash
+curl -X POST https://api.qbank.cl/platform/v1/kyb/submissions \\
+  -H "Authorization: Bearer <token>" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "external_customer_id": "cust_456",
+    "idempotency_key": "kyb-sub-cust-456-1",
+    "country": "cl",
+    "business": {
+      "legal_name": "Comercial Andina SpA",
+      "tax_id": "76.543.210-3",
+      "registeredAddress": {
+        "line1": "Av Providencia 123",
+        "city": "Santiago",
+        "country": "CL"
+      }
+    },
+    "ubos": [
+      {
+        "first_name": "Carlos",
+        "last_name": "Soto",
+        "ownership_percent": 60
+      }
+    ]
+  }'
+```
+
+Respuesta exitosa (`201`), igual a la referencia de la API:
+
+```json
+{
+  "submission_id": "e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8091",
+  "kind": "kyb",
+  "external_customer_id": "cust_456",
+  "status": "pending_review",
+  "verification_fee": "2.000000",
+  "idempotency_key": "kyb-sub-cust-456-1",
+  "created_at": "2026-07-10T12:10:00Z",
+  "updated_at": "2026-07-10T12:10:00Z"
+}
+```
+
+| HTTP | Error | Causa y solución |
+|---:|---|---|
+| 400 | `company_address_required` | El objeto KYB `business` no tiene un domicilio completo. Agrega `registered_address`, `address` o `physical_address` con `line1` y `city`, y vuelve a enviar usando el mismo `external_customer_id` y la misma clave de idempotencia mientras el caso siga abierto. |
+| 400 | `invalid_payload` | Falta un campo de empresa obligatorio o un valor del payload no es válido. Corrige el payload y vuelve a enviarlo; no crees un segundo caso. |
+
+Revisa la [referencia de errores](/es/errors#kyb-company-verification).
+
 
 - Países en **ISO alpha-3** (`CHL`, `USA`, `VEN`…); fechas `YYYY-MM-DD`;
   `id_type`: `passport | id_card | drivers_license`.

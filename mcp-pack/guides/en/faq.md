@@ -50,6 +50,8 @@ Existing accounts are pre-configured `locale=es` (one-shot at deploy, not an end
 New accounts are born English unless register body, `Accept-Language`, or the org `default_locale` says otherwise.
 Change yours with `PATCH /v1/me` `{ "locale": "en" }`. JSON API responses stay in English either way.
 See [Locale and language](https://docs.cbpayapp.com/en/guides/locale).
+#### What is required for a direct KYB submission?
+For `POST /v1/kyb/submissions`, the `business` object must include `legal_name`, `registration_number`, and a complete company address. Use `registered_address`, `address`, or `physical_address` with both `line1` and `city`. If the address is missing or incomplete, the API returns `400 company_address_required`; add the address and resend the open case with the same idempotency key. See [KYC and KYB verification](https://docs.cbpayapp.com/en/guides/kyc-overview).
 ## Money and rates
 
 #### What currency is my balance in?

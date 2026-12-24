@@ -119,6 +119,12 @@ These codes come from **organization administration surfaces** (the [CBPay Admin
 | 409 | `approval_in_progress` | Another admin is currently applying this adjustment; wait for that action to finish before trying again |
 | 400 | `prefixes_required` | The SMS country allowlist update needs `prefixes` (send `[]` to reset to the platform default) |
 
+### KYB company verification
+
+| HTTP | `error` | Cause and solution |
+|---:|---|---|
+| 400 | `company_address_required` | Direct KYB data is missing a complete company address. Add `registered_address`, `address`, or `physical_address` with `line1` and `city`, then resend the open submission with the same idempotency key. |
+
 ### Validation (400)
 
 | `error` | Meaning |
@@ -271,6 +277,12 @@ part of the replay identity. Read the live status with
 | 422 | `settlement_limit_exceeded` | The operation exceeds the per-operation limit for volatile assets (BTC/GOLD/SILVER/PLATINUM); use USDT/USDC or split the operation |
 | 422 | `settlement_daily_limit_exceeded` | The account exceeded its 24h volume for volatile assets (BTC/GOLD/SILVER/PLATINUM); use USDT/USDC or retry later |
 | 422 | `guard_diverged` | The BTC price reference diverged beyond the pre-trade guard; wait for convergence or split the operation, then retry with the same idempotency key |
+| 422 | `coverage_insufficient` | The quantity exceeds the sellable surplus over client liabilities (and in-flight proposals); lower the quantity or wait for pending tranches to settle |
+| 422 | `take_limit_exceeded` | The quantity exceeds the per-operation or remaining daily take limit; split the operation or retry later |
+| 422 | `fanout_exceeded` | The quantity needs more venue trades than allowed per proposal; split the proposal |
+| 422 | `venue_rejected` | The execution venue rejected a tranche; nothing was decided, review tranche status before re-proposing |
+| 503 | `venue_ambiguous` | Tranche state is uncertain after a transport or venue error; retry the same approve to converge (same idempotency keys, no duplicates) |
+| 409 | `hedge_paused` | Native execution is paused; resume it before proposing |
 | 400 | `invalid_pair` | Swap with the same source and destination currency |
 | 400 | `amount_too_small` | The swap amount does not reach the destination currency's minimum unit |
 | 400 | `swap_asset_disabled` | One of the swap currencies is disabled for your organization |
@@ -582,6 +594,10 @@ endpoints. They are listed here so shared SDKs can keep one error catalog.
 |---:|---|---|
 | 400 | `idempotency_key_required` | Send the key in the JSON body or `Idempotency-Key` header for a money-changing dispute action. |
 | 400 | `invalid_payload` | Correct the amount, date, UUID, multipart file or required field. |
+| 400 | `invalid_payin_id` | The `payin_id` filter must be a UUID. |
+| 400 | `invalid_rid` | The `rid` filter is too long (max 64 characters). |
+| 400 | `invalid_approval` | The `approval` filter is too long (max 32 characters). |
+| 400 | `invalid_last4` | The `last4` filter must be 3-8 digits. |
 | 404 | `not_found` | The case, import, row, evidence or account is outside the caller scope. |
 | 409 | `case_already_open` | Review the existing open case for the payin; do not create a new key. |
 | 409 | `payin_not_credited` | The payin is not `credited`, so there is nothing to hold; wait for credit before opening a case or binding an import row. |

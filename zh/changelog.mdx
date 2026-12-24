@@ -4,6 +4,14 @@ icon: "clock-rotate-left"
 description: "API and documentation change history"
 ---
 
+<Update label="2026年12月24日" description="v2.359 · 2 个版本">
+### v2.359
+**变更**
+- 直接 KYB 提交现在要求完整的公司地址（`registered_address`、`address` 或 `physical_address`，包含 `line1` 和 `city`）。缺少地址时返回 `400 company_address_required`。
+### v2.358
+**修复**
+- 将门户从生产环境切换到开发环境时，不会再因测试镜像早于验证或双因素注册而失败：测试环境现在会在切换时同步旧镜像，而不是拒绝切换。
+</Update>
 <Update label="2026年12月20日" description="v2.357 · 1 个版本">
 ### v2.357
 **变更**

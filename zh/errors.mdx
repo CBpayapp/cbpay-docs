@@ -102,6 +102,12 @@ description: "错误格式与完整的错误码目录"
 | 409 | `approval_in_progress` | 另一位管理员正在处理此 adjustment；请等待当前操作完成后再重试 |
 | 400 | `prefixes_required` | 更新短信国家白名单需要 `prefixes`（传 `[]` 可恢复平台默认值） |
 
+### 企业 KYB 验证
+
+| HTTP | `error` | 原因与解决方案 |
+|---:|---|---|
+| 400 | `company_address_required` | 直接 KYB 数据缺少完整的公司地址。添加包含 `line1` 和 `city` 的 `registered_address`、`address` 或 `physical_address`，然后使用相同的幂等键重新提交开放案件。 |
+
 ### 校验（400）
 
 | `error` | 含义 |
@@ -249,6 +255,12 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 | 422 | `settlement_limit_exceeded` | 该操作超出波动性资产（BTC/GOLD/SILVER/PLATINUM）的单笔操作限额；请使用 USDT/USDC 或拆分操作 |
 | 422 | `settlement_daily_limit_exceeded` | 该账户已超出波动性资产（BTC/GOLD/SILVER/PLATINUM）的 24 小时交易量限额；请使用 USDT/USDC 或稍后重试 |
 | 422 | `guard_diverged` | BTC 价格参考值超出交易前价格保护的偏差上限；等待价格收敛或拆分操作，并使用相同幂等键重试 |
+| 422 | `coverage_insufficient` | 金额超出客户负债之上的可售盈余（含进行中的提案）；请降低金额或等待待结算批次完成 |
+| 422 | `take_limit_exceeded` | 金额超出单笔或每日剩余额度；请拆分操作或稍后重试 |
+| 422 | `fanout_exceeded` | 金额所需 venue 交易笔数超出单个提案上限；请拆分提案 |
+| 422 | `venue_rejected` | venue 拒绝了某个批次；未做任何决定，重新提案前请先查看批次状态 |
+| 503 | `venue_ambiguous` | 传输或 venue 错误后批次状态不确定；请重试同一 approve 以收敛（相同幂等键，不会重复） |
+| 409 | `hedge_paused` | 原生执行已暂停；请先恢复再提案 |
 | 400 | `invalid_pair` | 兑换（swap）的源货币与目标货币相同 |
 | 400 | `amount_too_small` | 兑换金额不足目标货币的最小单位 |
 | 400 | `swap_asset_disabled` | 兑换涉及的某一货币已被您的组织禁用 |
@@ -546,6 +558,10 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 |---:|---|---|
 | 400 | `idempotency_key_required` | 金融操作在 body 或 header 中发送幂等键。 |
 | 400 | `invalid_payload` | 修正金额、日期、UUID、multipart 文件或必填字段。 |
+| 400 | `invalid_payin_id` | `payin_id` 筛选必须为 UUID。 |
+| 400 | `invalid_rid` | `rid` 筛选过长（最多 64 字符）。 |
+| 400 | `invalid_approval` | `approval` 筛选过长（最多 32 字符）。 |
+| 400 | `invalid_last4` | `last4` 筛选必须为 3-8 位数字。 |
 | 404 | `not_found` | 案件、导入、行、证据或账户超出调用者 scope。 |
 | 409 | `case_already_open` | 查看 payin 的开放案件，不要创建新键。 |
 | 409 | `payin_not_credited` | payin 尚未处于 `credited` 状态，因此没有可冻结的余额；等待入账后再打开案件或绑定导入行。 |

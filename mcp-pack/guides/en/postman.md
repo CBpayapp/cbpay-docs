@@ -12,7 +12,7 @@ response per operation.
 
 - **CBPay API — Postman collection** - Download `cbpay-api.postman_collection.json` (v2.1)
 
-> **Collection updated:** 2026-12-20 16:22 UTC · 553 requests · version `25ae724f3da0`
+> **Collection updated:** 2026-12-24 13:20 UTC · 553 requests · version `a864ad8cf330`
 
 ## How to use it
 
