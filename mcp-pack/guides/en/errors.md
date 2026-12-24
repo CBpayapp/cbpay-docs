@@ -92,7 +92,6 @@ Full flow and details in [security and 2FA](https://docs.cbpayapp.com/en/securit
 | 422 | `sms_country_blocked` | SMS codes are not available for this phone country (organization allowlist); verify with your authenticator app or email instead |
 | 409 | `totp_not_started` | Confirm requires starting enrollment first (`POST /v1/me/totp/enroll`) |
 | 503 | `otp_unavailable` | Verification service unavailable (the action stays blocked; OTP is never skipped) |
-
 ### Social login (OAuth)
 
 Full flow and details in [social login](https://docs.cbpayapp.com/en/guides/social-login).
@@ -118,16 +117,11 @@ These codes come from **organization administration surfaces** (the [CBPay Admin
 | 409 | `approval_in_progress` | Another admin is currently applying this adjustment; wait for that action to finish before trying again |
 | 400 | `prefixes_required` | The SMS country allowlist update needs `prefixes` (send `[]` to reset to the platform default) |
 
-### KYB company verification
-
-| HTTP | `error` | Cause and solution |
-|---:|---|---|
-| 400 | `company_address_required` | Direct KYB data is missing a complete company address. Add `registered_address`, `address`, or `physical_address` with `line1` and `city`, then resend the open submission with the same idempotency key. |
-
 ### Validation (400)
 
 | `error` | Meaning |
 |---|---|
+| `company_address_required` | HTTP `400`: Direct KYB data is missing a complete company address. Add `registered_address`, `address`, or `physical_address` with `line1` and `city`, then resend the open submission with the same idempotency key. |
 | `invalid_json` | Body is not valid JSON or has unknown fields |
 | `invalid_event_ids` | Provide 1-100 event_ids as UUIDs |
 | `invalid_lang` | `lang` must be `es`, `en` or `zh` |

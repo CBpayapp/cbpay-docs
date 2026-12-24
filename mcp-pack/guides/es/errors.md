@@ -101,16 +101,11 @@ Estos códigos provienen de **superficies de administración de organización** 
 | 409 | `approval_in_progress` | Otro administrador está aplicando este ajuste; espera a que termine antes de intentarlo de nuevo |
 | 400 | `prefixes_required` | La actualización de la allowlist SMS necesita `prefixes` (manda `[]` para volver al default de plataforma) |
 
-### Verificación KYB de empresa
-
-| HTTP | `error` | Causa y solución |
-|---:|---|---|
-| 400 | `company_address_required` | Al envío KYB directo le falta un domicilio completo de empresa. Agrega `registered_address`, `address` o `physical_address` con `line1` y `city`, y reenvía la submission abierta con la misma clave de idempotencia. |
-
 ### Validación (400)
 
 | `error` | Significado |
 |---|---|
+| `company_address_required` | HTTP `400`: Al envío KYB directo le falta un domicilio completo de empresa. Agrega `registered_address`, `address` o `physical_address` con `line1` y `city`, y reenvía la submission abierta con la misma clave de idempotencia. |
 | `invalid_json` | Body no es JSON válido o tiene campos desconocidos |
 | `invalid_event_ids` | Provee de 1 a 100 event_ids como UUIDs |
 | `invalid_lang` | `lang` debe ser `es`, `en` o `zh` |

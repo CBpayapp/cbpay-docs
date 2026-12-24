@@ -801,20 +801,6 @@
     },
     {
       "category": {
-        "en": "KYB company verification",
-        "es": "Verificación KYB de empresa",
-        "zh": "企业 KYB 验证"
-      },
-      "code": "company_address_required",
-      "http": 400,
-      "meaning": {
-        "en": "Direct KYB data is missing a complete company address. Add `registered_address`, `address`, or `physical_address` with `line1` and `city`, then resend the open submission with the same idempotency key.",
-        "es": "Al envío KYB directo le falta un domicilio completo de empresa. Agrega `registered_address`, `address` o `physical_address` con `line1` y `city`, y reenvía la submission abierta con la misma clave de idempotencia.",
-        "zh": "直接 KYB 数据缺少完整的公司地址。添加包含 `line1` 和 `city` 的 `registered_address`、`address` 或 `physical_address`，然后使用相同的幂等键重新提交开放案件。"
-      }
-    },
-    {
-      "category": {
         "en": "Validation (400)",
         "es": "Validación (400)",
         "zh": "校验（400）"
@@ -825,6 +811,20 @@
         "en": "Meaning",
         "es": "Significado",
         "zh": "含义"
+      }
+    },
+    {
+      "category": {
+        "en": "Validation (400)",
+        "es": "Validación (400)",
+        "zh": "校验（400）"
+      },
+      "code": "company_address_required",
+      "http": 400,
+      "meaning": {
+        "en": "HTTP `400`: Direct KYB data is missing a complete company address. Add `registered_address`, `address`, or `physical_address` with `line1` and `city`, then resend the open submission with the same idempotency key.",
+        "es": "HTTP `400`: Al envío KYB directo le falta un domicilio completo de empresa. Agrega `registered_address`, `address` o `physical_address` con `line1` y `city`, y reenvía la submission abierta con la misma clave de idempotencia.",
+        "zh": "HTTP `400`：直接 KYB 数据缺少完整的公司地址。添加包含 `line1` 和 `city` 的 `registered_address`、`address` 或 `physical_address`，然后使用相同的幂等键重新提交开放案件。"
       }
     },
     {
