@@ -207,6 +207,7 @@ de la identidad del replay. Consulta el estado vivo con
 | 409 | `domain_already_configured` | Tu cuenta ya tiene un dominio de verificación (elimínalo primero para reemplazar) |
 | 400 | `invalid_child` | Falta el id de la invitación hija — pasa el `child_link_id` de `GET /v1/me/verification/children` |
 | 409 | `already_verified` | Pediste link de onboarding con la cuenta ya verificada |
+| 409 | `country_required` | Una cuenta empresa sin país pidió su propio link KYB; fija el país con `PATCH /v1/me` y luego reintenta `POST /v1/me/verification/link` |
 | 409 | `superseded` | El ID de verificación es una tumba migrada congelada; sus lecturas vienen del caso vivo | No decidas, subas evidencia, crees links de liveness ni hagas presign/confirm o PATCH de banking intent sobre la tumba. Lee `migrated_to` y opera el caso vivo |
 | 409 | `identity_locked` | Con la verificación aprobada, `display_name`, `tax_id` y `country` vienen de la identidad verificada y no se cambian por `PATCH /v1/me`; contacta al soporte |
 | 409 | `verification_in_progress` | `PATCH /v1/me` no cambia el país mientras el expediente de verificación propia está abierto; termina o cierra ese caso primero |

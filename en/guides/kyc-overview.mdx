@@ -34,6 +34,7 @@ When you register, your account starts unverified (`kyc_status: none`) and **can
 withdrawals, banking, cards) answers `403 verification_required` until you
 are approved.
 <Note>New self-service requests require a confirmed TOTP or registered passkey; see [Profile & security](/en/guides/profile) for enrollment steps and retry. Open links are re-served before this gate; API-key automation remains exempt.</Note>
+<Warning>A company account must have a country before requesting its own KYB link. Without one, `POST /v1/me/verification/link` returns `409 country_required` instead of selecting the US wizard; set it first with `PATCH /v1/me`, then retry.</Warning>
 <Steps>
 <Step title="Request your verification link">
 ```bash

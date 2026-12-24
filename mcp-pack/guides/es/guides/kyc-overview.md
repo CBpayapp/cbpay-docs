@@ -32,7 +32,7 @@ Al registrarte, tu cuenta nace sin verificar (`kyc_status: none`) y **solo
 puede fondear y leer**. Cualquier acción de dinero saliente (payouts,
 transferencias, retiros, banking, tarjetas) responde
 `403 verification_required` hasta que apruebes.
-> **Nota**Las solicitudes nuevas exigen TOTP confirmado o passkey registrado; revisa [Perfil y seguridad](https://docs.cbpayapp.com/es/guides/profile) para enrolar uno y reintenta. Los links abiertos se re-sirven antes del gate; la automatización con API key sigue exenta.### Pide tu link de verificación
+> **Nota**Las solicitudes nuevas exigen TOTP confirmado o passkey registrado; revisa [Perfil y seguridad](https://docs.cbpayapp.com/es/guides/profile) para enrolar uno y reintenta. Los links abiertos se re-sirven antes del gate; la automatización con API key sigue exenta.> **Importante**Una cuenta empresa debe tener país antes de pedir su link KYB propio. Sin país, `POST /v1/me/verification/link` responde `409 country_required` en vez de elegir el wizard de USA; fija primero el país con `PATCH /v1/me` y luego reintenta.### Pide tu link de verificación
 
 ```bash
 curl -X POST https://api.qbank.cl/platform/v1/me/verification/link \

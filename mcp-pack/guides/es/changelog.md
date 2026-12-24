@@ -5,7 +5,10 @@ slug: es/changelog
 lang: es
 source_url: https://docs.cbpayapp.com/es/changelog
 ---
-## v2.359 · 2 versiones - 24 de diciembre de 2026
+## v2.360 · 3 versiones - 24 de diciembre de 2026
+### v2.360
+**Cambiado**
+- Pedir tu link KYB propio sin país en la cuenta ahora responde `409 country_required` en vez de abrir en silencio el wizard de USA. Fija el país primero con `PATCH /v1/me`.
 ### v2.359
 **Cambiado**
 - Los envíos KYB directos ahora exigen un domicilio completo de empresa (`registered_address`, `address` o `physical_address` con `line1` y `city`). Si falta, responden `400 company_address_required`.

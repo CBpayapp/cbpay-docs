@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.359'
+  version: '2.360'
   description: "CBPay is a multi-currency payment platform: fiat payouts and collections\nacross Latin America, internal transfers, on-chain funding and\nwithdrawals, and KYC screening. Every account holds independent\nvirtual balances — USD (the principal currency), USDT, USDC, USDCE, BTC, GOLD, SILVER and PLATINUM (grams of fine metal), plus BOB, MXN, ARS, CLP (local fiat; BOB/MXN/ARS use two decimals, CLP uses zero decimals) — convertible on demand with swaps.\nPayouts and service fees can be paid from any of the seven platform settlement balances\n(`PUT /v1/settlement` or per-payout `settlement_asset`), and payins\ncan auto-convert to the asset of your choice (`default_payin_asset`).\n\nAll amounts are decimal strings in each currency's precision (2 decimals\nfor USD/BOB/MXN/ARS, 0 for CLP, 6 for USDT/USDC/USDCE/GOLD/SILVER/PLATINUM, and 8 for BTC). Errors always return\n`{\"error\": \"<code>\", \"message\": \"<detail>\"}`.\nBreaking change (2026-11-13): BOB, MXN, ARS and CLP settlement assets and BANK_* mirrors are Banking-only. Platform fiat settlement is rejected with HTTP 400; existing fiat defaults migrate automatically to USDT (legacy accounts keep USDT; new accounts default to USD). Use Banking for fiat operations.\n"
 servers:
 - url: https://api.qbank.cl/platform
@@ -9094,16 +9094,8 @@ paths:
         schema:
           type: string
           maxLength: 120
-        description: Free-text search over case number, processor reason, lot, brand, masked PAN, note, IDs and the linked payin ID.
+        description: Free-text search over case number, processor reason, lot, brand, masked PAN, note and IDs.
         example: '460514'
-      - name: payin_id
-        in: query
-        required: false
-        schema:
-          type: string
-          format: uuid
-        description: Exact linked payin UUID. Non-UUID answers 400 invalid_payin_id.
-        example: 9b8a7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d
       - name: sort
         in: query
         required: false
@@ -9177,7 +9169,7 @@ paths:
                         auto_sends: 0
                         paused: false
         '400':
-          description: invalid_range, invalid_status, invalid_sort, invalid_q or invalid_payin_id
+          description: invalid_range, invalid_status, invalid_sort or invalid_q
           content:
             application/json:
               schema:
@@ -9199,10 +9191,6 @@ paths:
                   value:
                     error: invalid_q
                     message: q is too long (max 120 characters)
-                invalid_payin_id:
-                  value:
-                    error: invalid_payin_id
-                    message: payin_id must be a UUID
         '404':
           description: not_found
           content:
@@ -9877,7 +9865,7 @@ paths:
       - KYC / KYB
       operationId: createKybSubmission
       summary: Create a KYB submission with API data
-      description: 'Company accounts only: verifies one of YOUR end customers (a business) sending the data directly. Body: external_customer_id, country?, business (the company fields), ubos?, directors?, signers?, bank_info?, metadata?. KYB requires a complete legal name, a registration number and the company address (registered_address, address or physical_address with line1 and city; missing returns 400 company_address_required); KYC requires names, date of birth, ISO alpha-3 nationality, document and ISO alpha-3 country. An unknown KYB country uses the generic wizard/profile with that ISO country; `country: generic` requires `generic_country`. Bills the fixed `kyb_verification` fee; `idempotency_key` required. Re-sending while open updates the same submission without charging again. Keys beginning with the case-sensitive prefix `self:` are reserved for admin self-links; merchant requests using them return 400 `invalid_payload` with message `reserved namespace`.'
+      description: 'Company accounts only: verifies one of YOUR end customers (a business) sending the data directly. Body: external_customer_id, country?, business (the company fields), ubos?, directors?, signers?, bank_info?, metadata?. KYB requires a complete legal name and registration number; KYC requires names, date of birth, ISO alpha-3 nationality, document and ISO alpha-3 country. An unknown KYB country uses the generic wizard/profile with that ISO country; `country: generic` requires `generic_country`. Bills the fixed `kyb_verification` fee; `idempotency_key` required. Re-sending while open updates the same submission without charging again. Keys beginning with the case-sensitive prefix `self:` are reserved for admin self-links; merchant requests using them return 400 `invalid_payload` with message `reserved namespace`.'
       requestBody:
         required: true
         content:
@@ -9897,7 +9885,7 @@ paths:
                   description: ISO alpha-2; unknown values use the generic profile. Required with generic_country when country=generic.
                 business:
                   type: object
-                  description: Complete company fields; legal_name, registration_number and the company address (registered_address/address/physical_address with line1 and city) are required for KYB.
+                  description: Complete company fields; legal_name and registration_number are required for KYB.
                 ubos:
                   type: array
                   items:
@@ -9915,10 +9903,6 @@ paths:
               business:
                 legal_name: Comercial Andina SpA
                 tax_id: 76.543.210-3
-                registeredAddress:
-                  line1: Av Providencia 123
-                  city: Santiago
-                  country: CL
               ubos:
               - first_name: Carlos
                 last_name: Soto
@@ -9942,7 +9926,7 @@ paths:
         '429':
           $ref: '#/components/responses/RateLimited'
         '400':
-          description: idempotency_key_required / invalid_payload / invalid_country / company_address_required
+          description: idempotency_key_required / invalid_payload / invalid_country
           content:
             application/json:
               schema:

@@ -32,7 +32,7 @@ flowchart LR
 When you register, your account starts unverified (`kyc_status: none`) and **can only fund and read**. Any outgoing-money action (payouts, transfers,
 withdrawals, banking, cards) answers `403 verification_required` until you
 are approved.
-> **Note**New self-service requests require a confirmed TOTP or registered passkey; see [Profile & security](https://docs.cbpayapp.com/en/guides/profile) for enrollment steps and retry. Open links are re-served before this gate; API-key automation remains exempt.### Request your verification link
+> **Note**New self-service requests require a confirmed TOTP or registered passkey; see [Profile & security](https://docs.cbpayapp.com/en/guides/profile) for enrollment steps and retry. Open links are re-served before this gate; API-key automation remains exempt.> **Important**A company account must have a country before requesting its own KYB link. Without one, `POST /v1/me/verification/link` returns `409 country_required` instead of selecting the US wizard; set it first with `PATCH /v1/me`, then retry.### Request your verification link
 
 ```bash
 curl -X POST https://api.qbank.cl/platform/v1/me/verification/link \

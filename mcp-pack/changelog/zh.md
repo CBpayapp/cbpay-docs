@@ -5,7 +5,10 @@ slug: zh/changelog
 lang: zh
 source_url: https://docs.cbpayapp.com/zh/changelog
 ---
-## v2.359 · 2 个版本 - 2026年12月24日
+## v2.360 · 3 个版本 - 2026年12月24日
+### v2.360
+**变更**
+- 无国家账户请求自有 KYB 链接现在返回 `409 country_required`，不再静默打开美国向导。请先通过 `PATCH /v1/me` 设置国家。
 ### v2.359
 **变更**
 - 直接 KYB 提交现在要求完整的公司地址（`registered_address`、`address` 或 `physical_address`，包含 `line1` 和 `city`）。缺少地址时返回 `400 company_address_required`。
