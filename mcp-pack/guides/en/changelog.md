@@ -5,6 +5,13 @@ slug: en/changelog
 lang: en
 source_url: https://docs.cbpayapp.com/en/changelog
 ---
+## v2.359 · 2 versions - December 24, 2026
+### v2.359
+**Changed**
+- Direct KYB submissions now require a complete company address (`registered_address`, `address`, or `physical_address` with `line1` and `city`). Missing data returns `400 company_address_required`.
+### v2.358
+**Fixed**
+- Switching the portal from live to dev no longer fails for accounts whose test mirror predates their verification or 2FA enrollment: the test environment now syncs the stale mirror on switch instead of rejecting it.
 ## v2.357 · 1 version - December 20, 2026
 ### v2.357
 **Changed**

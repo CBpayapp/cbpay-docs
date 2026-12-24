@@ -5,6 +5,13 @@ slug: es/changelog
 lang: es
 source_url: https://docs.cbpayapp.com/es/changelog
 ---
+## v2.359 · 2 versiones - 24 de diciembre de 2026
+### v2.359
+**Cambiado**
+- Los envíos KYB directos ahora exigen un domicilio completo de empresa (`registered_address`, `address` o `physical_address` con `line1` y `city`). Si falta, responden `400 company_address_required`.
+### v2.358
+**Corregido**
+- Cambiar el portal de prod a dev ya no falla para cuentas cuya copia de prueba es anterior a su verificación o enrolamiento 2FA: el ambiente de test ahora sincroniza la copia vieja al cambiar, en vez de rechazarla.
 ## v2.357 · 1 versión - 20 de diciembre de 2026
 ### v2.357
 **Cambiado**

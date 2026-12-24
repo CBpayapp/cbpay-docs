@@ -203,8 +203,7 @@ curl https://api.qbank.cl/platform/v1/kyb/links/{link_id} \
 
 ### 为您的验证链接设置品牌
 
-企业账户可以在门户的**设置 → 样式 → KYC/KYB**
-（`/settings/styles?tab=kyc`）中配置托管 KYC/KYB 链接的外观。
+企业账户可以在门户的**设置 → 个人资料 → 样式** 中配置托管 KYC/KYB 链接的外观。
 预览使用新链接实际采用的有效品牌。您可以上传 PNG 徽标、查看预览，并调整
 企业名称、网站、页脚地址、支持邮箱和颜色。
 
@@ -311,6 +310,60 @@ curl -X POST https://api.qbank.cl/platform/v1/kyc/submissions \
 ```
 
 数据模式注意事项：
+
+### 直接提交 KYB：公司地址为必填
+
+对于企业客户，请将 KYB 请求发送到 `POST /v1/kyb/submissions`。`business` 对象必须包含 `legal_name`、`registration_number` 以及完整的公司地址。地址可以使用 `registered_address`、`address` 或 `physical_address`；所选对象必须同时包含 `line1` 和 `city`。此要求同时适用于 API 直接提交和托管流程。
+
+```bash
+curl -X POST https://api.qbank.cl/platform/v1/kyb/submissions \\
+  -H "Authorization: Bearer <token>" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "external_customer_id": "cust_456",
+    "idempotency_key": "kyb-sub-cust-456-1",
+    "country": "cl",
+    "business": {
+      "legal_name": "Comercial Andina SpA",
+      "tax_id": "76.543.210-3",
+      "registeredAddress": {
+        "line1": "Av Providencia 123",
+        "city": "Santiago",
+        "country": "CL"
+      }
+    },
+    "ubos": [
+      {
+        "first_name": "Carlos",
+        "last_name": "Soto",
+        "ownership_percent": 60
+      }
+    ]
+  }'
+```
+
+成功响应（`201`），与 API 参考一致：
+
+```json
+{
+  "submission_id": "e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8091",
+  "kind": "kyb",
+  "external_customer_id": "cust_456",
+  "status": "pending_review",
+  "verification_fee": "2.000000",
+  "idempotency_key": "kyb-sub-cust-456-1",
+  "created_at": "2026-07-10T12:10:00Z",
+  "updated_at": "2026-07-10T12:10:00Z"
+}
+```
+
+| HTTP | Error | 原因与解决方案 |
+|---:|---|---|
+| 400 | `company_address_required` | KYB 的 `business` 对象没有完整地址。添加包含 `line1` 和 `city` 的 `registered_address`、`address` 或 `physical_address`，然后在案件仍处于开放状态时使用相同的 `external_customer_id` 和幂等键重新提交。 |
+| 400 | `invalid_payload` | 缺少企业必填字段，或 payload 中的值无效。修正 payload 后重新提交；不要创建第二个案件。 |
+
+请参阅[错误参考](/zh/errors#kyb-company-verification)。
+
 
 - 国家使用 **ISO alpha-3**（`CHL`、`USA`、`VEN`…）；日期格式 `YYYY-MM-DD`；`id_type`：`passport | id_card | drivers_license`。
 - 电话使用带国家代码的 **E.164** 格式（例如 `+56912345678`）。API 仍接受旧式数字字符串（数字、`+`、`-`、空格、括号，最多 32 个字符），但 E.164 才是正式约定。

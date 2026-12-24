@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.357'
+  version: '2.358'
   description: 'CBPay es una plataforma de pagos multimoneda: payouts y cobros fiat
 
     en toda América Latina, transferencias internas, fondeo y retiros
@@ -9111,8 +9111,16 @@ paths:
         schema:
           type: string
           maxLength: 120
-        description: Free-text search over case number, processor reason, lot, brand, masked PAN, note and IDs.
+        description: Free-text search over case number, processor reason, lot, brand, masked PAN, note, IDs and the linked payin ID.
         example: '460514'
+      - name: payin_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+        description: UUID exacto del cobro vinculado. Non-UUID answers 400 invalid_payin_id.
+        example: 9b8a7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d
       - name: sort
         in: query
         required: false
@@ -9186,7 +9194,7 @@ paths:
                         auto_sends: 0
                         paused: false
         '400':
-          description: invalid_range, invalid_status, invalid_sort or invalid_q
+          description: invalid_range, invalid_status, invalid_sort, invalid_q or invalid_payin_id
           content:
             application/json:
               schema:
@@ -9208,6 +9216,10 @@ paths:
                   value:
                     error: invalid_q
                     message: q is too long (max 120 characters)
+                invalid_payin_id:
+                  value:
+                    error: invalid_payin_id
+                    message: payin_id must be a UUID
         '404':
           description: not_found
           content:
@@ -9882,7 +9894,7 @@ paths:
       - KYC / KYB
       operationId: createKybSubmission
       summary: Crear una submission KYB con datos por API
-      description: 'Solo cuentas empresa: verifica a uno de TUS clientes finales (una empresa) enviando los datos directo. Body: external_customer_id, country?, business (los campos de la empresa), ubos?, directors?, signers?, bank_info?, metadata?. KYB exige nombre legal y número de registro completos; KYC exige nombres, fecha de nacimiento, nacionalidad ISO alpha-3, documento y país ISO alpha-3. Un país KYB desconocido usa el perfil genérico con ese ISO; `country: generic` exige `generic_country`. Cobra el fee fijo `kyb_verification`; `idempotency_key` obligatoria. Re-enviar mientras siga abierta actualiza la misma submission sin cobrar de nuevo. Las claves que comienzan con el prefijo sensible a mayúsculas `self:` están reservadas para self-links de admin; las solicitudes merchant que las usan devuelven 400 `invalid_payload` con el mensaje `reserved namespace`.'
+      description: 'Solo cuentas empresa: verifica a uno de TUS clientes finales (una empresa) enviando los datos directo. Body: external_customer_id, country?, business (los campos de la empresa), ubos?, directors?, signers?, bank_info?, metadata?. KYB exige nombre legal, número de registro y la dirección de la empresa completos (registered_address, address o physical_address con line1 y city; si falta devuelve 400 company_address_required); KYC exige nombres, fecha de nacimiento, nacionalidad ISO alpha-3, documento y país ISO alpha-3. Un país KYB desconocido usa el perfil genérico con ese ISO; `country: generic` exige `generic_country`. Cobra el fee fijo `kyb_verification`; `idempotency_key` obligatoria. Re-enviar mientras siga abierta actualiza la misma submission sin cobrar de nuevo. Las claves que comienzan con el prefijo sensible a mayúsculas `self:` están reservadas para self-links de admin; las solicitudes merchant que las usan devuelven 400 `invalid_payload` con el mensaje `reserved namespace`.'
       requestBody:
         required: true
         content:
@@ -9901,7 +9913,7 @@ paths:
                   type: string
                 business:
                   type: object
-                  description: Campos completos de la empresa; legal_name y registration_number son obligatorios para KYB.
+                  description: Campos completos de la empresa; legal_name, registration_number y la dirección de la empresa (registered_address/address/physical_address con line1 y city) son obligatorios para KYB.
                 ubos:
                   type: array
                   items:
@@ -9919,6 +9931,10 @@ paths:
               business:
                 legal_name: Comercial Andina SpA
                 tax_id: 76.543.210-3
+                registeredAddress:
+                  line1: Av Providencia 123
+                  city: Santiago
+                  country: CL
               ubos:
               - first_name: Carlos
                 last_name: Soto
@@ -9942,7 +9958,7 @@ paths:
         '429':
           $ref: '#/components/responses/RateLimited'
         '400':
-          description: idempotency_key_required / invalid_payload / invalid_country
+          description: idempotency_key_required / invalid_payload / invalid_country / company_address_required
           content:
             application/json:
               schema:

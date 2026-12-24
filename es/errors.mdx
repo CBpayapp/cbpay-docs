@@ -102,6 +102,12 @@ Estos códigos provienen de **superficies de administración de organización** 
 | 409 | `approval_in_progress` | Otro administrador está aplicando este ajuste; espera a que termine antes de intentarlo de nuevo |
 | 400 | `prefixes_required` | La actualización de la allowlist SMS necesita `prefixes` (manda `[]` para volver al default de plataforma) |
 
+### Verificación KYB de empresa
+
+| HTTP | `error` | Causa y solución |
+|---:|---|---|
+| 400 | `company_address_required` | Al envío KYB directo le falta un domicilio completo de empresa. Agrega `registered_address`, `address` o `physical_address` con `line1` y `city`, y reenvía la submission abierta con la misma clave de idempotencia. |
+
 ### Validación (400)
 
 | `error` | Significado |
@@ -253,6 +259,12 @@ de la identidad del replay. Consulta el estado vivo con
 | 422 | `settlement_limit_exceeded` | La operación supera el límite por operación de los assets volátiles (BTC/GOLD/SILVER/PLATINUM); usa USDT/USDC o divide la operación |
 | 422 | `settlement_daily_limit_exceeded` | La cuenta superó su volumen de 24 h en assets volátiles (BTC/GOLD/SILVER/PLATINUM); usa USDT/USDC o reintenta más tarde |
 | 422 | `guard_diverged` | La referencia de precio BTC divergió más allá del price guard pre-trade; espera convergencia o divide la operación y reintenta con la misma clave de idempotencia |
+| 422 | `coverage_insufficient` | El monto supera el excedente vendible sobre los pasivos de clientes (y propuestas en curso); baja el monto o espera que se liquiden los tramos pendientes |
+| 422 | `take_limit_exceeded` | El monto supera el take por operación o el diario restante; divide la operación o reintenta más tarde |
+| 422 | `fanout_exceeded` | El monto necesita más trades venue de los permitidos por propuesta; divide la propuesta |
+| 422 | `venue_rejected` | El venue rechazó un tramo; nada se decidió, revisa el estado de tramos antes de re-proponer |
+| 503 | `venue_ambiguous` | Estado incierto tras error de transporte o venue; reintenta el mismo approve para converger (mismas claves, sin duplicar) |
+| 409 | `hedge_paused` | La ejecución nativa está pausada; reanúdala antes de proponer |
 | 400 | `invalid_pair` | Swap con la misma moneda de origen y destino |
 | 400 | `amount_too_small` | El monto del swap no alcanza la unidad mínima de la moneda destino |
 | 400 | `swap_asset_disabled` | Una de las monedas del swap está deshabilitada para tu organización |
@@ -566,6 +578,10 @@ Se incluyen aquí para que los SDK compartidos mantengan un solo catálogo.
 |---:|---|---|
 | 400 | `idempotency_key_required` | Envía la clave en body o header para una acción financiera. |
 | 400 | `invalid_payload` | Corrige monto, fecha, UUID, archivo multipart o campo requerido. |
+| 400 | `invalid_payin_id` | El filtro `payin_id` debe ser un UUID. |
+| 400 | `invalid_rid` | El filtro `rid` es muy largo (máx 64 caracteres). |
+| 400 | `invalid_approval` | El filtro `approval` es muy largo (máx 32 caracteres). |
+| 400 | `invalid_last4` | El filtro `last4` debe tener 3-8 dígitos. |
 | 404 | `not_found` | El caso, importación, fila, evidencia o cuenta está fuera del scope. |
 | 409 | `case_already_open` | Revisa el caso abierto del payin; no abras otra clave. |
 | 409 | `payin_not_credited` | El payin no está `credited`, por lo que no hay saldo que retener; espera la acreditación antes de abrir un caso o vincular una fila importada. |

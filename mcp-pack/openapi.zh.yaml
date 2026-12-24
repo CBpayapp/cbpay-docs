@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.357'
+  version: '2.358'
   description: 'CBPay 是一个多币种支付平台:覆盖拉美的法币付款(payout)与收款(payin)、内部转账、链上充值与提现,以及 KYC 筛查。每个账户持有十二个相互独立的虚拟余额——USD(主资产,可随时更改默认值)、USDT、USDC、USDCE、BTC、 GOLD(纯金克数)、SILVER(纯银克数)、PLATINUM(纯铂金克数)和 BOB、MXN、ARS、CLP(法币账本; BOB/MXN/ARS 为 2 位小数, CLP 为 0 位)——其中七个可兑换资产可通过兑换(swap)按需转换。法币余额(BOB/MXN/ARS/CLP)仅累积带 `fiat_hold_local` 标记的留存 payin 与同币种直接扣款;不可 swap。
 
     payout 和服务费可从八个结算余额中的任意一个支付(用 `PUT /v1/settlement`
@@ -9089,8 +9089,16 @@ paths:
         schema:
           type: string
           maxLength: 120
-        description: Free-text search over case number, processor reason, lot, brand, masked PAN, note and IDs.
+        description: Free-text search over case number, processor reason, lot, brand, masked PAN, note, IDs and the linked payin ID.
         example: '460514'
+      - name: payin_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+        description: 关联 payin 的精确 UUID。非 UUID 返回 400 invalid_payin_id。
+        example: 9b8a7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d
       - name: sort
         in: query
         required: false
@@ -9164,7 +9172,7 @@ paths:
                         auto_sends: 0
                         paused: false
         '400':
-          description: invalid_range, invalid_status, invalid_sort or invalid_q
+          description: invalid_range, invalid_status, invalid_sort, invalid_q or invalid_payin_id
           content:
             application/json:
               schema:
@@ -9186,6 +9194,10 @@ paths:
                   value:
                     error: invalid_q
                     message: q is too long (max 120 characters)
+                invalid_payin_id:
+                  value:
+                    error: invalid_payin_id
+                    message: payin_id must be a UUID
         '404':
           description: not_found
           content:
@@ -9879,7 +9891,7 @@ paths:
                   type: string
                 business:
                   type: object
-                  description: 公司字段(法定名称、税号、地址、经营活动……)。
+                  description: 公司完整字段；KYB 要求法定名称、注册号和公司地址(registered_address/address/physical_address，含 line1 和 city；缺失返回 400 company_address_required)。
                 ubos:
                   type: array
                   items:
@@ -9897,6 +9909,10 @@ paths:
               business:
                 legal_name: Comercial Andina SpA
                 tax_id: 76.543.210-3
+                registeredAddress:
+                  line1: Av Providencia 123
+                  city: Santiago
+                  country: CL
               ubos:
               - first_name: Carlos
                 last_name: Soto
@@ -9920,7 +9936,7 @@ paths:
         '429':
           $ref: '#/components/responses/RateLimited'
         '400':
-          description: idempotency_key_required / invalid_payload / invalid_country
+          description: idempotency_key_required / invalid_payload / invalid_country / company_address_required
           content:
             application/json:
               schema:
