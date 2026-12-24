@@ -347,7 +347,7 @@ curl -X POST https://api.qbank.cl/platform/v1/kyb/submissions \\
 | 400 | `company_address_required` | KYB 的 `business` 对象没有完整地址。添加包含 `line1` 和 `city` 的 `registered_address`、`address` 或 `physical_address`，然后在案件仍处于开放状态时使用相同的 `external_customer_id` 和幂等键重新提交。 |
 | 400 | `invalid_payload` | 缺少企业必填字段，或 payload 中的值无效。修正 payload 后重新提交；不要创建第二个案件。 |
 
-请参阅[错误参考](https://docs.cbpayapp.com/zh/errors#kyb-company-verification)。
+请参阅[错误参考](https://docs.cbpayapp.com/zh/errors#校验400)。
 
 - 国家使用 **ISO alpha-3**（`CHL`、`USA`、`VEN`…）；日期格式 `YYYY-MM-DD`；`id_type`：`passport | id_card | drivers_license`。
 - 电话使用带国家代码的 **E.164** 格式（例如 `+56912345678`）。API 仍接受旧式数字字符串（数字、`+`、`-`、空格、括号，最多 32 个字符），但 E.164 才是正式约定。

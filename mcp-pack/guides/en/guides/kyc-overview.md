@@ -371,9 +371,8 @@ Successful response (`201`), matching the API reference:
 | HTTP | Error | Cause and solution |
 |---:|---|---|
 | 400 | `company_address_required` | The KYB `business` object has no complete address. Add `registered_address`, `address`, or `physical_address` with both `line1` and `city`, then resend using the same `external_customer_id` and idempotency key while the case remains open. |
-| 400 | `invalid_payload` | A required company field or payload value is invalid. Correct the payload and resend; do not create a second customer case. |
 
-See the [error reference](https://docs.cbpayapp.com/en/errors#kyb-company-verification).
+See the [error reference](https://docs.cbpayapp.com/en/errors#validation-400).
 
 - Countries in **ISO alpha-3** (`CHL`, `USA`, `VEN`…); dates `YYYY-MM-DD`;
   `id_type`: `passport | id_card | drivers_license`.

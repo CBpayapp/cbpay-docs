@@ -374,7 +374,7 @@ Respuesta exitosa (`201`), igual a la referencia de la API:
 | 400 | `company_address_required` | El objeto KYB `business` no tiene un domicilio completo. Agrega `registered_address`, `address` o `physical_address` con `line1` y `city`, y vuelve a enviar usando el mismo `external_customer_id` y la misma clave de idempotencia mientras el caso siga abierto. |
 | 400 | `invalid_payload` | Falta un campo de empresa obligatorio o un valor del payload no es válido. Corrige el payload y vuelve a enviarlo; no crees un segundo caso. |
 
-Revisa la [referencia de errores](https://docs.cbpayapp.com/es/errors#kyb-company-verification).
+Revisa la [referencia de errores](https://docs.cbpayapp.com/es/errors#validacion-400).
 
 - Países en **ISO alpha-3** (`CHL`, `USA`, `VEN`…); fechas `YYYY-MM-DD`;
   `id_type`: `passport | id_card | drivers_license`.
