@@ -64,9 +64,11 @@ curl https://api.qbank.cl/platform/v1/integration-status \
 
 - 密码注册 `POST /v1/auth/register`；
 - OAuth 新账户创建 `POST /v1/auth/oauth`（仅当供应商确认了邮箱）；以及
+- owner 使用密码直接添加企业成员 `POST /v1/members`；以及
 - 保存待定新邮箱之前的 `POST /v1/me/email/change`。
 
-域名会被转为小写、删除末尾点并进行 IDN 转换；匹配是完整域名匹配：
+匹配覆盖精确域名及其子域名，而不是 substring；即使邮箱格式错误，只要仍
+能识别出匹配的后缀，也会阻止：
 
 ```json
 {

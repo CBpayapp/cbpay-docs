@@ -29,10 +29,15 @@ OAuth、管理员创建账户、邀请和邮箱变更遇到同一邮箱时返回
 `409 duplicate` 或 `409 email_in_use`。此行为按组织隔离。如果组织策略
 阻止了该邮箱，请处理阻止原因，不要尝试同一邮箱的其他变体。
 
+`email` 字段必须是最多 254 字节的单一简单地址：不得含显示名称、
+注释、引号或多地址，且域名必须包含点并格式正确，标签只能使用字母、
+数字或内部连字符。周围空格和大小写会被规范化；否则返回
+`400 invalid_email`。
+
 ```bash
 curl -X POST https://api.qbank.cl/platform/v1/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"org":"cbpay","type":"person","email":"ana@example.com","password":"a-secure-password","display_name":"Ana","country":"CL"}'
+  -d '{"org":"cbpay","type":"person","email":"ana@acme-corp.example","password":"a-secure-password","display_name":"Ana","country":"CL"}'
 ```
 
 ```json
@@ -48,7 +53,7 @@ curl -X POST https://api.qbank.cl/platform/v1/auth/register \
 ```bash
 curl -X POST https://api.qbank.cl/platform/v1/auth/register/confirm \
   -H "Content-Type: application/json" \
-  -d '{"org":"cbpay","email":"ana@example.com","code":"123456"}'
+  -d '{"org":"cbpay","email":"ana@acme-corp.example","code":"123456"}'
 ```
 
 格式错误的验证码返回 `400 invalid_code`；无效或过期的验证码统一返回 `401 invalid_code`。如果无法查询验证服务，API 返回 `502 otp_check_failed`。确认成功后返回上面的待注册结构；请将 token 交给注册向导。
@@ -66,7 +71,7 @@ CBPay 使用可选的 Hashcash 风格工作量证明来减缓自动化注册洪�
 ```bash
 curl -X POST https://api.qbank.cl/platform/v1/auth/pow-challenge \
   -H "Content-Type: application/json" \
-  -d '{"purpose":"register","email":"ana@example.com"}'
+  -d '{"purpose":"register","email":"ana@acme-corp.example"}'
 ```
 
 ```json
@@ -88,7 +93,7 @@ curl -X POST https://api.qbank.cl/platform/v1/auth/pow-challenge \
 {
   "org": "cbpay",
   "type": "person",
-  "email": "ana@example.com",
+  "email": "ana@acme-corp.example",
   "password": "a-secure-password",
   "display_name": "Ana",
   "country": "CL",
@@ -102,11 +107,11 @@ curl -X POST https://api.qbank.cl/platform/v1/auth/pow-challenge \
 ```bash
 curl -X POST https://api.qbank.cl/platform/v1/auth/pow-challenge \
   -H "Content-Type: application/json" \
-  -d '{"purpose":"confirm","email":"ana@example.com"}'
+  -d '{"purpose":"confirm","email":"ana@acme-corp.example"}'
 
 curl -X POST https://api.qbank.cl/platform/v1/auth/register/confirm \
   -H "Content-Type: application/json" \
-  -d '{"org":"cbpay","email":"ana@example.com","code":"123456","pow":{"challenge":"<challenge>","suffix":1847293}}'
+  -d '{"org":"cbpay","email":"ana@acme-corp.example","code":"123456","pow":{"challenge":"<challenge>","suffix":1847293}}'
 ```
 
 正常情况下，省略 `pow` 的客户端仍可注册和确认。攻击模式启用后，两个
@@ -132,7 +137,7 @@ curl -X POST https://api.qbank.cl/platform/v1/auth/register/confirm \
 {
   "org": "cbpay",
   "type": "person",
-  "email": "ana@example.com",
+  "email": "ana@acme-corp.example",
   "password": "a-secure-password",
   "display_name": "Ana Perez",
   "country": "CL",
@@ -171,7 +176,7 @@ curl -X POST https://api.qbank.cl/platform/v1/auth/register/confirm \
 ```bash
 curl -X POST https://api.qbank.cl/platform/v1/auth/login \
   -H "Content-Type: application/json" \
-  -d '{ "org": "cbpay", "email": "ana@example.com", "password": "…" }'
+  -d '{ "org": "cbpay", "email": "ana@acme-corp.example", "password": "…" }'
 ```
 
 登录攻击时，门户登录（`POST /v1/auth/login`）和管理员登录（`POST /v1/admin/auth/login`）也可以提交新的 Turnstile 挑战返回的 `turnstile_token`。只有登录攻击 gate 启用时才会要求它；正常情况下无需任何变化，可以省略该字段。需要验证时，API 仍返回相同的 `400 turnstile_required`。
@@ -183,7 +188,7 @@ Android 应用可以选择性地附带由
 ```json
 {
   "org": "cbpay",
-  "email": "ana@example.com",
+  "email": "ana@acme-corp.example",
   "password": "a-secure-password",
   "integrity_token": "integrity-token-from-play-api",
   "integrity_nonce": "nonce-from-integrity-nonce-endpoint"
@@ -337,7 +342,7 @@ curl -X PATCH https://api.qbank.cl/platform/v1/me \
   "id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
   "type": "company",
   "display_name": "Comercial Andina SpA",
-  "email": "legal@andina.cl",
+  "email": "legal@acme-corp.example",
   "tax_id": "76.543.210-8",
   "phone": "+56 9 1234 5678",
   "country": "CL",
@@ -368,7 +373,7 @@ curl -X POST https://api.qbank.cl/platform/v1/members \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{
-    "email": "finance@andina.cl",
+    "email": "finance@acme-corp.example",
     "password": "a-strong-password",
     "role": "viewer"
   }'
@@ -378,13 +383,18 @@ curl "https://api.qbank.cl/platform/v1/members?page_size=50" \
   -H "Authorization: Bearer <token>"
 ```
 
+使用密码直接添加成员要求企业处于活跃状态且验证已批准，每个企业每小时
+最多 10 次。黑名单域名会在 OTP 或配额消耗前返回
+`400 email_domain_blocked`；未验证企业返回 `403 verification_required`，
+应改为邀请现有账户。邮箱必须遵守上面的简单地址规则。
+
 ```json
 {
   "page": 1,
   "page_size": 50,
   "members": [
-    { "id": "…", "email": "legal@andina.cl", "role": "owner", "status": "active" },
-    { "id": "…", "email": "finance@andina.cl", "role": "viewer", "status": "active" }
+    { "id": "…", "email": "legal@acme-corp.example", "role": "owner", "status": "active" },
+    { "id": "…", "email": "finance@acme-corp.example", "role": "viewer", "status": "active" }
   ]
 }
 ```

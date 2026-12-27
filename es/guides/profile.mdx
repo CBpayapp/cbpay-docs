@@ -116,7 +116,9 @@ Esto evita que alguien apunte el login a un buzón que no controla.
 
 <Steps>
 <Step title="Iniciar el cambio">
-`POST /v1/me/email/change` con `new_email`. Si la política 2FA lo exige, envía
+`POST /v1/me/email/change` con una dirección `new_email` simple de máximo 254
+bytes: sin nombre visible, comentarios, comillas ni varias direcciones, y con
+un dominio con puntos bien formado. Si la política 2FA lo exige, envía
 también el header `X-OTP-Token` de la acción `email_change`. El segundo factor
 se comprueba **antes** de que la API te diga si el email nuevo está disponible.
 Después de varios intentos con un email que ya está en uso, el endpoint

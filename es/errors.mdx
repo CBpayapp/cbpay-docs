@@ -112,7 +112,7 @@ Estos códigos provienen de **superficies de administración de organización** 
 | `invalid_lang` | `lang` debe ser `es`, `en` o `zh` |
 | `invalid_settings` | Los settings de la organización no son un objeto JSON válido o no pudieron normalizarse; corrige el payload y reintenta |
 | `invalid_type` | `type` debe ser `person` o `company` |
-| `invalid_email` / `invalid_display_name` | Campo requerido inválido |
+| `invalid_email` / `invalid_display_name` | `invalid_email`: envía un solo email simple de máximo 254 bytes, sin nombre visible, comentarios, comillas ni varias direcciones y con un dominio con puntos bien formado. `invalid_display_name`: campo requerido inválido. |
 | `invalid_characters` | Un nombre o etiqueta (`display_name`, `alias` de contacto, `label` de destino o de API key) contiene HTML o script ejecutable y fue rechazado; envía texto plano |
 | `weak_password` | La contraseña no cumple la política: mínimo 8 caracteres y no ser de uso común |
 | `turnstile_required` | Verificación humana exigida (modo ataque): completa el desafío Turnstile y reintenta con el campo `turnstile_token` en registro, confirmación o alta social |
@@ -559,7 +559,7 @@ Se incluyen aquí para que los SDK compartidos mantengan un solo catálogo.
 
 | HTTP | `error` | Significado y solución |
 |---:|---|---|
-| 400 | `email_domain_blocked` | El dominio está bloqueado para registro o cambio de email; usa otro dominio permitido. |
+| 400 | `email_domain_blocked` | Una entrada activa de la blocklist rechaza el dominio exacto y sus subdominios para registro password, altas directas de miembros de empresa, alta social con email verificado o cambios de email; usa un dominio permitido. |
 | 400 | `invalid_secret` | El secreto del webhook debe tener entre 16 y 256 caracteres. |
 | 403 | `session_required` | Crear API keys y webhooks de cuenta exige JWT humano, no API key. |
 | 403 | `integration_company_only` | Una persona necesita grant vigente; una empresa necesita KYB aprobado. |

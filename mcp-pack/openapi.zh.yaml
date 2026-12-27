@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.360'
+  version: '2.361'
   description: 'CBPay 是一个多币种支付平台:覆盖拉美的法币付款(payout)与收款(payin)、内部转账、链上充值与提现,以及 KYC 筛查。每个账户持有十二个相互独立的虚拟余额——USD(主资产,可随时更改默认值)、USDT、USDC、USDCE、BTC、 GOLD(纯金克数)、SILVER(纯银克数)、PLATINUM(纯铂金克数)和 BOB、MXN、ARS、CLP(法币账本; BOB/MXN/ARS 为 2 位小数, CLP 为 0 位)——其中七个可兑换资产可通过兑换(swap)按需转换。法币余额(BOB/MXN/ARS/CLP)仅累积带 `fiat_hold_local` 标记的留存 payin 与同币种直接扣款;不可 swap。
 
     payout 和服务费可从八个结算余额中的任意一个支付(用 `PUT /v1/settlement`
@@ -3350,7 +3350,7 @@ paths:
       security: []
       operationId: register
       summary: 开始账户注册
-      description: 创建个人或公司账户。注册不会创建会话；新邮箱和重复邮箱返回相同响应以防止账户枚举。`display_name` 必须是名称：邮箱形式或仅为电话或证件号码（不少于七位数字，可带标点）的值会返回 `400 invalid_display_name`。
+      description: 创建个人或公司账户。注册不会创建会话；新邮箱和重复邮箱返回相同响应以防止账户枚举。`email` 必须是最多 254 字节的单一简单地址，并且域名必须包含点且格式正确；显示名称、注释、引号、多地址和格式错误的域名会返回 `400 invalid_email`。`display_name` 必须是名称：邮箱形式或仅为电话或证件号码（不少于七位数字，可带标点）的值会返回 `400 invalid_display_name`。
       requestBody:
         required: true
         content:
@@ -3374,6 +3374,7 @@ paths:
                 email:
                   type: string
                   format: email
+                  description: 单一简单邮箱地址，最多 254 字节；域名标签只能使用字母、数字或内部连字符。
                 password:
                   type: string
                   minLength: 8
@@ -3407,7 +3408,7 @@ paths:
             example:
               org: cbpay
               type: person
-              email: ana@example.com
+              email: ana@acme-corp.example
               password: a-secure-password
               display_name: Ana Perez
               country: CL
@@ -3659,7 +3660,7 @@ paths:
             application/json:
               example:
                 totp_secret: JBSWY3DPEHPK3PXP
-                otpauth_uri: otpauth://totp/CBPay:ana@example.com?secret=JBSWY3DPEHPK3PXP
+                otpauth_uri: otpauth://totp/CBPay:ana@acme-corp.example?secret=JBSWY3DPEHPK3PXP
                 qr_png_base64: iVBORw0KGgoAAAANSUhEUg...
                 steps:
                 - 1. 打开身份验证器应用
@@ -3778,7 +3779,7 @@ paths:
                       format: int64
             example:
               org: cbpay
-              email: ana@example.com
+              email: ana@acme-corp.example
               code: '123456'
               turnstile_token: <turnstile-token>
       responses:
@@ -12604,7 +12605,7 @@ paths:
       - 账户
       operationId: changeEmail
       summary: 更改我的登录邮箱
-      description: 发起登录邮箱变更。验证码会发送到新邮箱;用 `POST /v1/me/email/confirm` 确认。当 OTP 策略要求时,还需针对 `email_change` 操作的 `X-OTP-Token`。在 API 告知新邮箱是否可用之前，会先验证第二重身份验证。必须验证新邮箱——防止攻击者把登录指向其无法控制的邮箱。
+      description: 发起登录邮箱变更。`new_email` 必须是最多 254 字节的单一简单地址，且域名必须包含点并格式正确；显示名称、注释、引号、多地址和格式错误的域名会返回 `400 invalid_email`。验证码会发送到新邮箱;用 `POST /v1/me/email/confirm` 确认。当 OTP 策略要求时,还需针对 `email_change` 操作的 `X-OTP-Token`。在 API 告知新邮箱是否可用之前，会先验证第二重身份验证。必须验证新邮箱——防止攻击者把登录指向其无法控制的邮箱。
       parameters:
       - name: X-OTP-Token
         in: header
@@ -12623,8 +12624,9 @@ paths:
                 new_email:
                   type: string
                   format: email
+                  description: 单一简单邮箱地址，最多 254 字节，使用带点的规范域名。
             example:
-              new_email: taylor.new@example.com
+              new_email: taylor.new@acme-corp.example
       responses:
         '200':
           description: 验证码已发送至新邮箱。
@@ -12677,7 +12679,7 @@ paths:
             application/json:
               example:
                 status: email_confirmed
-                email: taylor.new@example.com
+                email: taylor.new@acme-corp.example
         '409':
           description: 没有待处理的邮箱变更(`no_pending_email`)。
   /v1/me/email/verify:
@@ -15274,7 +15276,7 @@ paths:
                 members:
                 - &id002
                   id: 5a4b3c2d-1e0f-9a8b-7c6d-5e4f3a2b1c0d
-                  email: ops@example.com
+                  email: ops@acme-corp.example
                   role: operator
                   status: active
                   created_at: '2026-07-07T12:00:00Z'
@@ -15287,7 +15289,7 @@ paths:
       - 账户
       operationId: addMember
       summary: 添加成员
-      description: 添加登录成员。仅企业账户可用。
+      description: 使用指定密码添加登录成员。仅活跃且验证已批准的企业可以使用此路由；否则请使用 `POST /v1/members/invite` 邀请现有账户。每个企业每小时最多直接添加 10 次；重复邮箱会消耗配额，服务器错误不会，`429 too_many_attempts` 会在 `Retry-After` 中返回秒数。黑名单检查早于 OTP，不消耗配额或 OTP 挑战。
       requestBody:
         required: true
         content:
@@ -15301,6 +15303,7 @@ paths:
                 email:
                   type: string
                   format: email
+                  description: 一个简单的邮箱地址，最多 254 字节；不得含显示名称、注释、引号、多地址或格式错误的域名。
                 password:
                   type: string
                   minLength: 8
@@ -15312,7 +15315,7 @@ paths:
                   - viewer
                   default: operator
             example:
-              email: ops@example.com
+              email: ops@acme-corp.example
               password: another-secure-pass
               role: operator
       responses:
@@ -15324,14 +15327,58 @@ paths:
                 $ref: '#/components/schemas/Member'
               example: *id002
         '403':
-          description: 非企业账户(`company_only`)或缺少账户凭证。
+          description: company_only、owner_required、verification_required、otp_required 或 otp_invalid。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                company_only:
+                  value:
+                    error: company_only
+                    message: members are only available for company accounts
+                verification_required:
+                  value:
+                    error: verification_required
+                    message: adding members with a password requires an approved company verification; until then, invite an existing account instead (POST /v1/members/invite)
+        '400':
+          description: invalid_json、invalid_role、invalid_email、weak_password 或 email_domain_blocked。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid_email:
+                  value:
+                    error: invalid_email
+                    message: a valid email is required
+                email_domain_blocked:
+                  value:
+                    error: email_domain_blocked
+                    message: this email domain is not allowed for registration
+        '409':
+          description: 邮箱已存在于组织中时为 duplicate，企业未活跃时为 account_not_active。
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
-                error: company_only
-                message: members are only available for company accounts
+                error: duplicate
+                message: resource already exists
+        '429':
+          description: 每个企业每小时 10 次直接添加的限额耗尽时为 too_many_attempts。
+          headers:
+            Retry-After:
+              description: 可以再次直接添加成员前的秒数。
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: too_many_attempts
+                message: too many members added to this company; retry after the time indicated in Retry-After
         '401':
           $ref: '#/components/responses/Unauthorized'
   /v1/members/invite:

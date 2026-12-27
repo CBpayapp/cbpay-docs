@@ -90,7 +90,12 @@ curl -X POST https://api.qbank.cl/platform/v1/auth/password/reset-link \
 
 ### 发起更换
 
-使用 `new_email` 调用 `POST /v1/me/email/change`。如果 2FA 策略要求，还需为 `email_change` 操作附带 `X-OTP-Token` 请求头。API 会在告诉你新邮箱是否可用**之前**先校验第二因素。使用已被占用的邮箱多次尝试后，该接口会对任何邮箱返回 `429 too_many_attempts` 并带有 `Retry-After` 响应头，直到该时间过去。
+使用一个最多 254 字节的简单 `new_email` 地址调用 `POST /v1/me/email/change`：
+不得含显示名称、注释、引号或多地址，且域名必须包含点并格式正确。如果
+2FA 策略要求，还需为 `email_change` 操作附带 `X-OTP-Token` 请求头。API
+会在告诉你新邮箱是否可用**之前**先校验第二因素。使用已被占用的邮箱多次
+尝试后，该接口会对任何邮箱返回 `429 too_many_attempts` 并带有
+`Retry-After` 响应头，直到该时间过去。
 ### 用验证码确认
 
 使用在新邮箱收到的 `code` 调用 `POST /v1/me/email/confirm`。旧邮箱会收到更换通知。

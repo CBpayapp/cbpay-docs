@@ -34,10 +34,15 @@ accounts, invitations and email changes. This behavior is organization-scoped.
 If an email is blocked by an organization policy, resolve the block rather than
 trying another variant of the same mailbox.
 
+The `email` field must contain one plain address of at most 254 bytes: no
+display name, comments, quotes or multiple addresses, and a well-formed dotted
+domain whose labels use letters, digits or internal hyphens. Surrounding spaces
+and case are normalized; otherwise the API returns `400 invalid_email`.
+
 ```bash
 curl -X POST https://api.qbank.cl/platform/v1/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"org":"cbpay","type":"person","email":"ana@example.com","password":"a-secure-password","display_name":"Ana Perez","country":"CL"}'
+  -d '{"org":"cbpay","type":"person","email":"ana@acme-corp.example","password":"a-secure-password","display_name":"Ana Perez","country":"CL"}'
 ```
 
 ```json
@@ -49,7 +54,7 @@ Confirm the code to verify the mailbox. The endpoint returns `201 pending_2fa_en
 ```bash
 curl -X POST https://api.qbank.cl/platform/v1/auth/register/confirm \
   -H "Content-Type: application/json" \
-  -d '{"org":"cbpay","email":"ana@example.com","code":"123456"}'
+  -d '{"org":"cbpay","email":"ana@acme-corp.example","code":"123456"}'
 ```
 
 A code with the wrong shape returns `400 invalid_code`; an invalid or expired code
@@ -71,7 +76,7 @@ while the person or company form is open:
 ```bash
 curl -X POST https://api.qbank.cl/platform/v1/auth/pow-challenge \
   -H "Content-Type: application/json" \
-  -d '{"purpose":"register","email":"ana@example.com"}'
+  -d '{"purpose":"register","email":"ana@acme-corp.example"}'
 ```
 
 ```json
@@ -94,7 +99,7 @@ Submit the result in the registration request:
 {
   "org": "cbpay",
   "type": "person",
-  "email": "ana@example.com",
+  "email": "ana@acme-corp.example",
   "password": "a-secure-password",
   "display_name": "Ana Perez",
   "country": "CL",
@@ -109,11 +114,11 @@ new challenge with `"purpose":"confirm"` and submit it with confirmation:
 ```bash
 curl -X POST https://api.qbank.cl/platform/v1/auth/pow-challenge \
   -H "Content-Type: application/json" \
-  -d '{"purpose":"confirm","email":"ana@example.com"}'
+  -d '{"purpose":"confirm","email":"ana@acme-corp.example"}'
 
 curl -X POST https://api.qbank.cl/platform/v1/auth/register/confirm \
   -H "Content-Type: application/json" \
-  -d '{"org":"cbpay","email":"ana@example.com","code":"123456","pow":{"challenge":"<challenge>","suffix":1847293}}'
+  -d '{"org":"cbpay","email":"ana@acme-corp.example","code":"123456","pow":{"challenge":"<challenge>","suffix":1847293}}'
 ```
 
 In normal conditions, registration and confirmation remain compatible with clients
@@ -208,7 +213,7 @@ If the API returns `400 turnstile_required`, render the Turnstile widget again, 
 {
   "org": "cbpay",
   "type": "person",
-  "email": "ana@example.com",
+  "email": "ana@acme-corp.example",
   "password": "a-secure-password",
   "display_name": "Ana Perez",
   "country": "CL",
@@ -256,7 +261,7 @@ asking for the password again — see
 ```bash
 curl -X POST https://api.qbank.cl/platform/v1/auth/login \
   -H "Content-Type: application/json" \
-  -d '{ "org": "cbpay", "email": "ana@example.com", "password": "…" }'
+  -d '{ "org": "cbpay", "email": "ana@acme-corp.example", "password": "…" }'
 ```
 
  a login attack, both the portal login (`POST /v1/auth/login`) and the admin login (`POST /v1/admin/auth/login`) may also send `turnstile_token` from a fresh Turnstile challenge. This is required only while the login attack gate is active; in calm conditions, nothing changes and the field may be omitted. If required, the API returns the same `400 turnstile_required`.
@@ -268,7 +273,7 @@ single-use `integrity_nonce` issued by
 ```json
 {
   "org": "cbpay",
-  "email": "ana@example.com",
+  "email": "ana@acme-corp.example",
   "password": "a-secure-password",
   "integrity_token": "integrity-token-from-play-api",
   "integrity_nonce": "nonce-from-integrity-nonce-endpoint"
@@ -444,7 +449,7 @@ curl -X PATCH https://api.qbank.cl/platform/v1/me \
   "id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
   "type": "company",
   "display_name": "Comercial Andina SpA",
-  "email": "legal@andina.cl",
+  "email": "legal@acme-corp.example",
   "tax_id": "76.543.210-8",
   "phone": "+56 9 1234 5678",
   "country": "CL",
@@ -477,7 +482,7 @@ curl -X POST https://api.qbank.cl/platform/v1/members \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{
-    "email": "finance@andina.cl",
+    "email": "finance@acme-corp.example",
     "password": "a-strong-password",
     "role": "viewer"
   }'
@@ -487,13 +492,19 @@ curl "https://api.qbank.cl/platform/v1/members?page_size=50" \
   -H "Authorization: Bearer <token>"
 ```
 
+Password-based adds require an active company with approved verification and
+are limited to 10 per company per hour. A blocked domain returns
+`400 email_domain_blocked` before OTP or quota consumption; an unverified
+company receives `403 verification_required` and should invite an existing
+account instead. The email must follow the plain-address rule above.
+
 ```json
 {
   "page": 1,
   "page_size": 50,
   "members": [
-    { "id": "…", "email": "legal@andina.cl", "role": "owner", "status": "active" },
-    { "id": "…", "email": "finance@andina.cl", "role": "viewer", "status": "active" }
+    { "id": "…", "email": "legal@acme-corp.example", "role": "owner", "status": "active" },
+    { "id": "…", "email": "finance@acme-corp.example", "role": "viewer", "status": "active" }
   ]
 }
 ```

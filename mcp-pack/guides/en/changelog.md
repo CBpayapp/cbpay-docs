@@ -5,6 +5,13 @@ slug: en/changelog
 lang: en
 source_url: https://docs.cbpayapp.com/en/changelog
 ---
+## v2.361 · 1 version - December 26, 2026
+### v2.361
+**Changed**
+
+- Direct company-member creation now requires an active company with approved
+  verification, applies the blocked-email-domain catalog, accepts only a plain
+  well-formed email address, and is limited to 10 adds per company per hour.
 ## v2.360 · 3 versions - December 24, 2026
 ### v2.360
 **Changed**

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.360'
+  version: '2.361'
   description: "CBPay is a multi-currency payment platform: fiat payouts and collections\nacross Latin America, internal transfers, on-chain funding and\nwithdrawals, and KYC screening. Every account holds independent\nvirtual balances — USD (the principal currency), USDT, USDC, USDCE, BTC, GOLD, SILVER and PLATINUM (grams of fine metal), plus BOB, MXN, ARS, CLP (local fiat; BOB/MXN/ARS use two decimals, CLP uses zero decimals) — convertible on demand with swaps.\nPayouts and service fees can be paid from any of the seven platform settlement balances\n(`PUT /v1/settlement` or per-payout `settlement_asset`), and payins\ncan auto-convert to the asset of your choice (`default_payin_asset`).\n\nAll amounts are decimal strings in each currency's precision (2 decimals\nfor USD/BOB/MXN/ARS, 0 for CLP, 6 for USDT/USDC/USDCE/GOLD/SILVER/PLATINUM, and 8 for BTC). Errors always return\n`{\"error\": \"<code>\", \"message\": \"<detail>\"}`.\nBreaking change (2026-11-13): BOB, MXN, ARS and CLP settlement assets and BANK_* mirrors are Banking-only. Platform fiat settlement is rejected with HTTP 400; existing fiat defaults migrate automatically to USDT (legacy accounts keep USDT; new accounts default to USD). Use Banking for fiat operations.\n"
 servers:
 - url: https://api.qbank.cl/platform
@@ -3344,7 +3344,7 @@ paths:
       security: []
       operationId: register
       summary: Start account registration
-      description: 'Creates a person or company account in pending verification state. It never creates a session. New and duplicate emails return the same response to prevent account enumeration; the real owner receives an email notice on duplicate attempts. `display_name` must be a name: an email-shaped value or a value that is only a phone or document number (seven or more digits, with or without punctuation) returns `400 invalid_display_name`.'
+      description: 'Creates a person or company account in pending verification state. It never creates a session. New and duplicate emails return the same response to prevent account enumeration; the real owner receives an email notice on duplicate attempts. `email` must be one plain address of at most 254 bytes with a well-formed dotted domain; display names, comments, quotes, multiple addresses and malformed domains return `400 invalid_email`. `display_name` must be a name: an email-shaped value or a value that is only a phone or document number (seven or more digits, with or without punctuation) returns `400 invalid_display_name`.'
       requestBody:
         required: true
         content:
@@ -3368,6 +3368,7 @@ paths:
                 email:
                   type: string
                   format: email
+                  description: One plain email address, at most 254 bytes, with a dotted domain whose labels use letters, digits or internal hyphens.
                 password:
                   type: string
                   minLength: 8
@@ -3401,7 +3402,7 @@ paths:
             example:
               org: cbpay
               type: person
-              email: ana@example.com
+              email: ana@acme-corp.example
               password: a-secure-password
               display_name: Ana Perez
               country: CL
@@ -3653,7 +3654,7 @@ paths:
             application/json:
               example:
                 totp_secret: JBSWY3DPEHPK3PXP
-                otpauth_uri: otpauth://totp/CBPay:ana@example.com?secret=JBSWY3DPEHPK3PXP
+                otpauth_uri: otpauth://totp/CBPay:ana@acme-corp.example?secret=JBSWY3DPEHPK3PXP
                 qr_png_base64: iVBORw0KGgoAAAANSUhEUg...
                 steps:
                 - 1. Open your authenticator app
@@ -3772,7 +3773,7 @@ paths:
                       format: int64
             example:
               org: cbpay
-              email: ana@example.com
+              email: ana@acme-corp.example
               code: '123456'
               turnstile_token: <turnstile-token>
       responses:
@@ -12616,7 +12617,7 @@ paths:
       - Account
       operationId: changeEmail
       summary: Change my login email
-      description: Starts a login-email change. A verification code is sent to the NEW email; confirm with `POST /v1/me/email/confirm`. When the OTP policy requires it, an `X-OTP-Token` for the `email_change` action is also required. The second factor is verified before the API reports whether the new email is available. Verifying the new email is mandatory — it prevents an attacker from pointing the login at a mailbox they do not control.
+      description: Starts a login-email change. `new_email` must be one plain address of at most 254 bytes with a well-formed dotted domain; display names, comments, quotes, multiple addresses and malformed domains return `400 invalid_email`. A verification code is sent to the NEW email; confirm with `POST /v1/me/email/confirm`. When the OTP policy requires it, an `X-OTP-Token` for the `email_change` action is also required. The second factor is verified before the API reports whether the new email is available. Verifying the new email is mandatory — it prevents an attacker from pointing the login at a mailbox they do not control.
       parameters:
       - name: X-OTP-Token
         in: header
@@ -12635,8 +12636,9 @@ paths:
                 new_email:
                   type: string
                   format: email
+                  description: One plain email address, at most 254 bytes, with a dotted canonical domain.
             example:
-              new_email: taylor.new@example.com
+              new_email: taylor.new@acme-corp.example
       responses:
         '200':
           description: Code sent to the new email.
@@ -12689,7 +12691,7 @@ paths:
             application/json:
               example:
                 status: email_confirmed
-                email: taylor.new@example.com
+                email: taylor.new@acme-corp.example
         '409':
           description: No pending email change (`no_pending_email`).
   /v1/me/email/verify:
@@ -15286,7 +15288,7 @@ paths:
                 members:
                 - &id002
                   id: 5a4b3c2d-1e0f-9a8b-7c6d-5e4f3a2b1c0d
-                  email: ops@example.com
+                  email: ops@acme-corp.example
                   role: operator
                   status: active
                   created_at: '2026-07-07T12:00:00Z'
@@ -15299,7 +15301,7 @@ paths:
       - Account
       operationId: addMember
       summary: Add a member
-      description: Adds a login member. Only available for company accounts.
+      description: Adds a login member with a chosen password. Only an active company with approved verification may use this route; otherwise invite an existing account with `POST /v1/members/invite`. The company limit is 10 direct adds per hour; duplicate emails consume the quota, server errors do not, and `429 too_many_attempts` includes `Retry-After` seconds. The blocked-domain check runs before OTP and does not consume quota or an OTP challenge.
       requestBody:
         required: true
         content:
@@ -15313,6 +15315,7 @@ paths:
                 email:
                   type: string
                   format: email
+                  description: One plain email address, at most 254 bytes, with no display name, comments, quotes, multiple addresses or malformed domain.
                 password:
                   type: string
                   minLength: 8
@@ -15324,7 +15327,7 @@ paths:
                   - viewer
                   default: operator
             example:
-              email: ops@example.com
+              email: ops@acme-corp.example
               password: another-secure-pass
               role: operator
       responses:
@@ -15336,14 +15339,58 @@ paths:
                 $ref: '#/components/schemas/Member'
               example: *id002
         '403':
-          description: Not a company account (`company_only`) or missing account credential.
+          description: company_only, owner_required, verification_required, otp_required or otp_invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                company_only:
+                  value:
+                    error: company_only
+                    message: members are only available for company accounts
+                verification_required:
+                  value:
+                    error: verification_required
+                    message: adding members with a password requires an approved company verification; until then, invite an existing account instead (POST /v1/members/invite)
+        '400':
+          description: invalid_json, invalid_role, invalid_email, weak_password or email_domain_blocked.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid_email:
+                  value:
+                    error: invalid_email
+                    message: a valid email is required
+                email_domain_blocked:
+                  value:
+                    error: email_domain_blocked
+                    message: this email domain is not allowed for registration
+        '409':
+          description: duplicate when the email already exists in the organization, or account_not_active when the company is not active.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
-                error: company_only
-                message: members are only available for company accounts
+                error: duplicate
+                message: resource already exists
+        '429':
+          description: too_many_attempts when the 10-per-company-per-hour direct-add limit is exhausted.
+          headers:
+            Retry-After:
+              description: Seconds until another direct add may be attempted.
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: too_many_attempts
+                message: too many members added to this company; retry after the time indicated in Retry-After
         '401':
           $ref: '#/components/responses/Unauthorized'
   /v1/members/invite:

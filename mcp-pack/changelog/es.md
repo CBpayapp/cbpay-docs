@@ -5,6 +5,13 @@ slug: es/changelog
 lang: es
 source_url: https://docs.cbpayapp.com/es/changelog
 ---
+## v2.361 · 1 versión - 26 de diciembre de 2026
+### v2.361
+**Cambiado**
+
+- El alta directa de miembros de empresa ahora exige una empresa activa con
+  verificación aprobada, aplica el catálogo de dominios bloqueados, acepta solo
+  un email simple y bien formado, y limita las altas a 10 por empresa y por hora.
 ## v2.360 · 3 versiones - 24 de diciembre de 2026
 ### v2.360
 **Cambiado**

@@ -3,8 +3,8 @@
     "name": "CBPay API",
     "description": "CBPay is a multi-currency payment platform: fiat payouts and collections\nacross Latin America, internal transfers, on-chain funding and\nwithdrawals, and KYC screening. Every account holds independent\nvirtual balances — USD (the principal currency), USDT, USDC, USDCE, BTC, GOLD, SILVER and PLATINUM (grams of fine metal), plus BOB, MXN, ARS, CLP (local fiat; BOB/MXN/ARS use two decimals, CLP uses zero decimals) — convertible on demand with swaps.\nPayouts and service fees can be paid from any of the seven platform settlement balances\n(`PUT /v1/settlement` or per-payout `settlement_asset`), and payins\ncan auto-convert to the asset of your choice (`default_payin_asset`).\n\nAll amounts are decimal strings in each currency's precision (2 decimals\nfor USD/BOB/MXN/ARS, 0 for CLP, 6 for USDT/USDC/USDCE/GOLD/SILVER/PLATINUM, and 8 for BTC). Errors always return\n`{\"error\": \"<code>\", \"message\": \"<detail>\"}`.\nBreaking change (2026-11-13): BOB, MXN, ARS and CLP settlement assets and BANK_* mirrors are Banking-only. Platform fiat settlement is rejected with HTTP 400; existing fiat defaults migrate automatically to USDT (legacy accounts keep USDT; new accounts default to USD). Use Banking for fiat operations.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_generated_at": "2026-12-24 13:20 UTC",
-    "_content_sha256": "a864ad8cf3309f2bee92e6d800533fd732a923db26113f266459b6b3e043653d"
+    "_generated_at": "2026-12-27 22:49 UTC",
+    "_content_sha256": "8b97ed3bf9c19fea1f267a8a1b4fb0ece862a06c0fe07cad6a1a9b5d3c6801a2"
   },
   "auth": {
     "type": "bearer",
@@ -2625,10 +2625,10 @@
                 "change"
               ]
             },
-            "description": "Starts a login-email change. A verification code is sent to the NEW email; confirm with `POST /v1/me/email/confirm`. When the OTP policy requires it, an `X-OTP-Token` for the `email_change` action is also required. The second factor is verified before the API reports whether the new email is available. Verifying the new email is mandatory — it prevents an attacker from pointing the login at a mailbox they do not control.",
+            "description": "Starts a login-email change. `new_email` must be one plain address of at most 254 bytes with a well-formed dotted domain; display names, comments, quotes, multiple addresses and malformed domains return `400 invalid_email`. A verification code is sent to the NEW email; confirm with `POST /v1/me/email/confirm`. When the OTP policy requires it, an `X-OTP-Token` for the `email_change` action is also required. The second factor is verified before the API reports whether the new email is available. Verifying the new email is mandatory — it prevents an attacker from pointing the login at a mailbox they do not control.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"new_email\": \"taylor.new@example.com\"\n}",
+              "raw": "{\n  \"new_email\": \"taylor.new@acme-corp.example\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2727,7 +2727,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"status\": \"email_confirmed\",\n  \"email\": \"taylor.new@example.com\"\n}"
+              "body": "{\n  \"status\": \"email_confirmed\",\n  \"email\": \"taylor.new@acme-corp.example\"\n}"
             }
           ]
         },
@@ -4557,7 +4557,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"members\": [\n    {\n      \"id\": \"5a4b3c2d-1e0f-9a8b-7c6d-5e4f3a2b1c0d\",\n      \"email\": \"ops@example.com\",\n      \"role\": \"operator\",\n      \"status\": \"active\",\n      \"created_at\": \"2026-07-07T12:00:00Z\"\n    }\n  ]\n}"
+              "body": "{\n  \"members\": [\n    {\n      \"id\": \"5a4b3c2d-1e0f-9a8b-7c6d-5e4f3a2b1c0d\",\n      \"email\": \"ops@acme-corp.example\",\n      \"role\": \"operator\",\n      \"status\": \"active\",\n      \"created_at\": \"2026-07-07T12:00:00Z\"\n    }\n  ]\n}"
             }
           ]
         },
@@ -4581,10 +4581,10 @@
                 "members"
               ]
             },
-            "description": "Adds a login member. Only available for company accounts.",
+            "description": "Adds a login member with a chosen password. Only an active company with approved verification may use this route; otherwise invite an existing account with `POST /v1/members/invite`. The company limit is 10 direct adds per hour; duplicate emails consume the quota, server errors do not, and `429 too_many_attempts` includes `Retry-After` seconds. The blocked-domain check runs before OTP and does not consume quota or an OTP challenge.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"ops@example.com\",\n  \"password\": \"another-secure-pass\",\n  \"role\": \"operator\"\n}",
+              "raw": "{\n  \"email\": \"ops@acme-corp.example\",\n  \"password\": \"another-secure-pass\",\n  \"role\": \"operator\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4617,7 +4617,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"5a4b3c2d-1e0f-9a8b-7c6d-5e4f3a2b1c0d\",\n  \"email\": \"ops@example.com\",\n  \"role\": \"operator\",\n  \"status\": \"active\",\n  \"created_at\": \"2026-07-07T12:00:00Z\"\n}"
+              "body": "{\n  \"id\": \"5a4b3c2d-1e0f-9a8b-7c6d-5e4f3a2b1c0d\",\n  \"email\": \"ops@acme-corp.example\",\n  \"role\": \"operator\",\n  \"status\": \"active\",\n  \"created_at\": \"2026-07-07T12:00:00Z\"\n}"
             }
           ]
         },
@@ -7249,10 +7249,10 @@
                 "register"
               ]
             },
-            "description": "Creates a person or company account in pending verification state. It never creates a session. New and duplicate emails return the same response to prevent account enumeration; the real owner receives an email notice on duplicate attempts. `display_name` must be a name: an email-shaped value or a value that is only a phone or document number (seven or more digits, with or without punctuation) returns `400 invalid_display_name`.",
+            "description": "Creates a person or company account in pending verification state. It never creates a session. New and duplicate emails return the same response to prevent account enumeration; the real owner receives an email notice on duplicate attempts. `email` must be one plain address of at most 254 bytes with a well-formed dotted domain; display names, comments, quotes, multiple addresses and malformed domains return `400 invalid_email`. `display_name` must be a name: an email-shaped value or a value that is only a phone or document number (seven or more digits, with or without punctuation) returns `400 invalid_display_name`.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"org\": \"cbpay\",\n  \"type\": \"person\",\n  \"email\": \"ana@example.com\",\n  \"password\": \"a-secure-password\",\n  \"display_name\": \"Ana Perez\",\n  \"country\": \"CL\",\n  \"turnstile_token\": \"<turnstile-token>\"\n}",
+              "raw": "{\n  \"org\": \"cbpay\",\n  \"type\": \"person\",\n  \"email\": \"ana@acme-corp.example\",\n  \"password\": \"a-secure-password\",\n  \"display_name\": \"Ana Perez\",\n  \"country\": \"CL\",\n  \"turnstile_token\": \"<turnstile-token>\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -7580,7 +7580,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"totp_secret\": \"JBSWY3DPEHPK3PXP\",\n  \"otpauth_uri\": \"otpauth://totp/CBPay:ana@example.com?secret=JBSWY3DPEHPK3PXP\",\n  \"qr_png_base64\": \"iVBORw0KGgoAAAANSUhEUg...\",\n  \"steps\": [\n    \"1. Open your authenticator app\",\n    \"2. Scan the QR code\",\n    \"3. Enter the 6-digit code\"\n  ],\n  \"note\": \"scan the QR in your authenticator app, then confirm with POST /v1/auth/register/2fa/totp/confirm\"\n}"
+              "body": "{\n  \"totp_secret\": \"JBSWY3DPEHPK3PXP\",\n  \"otpauth_uri\": \"otpauth://totp/CBPay:ana@acme-corp.example?secret=JBSWY3DPEHPK3PXP\",\n  \"qr_png_base64\": \"iVBORw0KGgoAAAANSUhEUg...\",\n  \"steps\": [\n    \"1. Open your authenticator app\",\n    \"2. Scan the QR code\",\n    \"3. Enter the 6-digit code\"\n  ],\n  \"note\": \"scan the QR in your authenticator app, then confirm with POST /v1/auth/register/2fa/totp/confirm\"\n}"
             }
           ]
         },
@@ -7680,7 +7680,7 @@
             "description": "Validates the registration email code and returns pending_2fa_enrollment with a 30-minute pending token; no session is issued until TOTP or passkey enrollment completes. Invalid or expired identity/code combinations are uniform.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"org\": \"cbpay\",\n  \"email\": \"ana@example.com\",\n  \"code\": \"123456\",\n  \"turnstile_token\": \"<turnstile-token>\"\n}",
+              "raw": "{\n  \"org\": \"cbpay\",\n  \"email\": \"ana@acme-corp.example\",\n  \"code\": \"123456\",\n  \"turnstile_token\": \"<turnstile-token>\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16604,13 +16604,7 @@
                   "key": "q",
                   "value": "",
                   "disabled": true,
-                  "description": "Free-text search over case number, processor reason, lot, brand, masked PAN, note, IDs and the linked payin ID."
-                },
-                {
-                  "key": "payin_id",
-                  "value": "",
-                  "disabled": true,
-                  "description": "Exact linked payin UUID. Non-UUID answers 400 invalid_payin_id."
+                  "description": "Free-text search over case number, processor reason, lot, brand, masked PAN, note and IDs."
                 },
                 {
                   "key": "sort",
@@ -16677,13 +16671,7 @@
                       "key": "q",
                       "value": "",
                       "disabled": true,
-                      "description": "Free-text search over case number, processor reason, lot, brand, masked PAN, note, IDs and the linked payin ID."
-                    },
-                    {
-                      "key": "payin_id",
-                      "value": "",
-                      "disabled": true,
-                      "description": "Exact linked payin UUID. Non-UUID answers 400 invalid_payin_id."
+                      "description": "Free-text search over case number, processor reason, lot, brand, masked PAN, note and IDs."
                     },
                     {
                       "key": "sort",
@@ -17536,10 +17524,10 @@
                 "submissions"
               ]
             },
-            "description": "Company accounts only: verifies one of YOUR end customers (a business) sending the data directly. Body: external_customer_id, country?, business (the company fields), ubos?, directors?, signers?, bank_info?, metadata?. KYB requires a complete legal name, a registration number and the company address (registered_address, address or physical_address with line1 and city; missing returns 400 company_address_required); KYC requires names, date of birth, ISO alpha-3 nationality, document and ISO alpha-3 country. An unknown KYB country uses the generic wizard/profile with that ISO country; `country: generic` requires `generic_country`. Bills the fixed `kyb_verification` fee; `idempotency_key` required. Re-sending while open updates the same submission without charging again. Keys beginning with the case-sensitive prefix `self:` are reserved for admin self-links; merchant requests using them return 400 `invalid_payload` with message `reserved namespace`.",
+            "description": "Company accounts only: verifies one of YOUR end customers (a business) sending the data directly. Body: external_customer_id, country?, business (the company fields), ubos?, directors?, signers?, bank_info?, metadata?. KYB requires a complete legal name and registration number; KYC requires names, date of birth, ISO alpha-3 nationality, document and ISO alpha-3 country. An unknown KYB country uses the generic wizard/profile with that ISO country; `country: generic` requires `generic_country`. Bills the fixed `kyb_verification` fee; `idempotency_key` required. Re-sending while open updates the same submission without charging again. Keys beginning with the case-sensitive prefix `self:` are reserved for admin self-links; merchant requests using them return 400 `invalid_payload` with message `reserved namespace`.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"external_customer_id\": \"cust_456\",\n  \"idempotency_key\": \"kyb-sub-cust-456-1\",\n  \"country\": \"cl\",\n  \"business\": {\n    \"legal_name\": \"Comercial Andina SpA\",\n    \"tax_id\": \"76.543.210-3\",\n    \"registeredAddress\": {\n      \"line1\": \"Av Providencia 123\",\n      \"city\": \"Santiago\",\n      \"country\": \"CL\"\n    }\n  },\n  \"ubos\": [\n    {\n      \"first_name\": \"Carlos\",\n      \"last_name\": \"Soto\",\n      \"ownership_percent\": 60\n    }\n  ]\n}",
+              "raw": "{\n  \"external_customer_id\": \"cust_456\",\n  \"idempotency_key\": \"kyb-sub-cust-456-1\",\n  \"country\": \"cl\",\n  \"business\": {\n    \"legal_name\": \"Comercial Andina SpA\",\n    \"tax_id\": \"76.543.210-3\"\n  },\n  \"ubos\": [\n    {\n      \"first_name\": \"Carlos\",\n      \"last_name\": \"Soto\",\n      \"ownership_percent\": 60\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"

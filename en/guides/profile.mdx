@@ -116,7 +116,9 @@ prevents anyone from pointing the login at a mailbox they do not control.
 
 <Steps>
 <Step title="Start the change">
-`POST /v1/me/email/change` with `new_email`. If the 2FA policy requires it,
+`POST /v1/me/email/change` with one plain `new_email` address of at most 254
+bytes: no display name, comments, quotes or multiple addresses, and a
+well-formed dotted domain. If the 2FA policy requires it,
 also send the `X-OTP-Token` header for the `email_change` action. The second
 factor is checked **before** the API tells you whether the new email is available.
 After several attempts with an email that is already in use, the endpoint
