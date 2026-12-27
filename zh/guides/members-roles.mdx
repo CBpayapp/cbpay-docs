@@ -235,6 +235,8 @@ curl -X POST "$CBPAY_API/v1/me/switch" \
 <Step title="添加或选择成员">
 添加成员时填写 email、至少八个字符且非常见的密码以及三个角色之一。编辑成员
 时，先选择成员，再修改角色或状态。
+只有活跃且验证已批准的企业才会显示使用密码添加成员的控件。否则门户
+会说明状态并链接到验证流程；邀请现有账户始终可用。
 </Step>
 <Step title="确认操作">
 添加成员、修改角色、禁用或启用登录以及重置密码时，门户要求 OTP 后，
@@ -286,7 +288,7 @@ curl -X POST "$CBPAY_API/v1/members" \
   -H "Content-Type: application/json" \
   -H "X-OTP-Token: <member-add-otp>" \
   -d '{
-    "email": "ops@example.com",
+    "email": "ops@acme-corp.example",
     "password": "another-secure-pass",
     "role": "operator"
   }'
@@ -300,7 +302,7 @@ curl -X POST "$CBPAY_API/v1/members" \
 ```json
 {
   "id": "5a4b3c2d-1e0f-9a8b-7c6d-5e4f3a2b1c0d",
-  "email": "ops@example.com",
+  "email": "ops@acme-corp.example",
   "role": "operator",
   "status": "active",
   "created_at": "2026-07-07T12:00:00Z"
@@ -319,7 +321,7 @@ curl "$CBPAY_API/v1/members" \
   "members": [
     {
       "id": "5a4b3c2d-1e0f-9a8b-7c6d-5e4f3a2b1c0d",
-      "email": "ops@example.com",
+      "email": "ops@acme-corp.example",
       "role": "operator",
       "status": "active",
       "created_at": "2026-07-07T12:00:00Z"
@@ -398,7 +400,11 @@ curl -X POST "$CBPAY_API/v1/members/$MEMBER_ID/reset-password" \
 | 400 | `invalid_role` | 只发送 `owner`、`operator` 或 `viewer`。 |
 | 403 | `owner_required` | 使用 owner 会话登录。 |
 | 403 | `company_only` | 使用公司账户；个人账户不能使用成员功能。 |
+| 409 | `account_not_active` | 将企业恢复为 `active` 后再使用密码添加成员。 |
+| 403 | `verification_required` | 完成已批准的企业验证，或改为邀请现有账户。 |
 | 403 | `otp_required` | 请求并验证 `member_add` OTP，然后发送其 token。 |
+| 400 | `invalid_email` | 发送一个简单邮箱地址：不能有显示名称、注释、引号、多地址或格式错误的域名；最多 254 字节。 |
+| 400 | `email_domain_blocked` | 使用不在活动黑名单中的域名；此检查早于 OTP，也不消耗每小时配额。 |
 | 404 | `member_not_found` | 使用人类成员会话，而不是 API key。 |
 | 409 | `last_owner_required` | 降级前必须保留至少一个 owner。 |
 | 409 | `self_action_forbidden` | 请另一位 owner 修改你的状态或密码。 |
@@ -419,6 +425,9 @@ curl -X POST "$CBPAY_API/v1/members/$MEMBER_ID/reset-password" \
 | 409 | `idempotency_conflict` | 重用原 payload，或选择新的 key。 |
 | 409 | `invalid_state` | 邀请不再是 pending；先读取当前状态。 |
 | 429 | `too_many_attempts` | 稍后再试，不要反复重新发送。 |
+
+使用密码直接添加成员的限额是每个企业每小时 10 次。重复邮箱仍会消耗
+配额；服务器错误不会消耗。`429` 响应会在 `Retry-After` 中返回秒数。
 
 完整错误目录请参阅[错误参考](/zh/errors)。
 

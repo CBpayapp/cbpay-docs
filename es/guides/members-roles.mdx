@@ -247,6 +247,9 @@ en la sección de miembros.
 Al agregar un miembro, indica email, una contraseña de al menos ocho
 caracteres que no sea de uso común y uno de los tres roles. Al editarlo, selecciónalo antes de
 cambiar su rol o estado.
+El control para agregar con contraseña aparece solo para una empresa activa y
+con verificación aprobada. Si no, el portal explica el estado y enlaza a la
+verificación; invitar una cuenta existente siempre está disponible.
 </Step>
 <Step title="Confirma la acción">
 Para agregar un miembro, cambiar un rol, bloquear o desbloquear un login, o
@@ -300,7 +303,7 @@ curl -X POST "$CBPAY_API/v1/members" \
   -H "Content-Type: application/json" \
   -H "X-OTP-Token: <member-add-otp>" \
   -d '{
-    "email": "ops@example.com",
+    "email": "ops@acme-corp.example",
     "password": "another-secure-pass",
     "role": "operator"
   }'
@@ -314,7 +317,7 @@ La respuesta es el miembro creado:
 ```json
 {
   "id": "5a4b3c2d-1e0f-9a8b-7c6d-5e4f3a2b1c0d",
-  "email": "ops@example.com",
+  "email": "ops@acme-corp.example",
   "role": "operator",
   "status": "active",
   "created_at": "2026-07-07T12:00:00Z"
@@ -333,7 +336,7 @@ curl "$CBPAY_API/v1/members" \
   "members": [
     {
       "id": "5a4b3c2d-1e0f-9a8b-7c6d-5e4f3a2b1c0d",
-      "email": "ops@example.com",
+      "email": "ops@acme-corp.example",
       "role": "operator",
       "status": "active",
       "created_at": "2026-07-07T12:00:00Z"
@@ -413,7 +416,11 @@ curl -X POST "$CBPAY_API/v1/members/$MEMBER_ID/reset-password" \
 | 400 | `invalid_role` | Envía exactamente `owner`, `operator` o `viewer`. |
 | 403 | `owner_required` | Inicia sesión con un owner. |
 | 403 | `company_only` | Usa una cuenta de empresa; las cuentas persona no tienen miembros. |
+| 409 | `account_not_active` | Restaura la empresa a `active` antes de agregar un miembro con contraseña. |
+| 403 | `verification_required` | Completa la verificación aprobada de la empresa o invita una cuenta existente. |
 | 403 | `otp_required` | Solicita y verifica el OTP `member_add`, y envía su token. |
+| 400 | `invalid_email` | Envía un solo email simple: sin nombre visible, comentarios, comillas, varias direcciones ni dominio mal formado; máximo 254 bytes. |
+| 400 | `email_domain_blocked` | Usa un dominio fuera de la blocklist activa; se comprueba antes del OTP y no consume el cupo horario. |
 | 404 | `member_not_found` | Usa una sesión humana, no una API key. |
 | 409 | `last_owner_required` | Conserva al menos un owner antes de degradar este miembro. |
 | 409 | `self_action_forbidden` | Pide a otro owner cambiar tu estado o contraseña. |
@@ -434,6 +441,10 @@ curl -X POST "$CBPAY_API/v1/members/$MEMBER_ID/reset-password" \
 | 409 | `idempotency_conflict` | Repite el payload original o elige una clave nueva. |
 | 409 | `invalid_state` | La invitación ya no está pendiente; consulta su estado. |
 | 429 | `too_many_attempts` | Espera y reintenta después; no reenvíes repetidamente. |
+
+Las altas directas con contraseña tienen un límite de 10 por empresa y por
+hora. Un email duplicado consume el cupo; un error del servidor no. El `429`
+incluye `Retry-After` en segundos.
 
 Consulta la [referencia de errores](/es/errors) para el catálogo completo.
 

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.360'
+  version: '2.361'
   description: 'CBPay es una plataforma de pagos multimoneda: payouts y cobros fiat
 
     en toda América Latina, transferencias internas, fondeo y retiros
@@ -3370,7 +3370,7 @@ paths:
       security: []
       operationId: register
       summary: Iniciar el registro de una cuenta
-      description: 'Crea una cuenta de persona o empresa en estado pendiente de verificación. Nunca crea una sesión. Los emails nuevos y duplicados devuelven la misma respuesta para evitar enumeración; al titular real se le avisa por email ante un duplicado. `display_name` debe ser un nombre: un correo o un valor que es solo un número de teléfono o de documento (siete o más dígitos, con o sin puntuación) devuelve `400 invalid_display_name`.'
+      description: 'Crea una cuenta de persona o empresa en estado pendiente de verificación. Nunca crea una sesión. Los emails nuevos y duplicados devuelven la misma respuesta para evitar enumeración; al titular real se le avisa por email ante un duplicado. `email` debe ser una sola dirección simple de máximo 254 bytes y con un dominio con puntos bien formado; nombres visibles, comentarios, comillas, varias direcciones y dominios mal formados devuelven `400 invalid_email`. `display_name` debe ser un nombre: un correo o un valor que es solo un número de teléfono o de documento (siete o más dígitos, con o sin puntuación) devuelve `400 invalid_display_name`.'
       requestBody:
         required: true
         content:
@@ -3394,6 +3394,7 @@ paths:
                 email:
                   type: string
                   format: email
+                  description: Una sola dirección simple, de máximo 254 bytes, con un dominio con puntos cuyas etiquetas usan letras, dígitos o guiones internos.
                 password:
                   type: string
                   minLength: 8
@@ -3427,7 +3428,7 @@ paths:
             example:
               org: cbpay
               type: person
-              email: ana@ejemplo.com
+              email: ana@acme-corp.example
               password: una-clave-segura
               display_name: Ana Perez
               country: CL
@@ -3679,7 +3680,7 @@ paths:
             application/json:
               example:
                 totp_secret: JBSWY3DPEHPK3PXP
-                otpauth_uri: otpauth://totp/CBPay:ana@example.com?secret=JBSWY3DPEHPK3PXP
+                otpauth_uri: otpauth://totp/CBPay:ana@acme-corp.example?secret=JBSWY3DPEHPK3PXP
                 qr_png_base64: iVBORw0KGgoAAAANSUhEUg...
                 steps:
                 - 1. Abre tu aplicación autenticadora
@@ -3798,7 +3799,7 @@ paths:
                       format: int64
             example:
               org: cbpay
-              email: ana@ejemplo.com
+              email: ana@acme-corp.example
               code: '123456'
               turnstile_token: <turnstile-token>
       responses:
@@ -12626,7 +12627,7 @@ paths:
       - Cuenta
       operationId: changeEmail
       summary: Cambiar mi email de login
-      description: Inicia el cambio del email de login. Se envía un código al email NUEVO; confirma con `POST /v1/me/email/confirm`. Cuando la política OTP lo pide, también se exige un `X-OTP-Token` de la acción `email_change`. El segundo factor se verifica antes de que la API informe si el correo nuevo está disponible. Verificar el email nuevo es obligatorio — evita que un atacante apunte el login a un buzón que no controla.
+      description: Inicia el cambio del email de login. `new_email` debe ser una sola dirección simple de máximo 254 bytes y con un dominio con puntos bien formado; nombres visibles, comentarios, comillas, varias direcciones y dominios mal formados devuelven `400 invalid_email`. Se envía un código al email NUEVO; confirma con `POST /v1/me/email/confirm`. Cuando la política OTP lo pide, también se exige un `X-OTP-Token` de la acción `email_change`. El segundo factor se verifica antes de que la API informe si el correo nuevo está disponible. Verificar el email nuevo es obligatorio — evita que un atacante apunte el login a un buzón que no controla.
       parameters:
       - name: X-OTP-Token
         in: header
@@ -12645,8 +12646,9 @@ paths:
                 new_email:
                   type: string
                   format: email
+                  description: Una sola dirección simple de máximo 254 bytes, con un dominio canónico con puntos.
             example:
-              new_email: taylor.new@example.com
+              new_email: taylor.new@acme-corp.example
       responses:
         '200':
           description: Código enviado al email nuevo.
@@ -12699,7 +12701,7 @@ paths:
             application/json:
               example:
                 status: email_confirmed
-                email: taylor.new@example.com
+                email: taylor.new@acme-corp.example
         '409':
           description: No hay cambio de email pendiente (`no_pending_email`).
   /v1/me/email/verify:
@@ -15296,7 +15298,7 @@ paths:
                 members:
                 - &id002
                   id: 5a4b3c2d-1e0f-9a8b-7c6d-5e4f3a2b1c0d
-                  email: ops@example.com
+                  email: ops@acme-corp.example
                   role: operator
                   status: active
                   created_at: '2026-07-07T12:00:00Z'
@@ -15309,7 +15311,7 @@ paths:
       - Cuenta
       operationId: addMember
       summary: Agregar un miembro
-      description: Agrega un miembro de acceso. Disponible solo para cuentas de empresa.
+      description: Agrega un miembro de acceso con una clave elegida. Solo una empresa activa con verificación aprobada puede usar esta ruta; de lo contrario, invita una cuenta existente con `POST /v1/members/invite`. El límite es de 10 altas directas por empresa y por hora; un email duplicado consume el cupo, un error del servidor no, y `429 too_many_attempts` incluye los segundos en `Retry-After`. La blocklist se comprueba antes del OTP y no consume cupo ni desafío.
       requestBody:
         required: true
         content:
@@ -15323,6 +15325,7 @@ paths:
                 email:
                   type: string
                   format: email
+                  description: Un email simple, de una sola dirección, de máximo 254 bytes, sin nombre visible, comentarios, comillas, varias direcciones ni dominio mal formado.
                 password:
                   type: string
                   minLength: 8
@@ -15334,7 +15337,7 @@ paths:
                   - viewer
                   default: operator
             example:
-              email: ops@example.com
+              email: ops@acme-corp.example
               password: another-secure-pass
               role: operator
       responses:
@@ -15346,14 +15349,58 @@ paths:
                 $ref: '#/components/schemas/Member'
               example: *id002
         '403':
-          description: No es una cuenta de empresa (`company_only`) o falta la credencial de cuenta.
+          description: company_only, owner_required, verification_required, otp_required u otp_invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                company_only:
+                  value:
+                    error: company_only
+                    message: members are only available for company accounts
+                verification_required:
+                  value:
+                    error: verification_required
+                    message: adding members with a password requires an approved company verification; until then, invite an existing account instead (POST /v1/members/invite)
+        '400':
+          description: invalid_json, invalid_role, invalid_email, weak_password o email_domain_blocked.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid_email:
+                  value:
+                    error: invalid_email
+                    message: a valid email is required
+                email_domain_blocked:
+                  value:
+                    error: email_domain_blocked
+                    message: this email domain is not allowed for registration
+        '409':
+          description: duplicate si el email ya existe en la organización, o account_not_active si la empresa no está activa.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
-                error: company_only
-                message: members are only available for company accounts
+                error: duplicate
+                message: resource already exists
+        '429':
+          description: too_many_attempts al agotar el límite de 10 altas directas por empresa y por hora.
+          headers:
+            Retry-After:
+              description: Segundos hasta poder intentar otra alta directa.
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: too_many_attempts
+                message: too many members added to this company; retry after the time indicated in Retry-After
         '401':
           $ref: '#/components/responses/Unauthorized'
   /v1/members/invite:

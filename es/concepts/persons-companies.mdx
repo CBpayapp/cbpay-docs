@@ -20,7 +20,7 @@ El tipo se define al crear la cuenta y no cambia. Lo ves en
 | **Wallets de depósito** ([crypto](/es/guides/crypto)) por red+activo | **1** (nacen con la cuenta; solo reciben) | **1** (nacen con la cuenta; solo reciben) |
 | **Wallets segregadas** ([saldo propio on-chain](/es/guides/segregated-wallets)) | **1 por red+activo** | **Ilimitadas** (usa `label` para distinguirlas) |
 | **Tarjetas** | **1 virtual + 1 física**, solo para sí misma | **Ilimitadas**, para la empresa o para **personas designadas** (empleados) |
-| **Miembros con login** (`POST /v1/members`) | No (`403 company_only`) | Sí — roles `owner` / `operator` / `viewer` |
+| **Miembros con login** (`POST /v1/members`) | No (`403 company_only`) | Sí, si la empresa está activa y aprobada — roles `owner` / `operator` / `viewer` |
 | **Verificación de identidad** (`/v1/me/verification`) | Onboarding **KYC** (wizard con documentos + prueba de vida) | Onboarding **KYB** (wizard con documentos societarios) |
 | **Verificar a terceros** (`/v1/{kyc,kyb}/links` y submissions) | No (`403 company_account_required`) | Sí — links hosteados o datos por API, cobra `kyc_verification`/`kyb_verification` |
 | **AML/CFT screening** (`POST /v1/aml/screenings`) | Screening de **persona** (`customer.person`), cobra `compliance_person` | Screening de **empresa** (`customer.company`), cobra `compliance_company` |

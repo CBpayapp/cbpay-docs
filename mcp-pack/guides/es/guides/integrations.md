@@ -66,10 +66,13 @@ Los dominios activos de la blocklist se rechazan en:
 - `POST /v1/auth/register` para registro con password;
 - `POST /v1/auth/oauth` cuando se crearía una cuenta nueva con el email
   verificado por el proveedor; y
+- `POST /v1/members` cuando un owner crea directamente un miembro de empresa
+  con contraseña; y
 - `POST /v1/me/email/change` antes de guardar el email pendiente.
 
-El dominio se normaliza a minúsculas, se elimina el punto final y se
-convierte IDN a ASCII. El match es exacto por dominio:
+La comparación cubre el dominio exacto y sus subdominios, nunca un substring,
+también cuando el email está mal formado pero aún se puede identificar un
+sufijo coincidente:
 
 ```json
 {

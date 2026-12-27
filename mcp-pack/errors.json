@@ -906,9 +906,9 @@
       "code": "invalid_email",
       "http": 400,
       "meaning": {
-        "en": "Invalid required field",
-        "es": "Campo requerido inválido",
-        "zh": "必填字段无效"
+        "en": "`invalid_email`: send one plain email address of at most 254 bytes, with no display name, comments, quotes or multiple addresses and a well-formed dotted domain. `invalid_display_name`: invalid required field.",
+        "es": "`invalid_email`: envía un solo email simple de máximo 254 bytes, sin nombre visible, comentarios, comillas ni varias direcciones y con un dominio con puntos bien formado. `invalid_display_name`: campo requerido inválido.",
+        "zh": "`invalid_email`：发送最多 254 字节的单一简单邮箱地址，不得含显示名称、注释、引号或多地址，且域名必须包含点并格式正确。`invalid_display_name`：必填字段无效。"
       }
     },
     {
@@ -920,9 +920,9 @@
       "code": "invalid_display_name",
       "http": 400,
       "meaning": {
-        "en": "Invalid required field",
-        "es": "Campo requerido inválido",
-        "zh": "必填字段无效"
+        "en": "`invalid_email`: send one plain email address of at most 254 bytes, with no display name, comments, quotes or multiple addresses and a well-formed dotted domain. `invalid_display_name`: invalid required field.",
+        "es": "`invalid_email`: envía un solo email simple de máximo 254 bytes, sin nombre visible, comentarios, comillas ni varias direcciones y con un dominio con puntos bien formado. `invalid_display_name`: campo requerido inválido.",
+        "zh": "`invalid_email`：发送最多 254 字节的单一简单邮箱地址，不得含显示名称、注释、引号或多地址，且域名必须包含点并格式正确。`invalid_display_name`：必填字段无效。"
       }
     },
     {
@@ -4736,9 +4736,9 @@
       "code": "email_domain_blocked",
       "http": 400,
       "meaning": {
-        "en": "The email domain is blocked for registration or email change; use a permitted domain.",
-        "es": "El dominio está bloqueado para registro o cambio de email; usa otro dominio permitido.",
-        "zh": "邮箱域名被阻止；使用允许的域名。"
+        "en": "An active blocklist entry rejects the exact domain and its subdomains for password registration, direct company-member adds, verified-email social signup or email changes; use a permitted domain.",
+        "es": "Una entrada activa de la blocklist rechaza el dominio exacto y sus subdominios para registro password, altas directas de miembros de empresa, alta social con email verificado o cambios de email; usa un dominio permitido.",
+        "zh": "活动黑名单条目会阻止密码注册、企业成员直接添加、已验证邮箱的社交注册以及邮箱变更中的精确域名和子域名；请使用允许的域名。"
       }
     },
     {

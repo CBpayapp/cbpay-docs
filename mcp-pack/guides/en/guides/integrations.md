@@ -69,10 +69,13 @@ Active blocked domains are rejected by:
 - `POST /v1/auth/register` for password registration;
 - `POST /v1/auth/oauth` when a new account would be created from a verified
   provider email; and
+- `POST /v1/members` when an owner directly creates a company member with a
+  password; and
 - `POST /v1/me/email/change` before the pending email is stored.
 
-The API normalizes the domain (lowercase, trailing-dot removal and IDN
-conversion) and matches the complete domain, never a substring. A blocked
+The API matches the exact domain and its subdomains, never a substring,
+including malformed email input when a matching suffix can still be identified.
+A blocked
 domain returns:
 
 ```json

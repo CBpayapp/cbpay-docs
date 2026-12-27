@@ -111,7 +111,7 @@ source_url: https://docs.cbpayapp.com/zh/errors
 | `invalid_lang` | `lang` 必须为 `es`、`en` 或 `zh` |
 | `invalid_settings` | 组织设置不是有效的 JSON 对象或无法规范化；请修正设置请求体后重试 |
 | `invalid_type` | `type` 必须为 `person` 或 `company` |
-| `invalid_email` / `invalid_display_name` | 必填字段无效 |
+| `invalid_email` / `invalid_display_name` | `invalid_email`：发送最多 254 字节的单一简单邮箱地址，不得含显示名称、注释、引号或多地址，且域名必须包含点并格式正确。`invalid_display_name`：必填字段无效。 |
 | `invalid_characters` | 名称或标签（`display_name`、联系人 `alias`、目的地或 API 密钥 `label`）包含 HTML 或可执行脚本，已被拒绝；请发送纯文本 |
 | `weak_password` | 密码不符合策略：至少 8 个字符且不得为常见密码 |
 | `turnstile_required` | 需要人工验证（攻击模式）：完成 Turnstile 验证后，用 `turnstile_token` 字段重试注册、确认或社交注册 |
@@ -534,7 +534,7 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 
 | HTTP | `error` | 含义与处理 |
 |---:|---|---|
-| 400 | `email_domain_blocked` | 邮箱域名被阻止；使用允许的域名。 |
+| 400 | `email_domain_blocked` | 活动黑名单条目会阻止密码注册、企业成员直接添加、已验证邮箱的社交注册以及邮箱变更中的精确域名和子域名；请使用允许的域名。 |
 | 400 | `invalid_secret` | Webhook secret 必须为 16 到 256 个字符。 |
 | 403 | `session_required` | 创建账户 API key/Webhook 需要人工 JWT，而不是 API key。 |
 | 403 | `integration_company_only` | 个人账户需要有效管理员授权；企业账户需要 KYB 批准。 |
