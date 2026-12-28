@@ -241,11 +241,14 @@ en la sección de miembros.
 ### Agrega o selecciona un miembro
 
 Al agregar un miembro, indica email, una contraseña de al menos ocho
-caracteres que no sea de uso común y uno de los tres roles. Al editarlo, selecciónalo antes de
+caracteres y como máximo 72 bytes que no sea de uso común y uno de los tres roles. Al editarlo, selecciónalo antes de
 cambiar su rol o estado.
-El control para agregar con contraseña aparece solo para una empresa activa y
-con verificación aprobada. Si no, el portal explica el estado y enlaza a la
-verificación; invitar una cuenta existente siempre está disponible.
+En el portal, el owner de una empresa con verificación aprobada ve el control
+para agregar miembros con contraseña. La API exige además que la cuenta de la
+empresa esté activa; si no lo está, tanto agregar como invitar responden
+`409 account_not_active`. El owner de una empresa que todavía no está
+verificada ve en su lugar una nota con un enlace a la verificación y, mientras
+la cuenta esté activa, puede invitar a una cuenta existente.
 ### Confirma la acción
 
 Para agregar un miembro, cambiar un rol, bloquear o desbloquear un login, o

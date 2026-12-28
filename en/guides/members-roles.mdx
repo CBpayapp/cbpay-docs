@@ -252,11 +252,14 @@ members section.
 </Step>
 <Step title="Add or select a member">
 When adding a member, provide an email, a password with at least eight
-characters that is not a commonly used one, and one of the three roles. When editing a member, select the
+characters and at most 72 bytes that is not a commonly used one, and one of the three roles. When editing a member, select the
 member before changing the role or status.
-The password-based add control appears only for an active company with
-approved verification. Otherwise the portal explains that state and links to
-verification; inviting an existing account is always available.
+In the portal, the owner of a company with approved verification sees the
+password-based add control. The API also requires the company account to be
+active; otherwise both adding and inviting answer `409 account_not_active`.
+The owner of a company that is not verified yet sees a note with a link to
+verification instead and, while the account is active, can invite an existing
+account.
 </Step>
 <Step title="Confirm the member action">
 For adding a member, changing a role, blocking or unblocking a login, or
