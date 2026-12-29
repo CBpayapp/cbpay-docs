@@ -916,36 +916,34 @@ with its own ledger entry, receipt and webhook:
 </Card>
 
 ## Matching an announced transfer
-
 An announced transfer (`method: "bank_transfer"`) has no payment session:
 the payer moves the money from their own bank, so the deposit is recognized
 when it lands. Matching runs in this order and stops at the first hit:
-
 1. **`reference`** — the 12-character code in the transfer description.
-2. **Payer document** — the announcement's `payer_document` against the
-   payer the bank reports (dots, dashes and check digit are ignored).
-3. **Single candidate** — exactly one pending announcement for that amount
-   and currency.
-
+2. **Verified account identity** — the bank-reported payer document matches the
+   current verified tax ID of the announcement's own account (self-deposit).
+3. **Declared document rescue** — a declared `payer_document` rescues a pool
+   deposit only when it matches that account's verified tax ID, amount and one
+   pending announcement.
+Document comparisons ignore dots, dashes and check digits. In pool-account
+matching, names are informative only and account numbers are outside this
+rescue rule; neither changes the normal matching rules.
 <Warning>
-If none of the three resolves to **one** announcement — two pending
-announcements for the same amount, no reference, no payer document — the
+If none of these rules resolves to **one** announcement — for example, a
+declared document does not equal the account's verified tax ID, is missing or
+legacy, or only the amount identifies a candidate — the
 deposit is **not** credited on a guess: it lands as `unassigned` and your
 CBPay operator routes it. No money is lost; it is already in the collection
 account.
 </Warning>
-
 ### Identify the payer (optional, recommended)
-
 `method: "bank_transfer"` accepts the payer's data. Every field is optional
 and additive — existing integrations keep working unchanged:
-
 | Field | Matched against |
 |---|---|
-| `payer_document` | Tax ID / national ID reported by the bank (dots, dashes and check digit ignored) |
+| `payer_document` | Declared document used for the verified-identity rescue described above (dots, dashes and check digit ignored) |
 | `payer_name` | Payer name, by tokens (`JUAN PEREZ` matches `PEREZ JUAN SOTO`) |
 | `payer_account` | Payer account number, by its digits |
-
 <CodeGroup>
 ```bash Request
 curl -X POST https://api.qbank.cl/platform/v1/payins \
@@ -959,7 +957,6 @@ curl -X POST https://api.qbank.cl/platform/v1/payins \
     "payer_document": "17438319-7"
   }'
 ```
-
 ```json Response 201
 {
   "payin_id": "4f81…",
@@ -971,23 +968,24 @@ curl -X POST https://api.qbank.cl/platform/v1/payins \
 }
 ```
 </CodeGroup>
-
 `payer_source` always comes back so your checkout knows what to ask the
 payer for:
-
 | Value | Meaning |
 |---|---|
-| `declared` | You sent payer data — the document backs up the reference |
+| `declared` | You sent payer data — the declared document is retained for matching, but auto-rescue requires it to equal the account's current verified tax ID |
 | `account_identity` | No payer sent: the verified tax ID of your account is used (the holder deposits to themselves) |
 | `none` | No identity available — **insist on the reference**, it is the only strong signal left |
-
 <Note>
 A document shorter than 5 characters or with no digits is dropped as a
 signal (it cannot be told apart from an amount or a bank code). The
 announcement is still created and `payer_source` reports the real coverage.
 </Note>
+<Note>
+The originating bank may remove the transfer reference. For the account's own
+pool, verified RUT rescues only when it matches the declared document, amount
+and one pending announcement; otherwise the deposit remains `unassigned`.
+</Note>
 ### Minimum viable amount for announced bank transfers — CBPay calculates an account-specific local minimum from its fixed fee and current payin rate. Below it, `POST /v1/payins` returns `422 amount_below_minimum` with the minimum in the message (for example, `amount must be at least 13.76 BOB for this corridor (fixed fee exceeds smaller deposits)`). This reused code also applies to payouts and transfers. If no rate is available, the pre-check is skipped and the ledger guard remains authoritative. A matched inbound deposit below the viable minimum becomes `failed` with visible `failure.code: "amount_below_minimum"` and an operations alert; an unmatched deposit remains `unassigned` for manual routing. Both outcomes are idempotent, with no futile retry or new v1 webhook event.
-
 ### Retries and idempotency
 The announcement accepts `idempotency_key` (body) or the `Idempotency-Key`
 header. A retry with the same key returns the **original** announcement —
