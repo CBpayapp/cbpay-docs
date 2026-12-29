@@ -136,6 +136,20 @@ curl -X POST https://api.qbank.cl/platform/v1/payouts \
 对每个通道都有说明。
 </Warning>
 
+### SEPA 和 FPS 的描述字符集
+
+对于 `sepa` 和 `fps` payout，创建前会校验 `description`。只允许字母、
+数字、空格以及以下字符：`- . ' , ( )`。带重音符号的字母会折叠为基础
+字母（例如 `José` 会变成 `Jose`）。描述为空或省略都是有效的；core
+会使用默认值。
+
+如果描述包含其他字符，创建会立即失败，并返回 HTTP `400` 和
+`invalid_payload`。例如，`/` 会被拒绝：
+
+```text
+description has characters outside the SEPA wire charset (letters, digits, space and - . ' , ( )); first invalid character: '/'
+```
+
 <Note>
 每笔出金都会自动将收款人保存为[联系人](/zh/guides/contacts)
 （发送 `"save_contact": false` 可跳过）。若要再次向其付款而无需重新输入
