@@ -5,7 +5,15 @@ slug: es/changelog
 lang: es
 source_url: https://docs.cbpayapp.com/es/changelog
 ---
-## v2.362 · 1 versión - 29 de diciembre de 2026
+## v2.363 · 2 versiones - 29 de diciembre de 2026
+### v2.363
+**Cambiado**
+- Los payins `bank_transfer` anunciados ahora pueden acreditarse
+  automáticamente cuando el documento declarado del pagador coincide con el
+  RUT vigente verificado de la cuenta propia del anuncio, el monto coincide y
+  el documento identifica un solo anuncio. La referencia sigue siendo lo
+  primero; los datos ambiguos, faltantes, legacy o que no coinciden siguen en
+  ruteo manual. No cambiaron campos de la API ni etiquetas de matching.
 ### v2.362
 **Agregado**
 - `POST /v1/payouts` y `POST /v1/banking/fiat-transfers` aceptan `beneficiary_destination_id` opcional para elegir la cuenta exacta dentro del contacto (un contacto puede guardar varias cuentas para el mismo país/método; usa su `destination_id` de `GET /v1/contacts?expand=destinations`). Vacío mantiene la conducta anterior (la más reciente). En blanco es `400`.

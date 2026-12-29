@@ -1238,6 +1238,9 @@ curl "https://api.qbank.cl/platform/v1/payins?from=2026-07-01&to=2026-07-08&stat
 订阅 `payin_credited`：它携带所应用的汇率、手续费和精确的
 `usdt_credited`。你也可以轮询 `GET /v1/payins/{id}`。
 </Accordion>
+<Accordion title="我的银行卡无法通过银行验证——我该怎么办？">
+付款可能在银行的 3-D Secure 验证阶段失败。启用银行卡通道后，USD 支持任何国家发行的国际银行卡，包括 Visa、Mastercard、American Express、Discover 和 Diners；不会按发卡国家设置封锁名单。请在同一支付会话中重试。如果三次尝试都已用完，请请求新的支付链接。点击错误旁边的信息（i）按钮查看失败详情，并参阅[错误参考](/zh/errors)了解通用错误处理。
+</Accordion>
 <Accordion title="我的 payin 适用哪个汇率？">
 使用 `GET /v1/rates` 返回并在入账时生效的已报价 `payin_rate`。检查
 `payin_rate_source`：`lot` 表示启用的 USDT payin 库存支持了报价，`spot` 表示使用 spot 路径，`rail` 表示已配置的 VE/VES C2P 通道提供了可执行报价。您约定的点差已包含在汇率中 —— 绝不会单独列示。

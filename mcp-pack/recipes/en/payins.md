@@ -1221,6 +1221,8 @@ way as the `422` above: the payer cannot be shown an account yet.
 #### How do I know a payin was credited?
 Subscribe to `payin_credited`: it carries the FX rate applied, the fee and
 the exact `usdt_credited`. You can also poll `GET /v1/payins/{id}`.
+#### My card could not be verified with my bank — what should I do?
+The payment may have failed during the bank's 3-D Secure verification. International cards issued in any country are accepted in USD when the card corridor is enabled, including Visa, Mastercard, American Express, Discover and Diners; there is no issuer-country blocklist. Retry from the same payment session. If the three attempts are exhausted, request a new payment link. Select the information (i) button beside the error for details, and see the [errors reference](https://docs.cbpayapp.com/en/errors).
 #### Which FX rate applies to my payin?
 The quoted `payin_rate` returned by `GET /v1/rates` and carried by the payin
 at credit time. Check `payin_rate_source`: `lot` means enabled USDT payin

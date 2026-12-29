@@ -5,7 +5,13 @@ slug: zh/changelog
 lang: zh
 source_url: https://docs.cbpayapp.com/zh/changelog
 ---
-## v2.362 · 1 个版本 - 2026年12月29日
+## v2.363 · 2 个版本 - 2026年12月29日
+### v2.363
+**变更**
+- 对于已申报的 `bank_transfer` 入金，当申报的付款人证件号与申报账户当前
+  已验证的税号一致、金额一致且该证件号只对应一笔预告时，现可
+  自动入账。参考号仍优先；身份信息缺失、legacy、不一致或存在歧义时仍
+  进入人工路由。API 字段和匹配标签没有变化。
 ### v2.362
 **新增**
 - `POST /v1/payouts` 与 `POST /v1/banking/fiat-transfers` 新增可选 `beneficiary_destination_id`，用于选择联系人中的确切已保存账户（同一国家/方式可保存多个；使用 `GET /v1/contacts?expand=destinations` 返回的 `destination_id`）。为空保持原行为（最近一次）。空白为 `400`。
