@@ -80,6 +80,47 @@ curl "https://api.qbank.cl/platform/v1/contacts?q=carlos&source=import&has_desti
 
 无效的布尔值、排序、来源或目的地筛选会安全失败并返回 `400 invalid_filter`。未知展开值返回 `400 invalid_expand`。
 
+## 选择确切的已保存收款账户
+
+一个联系人可以在同一国家和方式下保存多个出金账户。要让客户选择确切的账户，请先使用 `expand=destinations` 列出联系人，并使用相应目的地的 `destination_id`：
+
+```bash
+curl "https://api.qbank.cl/platform/v1/contacts?expand=destinations" \
+  -H "Authorization: Bearer <token>"
+```
+
+```json
+{
+  "contacts": [{
+    "contact_id": "3f8a1b2c-4d5e-6f70-8a9b-0c1d2e3f4a5b",
+    "display_name": "Carlos Soto",
+    "destinations": [{
+      "destination_id": "bb22c3d4-5e6f-7a80-9b0c-1d2e3f4a5b6c",
+      "type": "payout",
+      "country": "CL",
+      "currency": "CLP",
+      "method": "bank_transfer"
+    }]
+  }]
+}
+```
+
+在任一出金接口中，将该 `destination_id` 与联系人一起发送：
+
+```json
+{
+  "country": "CL",
+  "currency": "CLP",
+  "method": "bank_transfer",
+  "amount": "2000",
+  "beneficiary_contact_id": "3f8a1b2c-4d5e-6f70-8a9b-0c1d2e3f4a5b",
+  "beneficiary_destination_id": "bb22c3d4-5e6f-7a80-9b0c-1d2e3f4a5b6c",
+  "idempotency_key": "invoice-8841"
+}
+```
+
+`POST /v1/payouts` 和 `POST /v1/banking/fiat-transfers` 都支持此字段。省略 `beneficiary_destination_id` 或将其留空会保持原有行为，使用最近的兼容目的地。空白值（例如 `"   "`）会返回 `400 invalid_request`；不存在、属于其他账户、不兼容或不可用的目的地会返回 `422 no_saved_destination`。没有 `beneficiary_contact_id` 时，该字段会被忽略（空白值仍会返回 `400`）。显式提供的 `beneficiary` 仍然优先。
+
 ## 创建、读取和更新
 
 也可以直接创建联系人：
@@ -211,7 +252,7 @@ curl -X POST https://api.qbank.cl/platform/v1/contacts/merge \\
 
 ## 常见问题
 
-#### 一个人有多个银行账户时需要多个联系人吗？不需要。保留一个联系人，按国家、货币和方法添加多个出金目的地。#### 为什么同名联系人没有自动合并？建议机制是保守的。如果存在多个候选，平台不会推断身份；请使用预览并选择保留联系人。#### timeout 后可以重试合并吗？不要盲目重试。合并不是幂等的；先读取联系人和建议，成功后源 ID 已不存在。#### 如何从资料页发送？在目的地卡片上点击发送。门户会打开 `/payouts/new?contact_id=...&destination_id=...` 并带上目的地上下文。#### 其他账户能读取我的目的地吗？不能。读取和写入只允许当前已认证账户。#### 删除目的地后会怎样？只删除该目的地；联系人和其他目的地仍然保留。#### 使用新受益人姓名调用已保存的出金目的地时会怎样？如果姓名唯一匹配一个联系人，出金目的地会移动到该联系人。同名再次发送会保留现有目的地；重名不明确时不会移动。#### 加密货币或 CBPay 目的地会重新归类吗？不会。重新归类仅适用于出金目的地。#### 合规审核中的出金何时保存？启用 `save_contact` 后，在审核通过时保存。默认值为 `true`；QR 出金永远不会自动保存。## 转账创建的联系人与隐私
+#### 一个人有多个银行账户时需要多个联系人吗？不需要。保留一个联系人，按国家、货币和方法添加多个出金目的地。#### 为什么同名联系人没有自动合并？建议机制是保守的。如果存在多个候选，平台不会推断身份；请使用预览并选择保留联系人。#### timeout 后可以重试合并吗？不要盲目重试。合并不是幂等的；先读取联系人和建议，成功后源 ID 已不存在。#### 如何从资料页发送？在目的地卡片上点击发送。门户会打开 `/payouts/new?contact_id=...&destination_id=...` 并带上目的地上下文。#### 其他账户能读取我的目的地吗？不能。读取和写入只允许当前已认证账户。#### 删除目的地后会怎样？只删除该目的地；联系人和其他目的地仍然保留。#### 使用新受益人姓名调用已保存的出金目的地时会怎样？如果姓名唯一匹配一个联系人，出金目的地会移动到该联系人。同名再次发送会保留现有目的地；重名不明确时不会移动。#### 加密货币或 CBPay 目的地会重新归类吗？不会。重新归类仅适用于出金目的地。#### 合规审核中的出金何时保存？启用 `save_contact` 后，在审核通过时保存。默认值为 `true`；QR 出金永远不会自动保存。#### 联系人有多个账户时如何选择确切账户？使用 `expand=destinations` 列出联系人，取得所选出金目的地的 `destination_id`，并将其作为 `beneficiary_destination_id` 与 `beneficiary_contact_id` 一起发送。省略该字段会使用最近的兼容账户；空白值返回 `400`，不可用账户返回 `422 no_saved_destination`。## 转账创建的联系人与隐私
 
 `POST /v1/transfers` 自动保存联系人时，会保留收款人的可见名称和账户
 链接。只有在本次请求中使用同一个值识别收款人时，才会保存 `email` 或

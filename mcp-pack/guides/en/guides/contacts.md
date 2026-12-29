@@ -80,6 +80,47 @@ curl "https://api.qbank.cl/platform/v1/contacts?q=carlos&source=import&has_desti
 
 Invalid boolean, sort, source or destination filters fail closed with `400 invalid_filter`. Unknown expansion values return `400 invalid_expand`.
 
+## Choose an exact saved beneficiary account
+
+One contact can have several payout accounts for the same country and method. To let a customer choose the exact account, first list the contact with `expand=destinations` and use the matching destination's `destination_id`:
+
+```bash
+curl "https://api.qbank.cl/platform/v1/contacts?expand=destinations" \
+  -H "Authorization: Bearer <token>"
+```
+
+```json
+{
+  "contacts": [{
+    "contact_id": "3f8a1b2c-4d5e-6f70-8a9b-0c1d2e3f4a5b",
+    "display_name": "Carlos Soto",
+    "destinations": [{
+      "destination_id": "bb22c3d4-5e6f-7a80-9b0c-1d2e3f4a5b6c",
+      "type": "payout",
+      "country": "CL",
+      "currency": "CLP",
+      "method": "bank_transfer"
+    }]
+  }]
+}
+```
+
+Send that `destination_id` together with the contact on either payout endpoint:
+
+```json
+{
+  "country": "CL",
+  "currency": "CLP",
+  "method": "bank_transfer",
+  "amount": "2000",
+  "beneficiary_contact_id": "3f8a1b2c-4d5e-6f70-8a9b-0c1d2e3f4a5b",
+  "beneficiary_destination_id": "bb22c3d4-5e6f-7a80-9b0c-1d2e3f4a5b6c",
+  "idempotency_key": "invoice-8841"
+}
+```
+
+This field is supported by `POST /v1/payouts` and `POST /v1/banking/fiat-transfers`. An omitted or empty `beneficiary_destination_id` keeps the previous behavior and uses the most recent compatible destination. A blank value such as `"   "` is rejected with `400 invalid_request`; a missing, foreign, incompatible or otherwise unusable destination returns `422 no_saved_destination`. The field is ignored when `beneficiary_contact_id` is absent (a blank value is still rejected with `400`). An explicit `beneficiary` still takes precedence.
+
 ## Create, read and update a contact
 
 Automatic saving is preferred for send flows, but an integrator can create a contact directly:
@@ -224,7 +265,7 @@ Contact mutations are synchronous: a successful `200` or `201` is final, while `
 
 ## FAQ
 
-#### Does one person need one contact even with several bank accounts?Yes. Keep one contact and attach one payout destination per country, currency and method as needed.#### Why did two people with the same name not merge automatically?Duplicate suggestions are deliberately conservative. If more than one candidate is possible, the platform does not infer identity; use the preview and select the survivor yourself.#### Can I retry a merge after a timeout?No blind retry. The merge is not idempotent. Read the contact and duplicate suggestions first; after success the source IDs no longer exist.#### How do I send from the profile?Select a destination's Send action. The portal opens `/payouts/new?contact_id=...&destination_id=...` and the wizard uses that destination context.#### Can another account read my destinations?No. Contact and destination reads and writes are scoped to the authenticated account.#### What happens if a destination is removed?Only that destination is deleted. The contact and its other destinations remain available.#### What happens when a saved payout destination is used with a new beneficiary name?If the name identifies one contact, the payout destination moves to that contact. Same-name resends keep the existing destination, while ambiguous homonyms are left unchanged.#### Are crypto or CBPay destinations re-homed?No. Re-homing applies only to payout destinations.#### When is a compliance-pending payout saved?After approval when `save_contact` is enabled. It defaults to `true`; QR payouts are never auto-saved.## Transfer-created contacts and privacy
+#### Does one person need one contact even with several bank accounts?Yes. Keep one contact and attach one payout destination per country, currency and method as needed.#### Why did two people with the same name not merge automatically?Duplicate suggestions are deliberately conservative. If more than one candidate is possible, the platform does not infer identity; use the preview and select the survivor yourself.#### Can I retry a merge after a timeout?No blind retry. The merge is not idempotent. Read the contact and duplicate suggestions first; after success the source IDs no longer exist.#### How do I send from the profile?Select a destination's Send action. The portal opens `/payouts/new?contact_id=...&destination_id=...` and the wizard uses that destination context.#### Can another account read my destinations?No. Contact and destination reads and writes are scoped to the authenticated account.#### What happens if a destination is removed?Only that destination is deleted. The contact and its other destinations remain available.#### What happens when a saved payout destination is used with a new beneficiary name?If the name identifies one contact, the payout destination moves to that contact. Same-name resends keep the existing destination, while ambiguous homonyms are left unchanged.#### Are crypto or CBPay destinations re-homed?No. Re-homing applies only to payout destinations.#### When is a compliance-pending payout saved?After approval when `save_contact` is enabled. It defaults to `true`; QR payouts are never auto-saved.#### How do I choose one exact account when a contact has several?List contacts with `expand=destinations`, take the selected payout destination's `destination_id`, and send it as `beneficiary_destination_id` together with `beneficiary_contact_id`. Omitting it uses the most recent compatible account; a blank value is rejected with `400`, and an unavailable account returns `422 no_saved_destination`.## Transfer-created contacts and privacy
 
 When `POST /v1/transfers` saves a contact, the contact keeps the recipient's
 visible name and linked account. It includes `email` or `phone` only when that

@@ -81,6 +81,47 @@ curl "https://api.qbank.cl/platform/v1/contacts?q=carlos&source=import&has_desti
 
 Un booleano, orden, origen o filtro de destino inválido falla cerrado con `400 invalid_filter`. Una expansión desconocida devuelve `400 invalid_expand`.
 
+## Elegir una cuenta guardada exacta del beneficiario
+
+Un contacto puede tener varias cuentas payout para el mismo país y método. Para que el cliente elija una cuenta exacta, primero lista el contacto con `expand=destinations` y usa el `destination_id` del destino correspondiente:
+
+```bash
+curl "https://api.qbank.cl/platform/v1/contacts?expand=destinations" \
+  -H "Authorization: Bearer <token>"
+```
+
+```json
+{
+  "contacts": [{
+    "contact_id": "3f8a1b2c-4d5e-6f70-8a9b-0c1d2e3f4a5b",
+    "display_name": "Carlos Soto",
+    "destinations": [{
+      "destination_id": "bb22c3d4-5e6f-7a80-9b0c-1d2e3f4a5b6c",
+      "type": "payout",
+      "country": "CL",
+      "currency": "CLP",
+      "method": "bank_transfer"
+    }]
+  }]
+}
+```
+
+Envía ese `destination_id` junto con el contacto en cualquiera de los dos endpoints payout:
+
+```json
+{
+  "country": "CL",
+  "currency": "CLP",
+  "method": "bank_transfer",
+  "amount": "2000",
+  "beneficiary_contact_id": "3f8a1b2c-4d5e-6f70-8a9b-0c1d2e3f4a5b",
+  "beneficiary_destination_id": "bb22c3d4-5e6f-7a80-9b0c-1d2e3f4a5b6c",
+  "idempotency_key": "invoice-8841"
+}
+```
+
+Este campo está disponible en `POST /v1/payouts` y `POST /v1/banking/fiat-transfers`. Si omites `beneficiary_destination_id` o lo envías vacío, se mantiene la conducta anterior y se usa el destino compatible más reciente. Un valor en blanco, como `"   "`, se rechaza con `400 invalid_request`; un destino inexistente, ajeno, incompatible o no utilizable devuelve `422 no_saved_destination`. El campo se ignora si falta `beneficiary_contact_id` (un valor en blanco igual se rechaza con `400`). Un `beneficiary` explícito sigue teniendo prioridad.
+
 ## Crear, consultar y editar
 
 Puedes crear un contacto directamente:
@@ -224,6 +265,7 @@ Las mutaciones son sincrónicas: `200` o `201` es final; `4xx` rechaza sin cambi
 <Accordion title="¿Qué pasa cuando uso un destino payout guardado con un nombre nuevo?">Si el nombre identifica a un solo contacto, el destino payout se mueve a ese contacto. Los envíos con el mismo nombre conservan el destino y los homónimos ambiguos no se mueven.</Accordion>
 <Accordion title="¿Los destinos cripto o CBPay se reubican?">No. La reubicación aplica solo a destinos payout.</Accordion>
 <Accordion title="¿Cuándo se guarda un payout en revisión de cumplimiento?">Después de aprobarse cuando `save_contact` está habilitado. Su valor predeterminado es `true`; los payouts QR nunca se guardan automáticamente.</Accordion>
+<Accordion title="¿Cómo elijo una cuenta exacta cuando un contacto tiene varias?">Lista los contactos con `expand=destinations`, toma el `destination_id` del destino payout elegido y envíalo como `beneficiary_destination_id` junto con `beneficiary_contact_id`. Omitirlo usa la cuenta compatible más reciente; un valor en blanco se rechaza con `400` y una cuenta no disponible devuelve `422 no_saved_destination`.</Accordion>
 </AccordionGroup>
 
 ## Contactos creados por transferencias y privacidad

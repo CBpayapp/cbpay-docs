@@ -105,7 +105,6 @@ source_url: https://docs.cbpayapp.com/zh/errors
 
 | `error` | 含义 |
 |---|---|
-| `company_address_required` | HTTP `400`：直接 KYB 数据缺少完整的公司地址。添加包含 `line1` 和 `city` 的 `registered_address`、`address` 或 `physical_address`，然后使用相同的幂等键重新提交开放案件。 |
 | `invalid_json` | 请求体不是有效的 JSON 或包含未知字段 |
 | `invalid_event_ids` | 提供 1 到 100 个 UUID 格式的 event_ids |
 | `invalid_lang` | `lang` 必须为 `es`、`en` 或 `zh` |
@@ -205,7 +204,6 @@ body 中的值为准。key 最多 256 个字符，且不能包含 CR/LF。平台
 | 409 | `domain_already_configured` | 你的账户已有验证域名（替换请先删除） |
 | 400 | `invalid_child` | 缺少子邀请 ID — 请传入 `GET /v1/me/verification/children` 返回的 `child_link_id` |
 | 409 | `already_verified` | 使用已通过验证的账户请求了入驻链接 |
-| 409 | `country_required` | 无国家的企业账户请求了自有 KYB 链接；请先通过 `PATCH /v1/me` 设置账户国家，再重试 `POST /v1/me/verification/link` |
 | 409 | `superseded` | 验证 ID 是冻结的迁移墓碑；读取内容来自活跃案件 | 不要在墓碑上作出决定、上传证据、创建活体链接、预签名/确认文档或 PATCH banking intent。读取 `migrated_to` 并操作活跃案件 |
 | 409 | `identity_locked` | 验证获批后，`display_name`、`tax_id` 和 `country` 来自已验证的身份，无法通过 `PATCH /v1/me` 修改；请联系支持 |
 | 409 | `verification_in_progress` | 自有验证案件仍在进行时，`PATCH /v1/me` 不能修改国家；请先完成或关闭该案件 |

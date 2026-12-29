@@ -865,36 +865,33 @@ saldo, con su asiento en la cartola, comprobante y webhook:
 - **Devoluciones de cobros** - Devuelve total o parcialmente un cobro con tarjeta, anula un cargo del día y entiende cómo se aplica un contracargo.
 
 ## Conciliación de una transferencia anunciada
-
 Una transferencia anunciada (`method: "bank_transfer"`) no tiene sesión de
 pago: el pagador mueve la plata desde su propio banco, así que el depósito se
 reconoce cuando llega. La conciliación corre en este orden y se detiene en el
 primer acierto:
-
 1. **`reference`** — el código de 12 caracteres en la glosa de la
    transferencia.
-2. **Documento del pagador** — el `payer_document` del anuncio contra el
-   pagador que reporta el banco (puntos, guiones y dígito verificador se
-   ignoran).
-3. **Candidato único** — exactamente un anuncio pendiente por ese monto y
-   moneda.
-
+2. **Identidad verificada de la cuenta** — el documento reportado por el banco
+   coincide con el RUT vigente verificado de la cuenta propia del anuncio.
+3. **Rescate por documento declarado** — un `payer_document` declarado rescata
+   un depósito del pool solo si coincide con ese RUT, monto y un único anuncio.
+Las comparaciones de documentos ignoran puntos, guiones y dígitos verificadores.
+En el match de cuenta pool, el nombre es solo informativo y el número de cuenta
+queda fuera de esta regla de rescate; ninguno cambia las reglas normales.
 > **Importante**
-Si ninguno de los tres resuelve a **un** anuncio — dos anuncios pendientes
-por el mismo monto, sin referencia y sin documento del pagador — el depósito
+Si ninguna de estas reglas resuelve a **un** anuncio — por ejemplo, el
+documento declarado no coincide con el RUT verificado, falta o es legacy, solo
+coincide el monto o siguen existiendo dos anuncios posibles — el depósito
 **no** se acredita por adivinanza: queda `unassigned` y tu operador CBPay lo
 enruta. Nada se pierde; la plata ya está en la cuenta recaudadora.
 ### Identificar al pagador (opcional, recomendado)
-
 `method: "bank_transfer"` acepta los datos del pagador. Todos los campos son
 opcionales y aditivos — las integraciones existentes siguen funcionando igual:
-
 | Campo | Se compara contra |
 |---|---|
-| `payer_document` | RUT / documento que reporta el banco (puntos, guiones y dígito verificador se ignoran) |
+| `payer_document` | Documento declarado usado para el rescate por identidad verificada descrito arriba (puntos, guiones y dígito verificador se ignoran) |
 | `payer_name` | Nombre del pagador, por tokens (`JUAN PEREZ` calza con `PEREZ JUAN SOTO`) |
 | `payer_account` | Número de cuenta del pagador, por sus dígitos |
-
 ```bash Request
 curl -X POST https://api.qbank.cl/platform/v1/payins \
   -H "Authorization: Bearer <token>" \
@@ -907,7 +904,6 @@ curl -X POST https://api.qbank.cl/platform/v1/payins \
     "payer_document": "17438319-7"
   }'
 ```
-
 ```json Response 201
 {
   "payin_id": "4f81…",
@@ -920,19 +916,20 @@ curl -X POST https://api.qbank.cl/platform/v1/payins \
 ```
 `payer_source` viene SIEMPRE en la respuesta para que tu checkout sepa qué
 pedirle al pagador:
-
 | Valor | Significado |
 |---|---|
-| `declared` | Mandaste datos del pagador — el documento respalda la referencia |
+| `declared` | Mandaste datos del pagador — el documento queda disponible para el match, pero el rescate automático exige que sea igual al RUT vigente verificado de la cuenta |
 | `account_identity` | No mandaste pagador: se usa el RUT verificado de tu cuenta (el titular se deposita a sí mismo) |
 | `none` | Sin identidad disponible — **insiste en la referencia**, es la única señal fuerte que queda |
-
 > **Nota**
 Un documento de menos de 5 caracteres o sin dígitos se descarta como señal
 (no se puede distinguir de un monto o un código de banco). El anuncio se crea
 igual y `payer_source` reporta la cobertura real.
+> **Nota**
+El banco de origen puede borrar la referencia. En un depósito propio, el RUT
+verificado rescata solo si coincide con documento declarado, monto y un único
+anuncio; si no, queda `unassigned` para ruteo manual.
 ### Monto mínimo viable para transferencias anunciadas — CBPay calcula por cuenta un mínimo local según la comisión fija y la tasa vigente. Bajo ese mínimo, `POST /v1/payins` responde `422 amount_below_minimum` e incluye el mínimo en el mensaje (por ejemplo, `amount must be at least 13.76 BOB for this corridor (fixed fee exceeds smaller deposits)`). Es el código reutilizado para payouts y transfers. Sin tasa, se omite la prevalidación y manda el guard del ledger. Un abono matcheado bajo el mínimo termina en `failed` con `failure.code: "amount_below_minimum"` visible y alerta a operaciones; un abono sin match queda `unassigned` para ruteo manual. Ambos resultados son idempotentes, sin reintento fútil ni webhook nuevo en v1.
-
 ### Reintentos e idempotencia
 El anuncio acepta `idempotency_key` (en el body) o el header
 `Idempotency-Key`. Un reintento con la MISMA clave devuelve el anuncio

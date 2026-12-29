@@ -4,6 +4,11 @@ icon: "clock-rotate-left"
 description: "API and documentation change history"
 ---
 
+<Update label="2026年12月29日" description="v2.362 · 1 个版本">
+### v2.362
+**新增**
+- `POST /v1/payouts` 与 `POST /v1/banking/fiat-transfers` 新增可选 `beneficiary_destination_id`，用于选择联系人中的确切已保存账户（同一国家/方式可保存多个；使用 `GET /v1/contacts?expand=destinations` 返回的 `destination_id`）。为空保持原行为（最近一次）。空白为 `400`。
+</Update>
 <Update label="2026年12月26日" description="v2.361 · 1 个版本">
 ### v2.361
 **变更**
@@ -11,13 +16,10 @@ description: "API and documentation change history"
 - 企业成员直接添加现在要求企业活跃且验证已批准，适用被阻止邮箱域名目录，
   只接受格式正确的简单邮箱地址，并限制每个企业每小时添加 10 次。
 </Update>
-<Update label="2026年12月24日" description="v2.360 · 3 个版本">
-### v2.360
-**变更**
-- 无国家账户请求自有 KYB 链接现在返回 `409 country_required`，不再静默打开美国向导。请先通过 `PATCH /v1/me` 设置国家。
+<Update label="2026年12月24日" description="v2.359 · 2 个版本">
 ### v2.359
 **变更**
-- 直接 KYB 提交现在要求完整的公司地址（`registered_address`、`address` 或 `physical_address`，包含 `line1` 和 `city`）。缺少地址时返回 `400 company_address_required`。
+- 无国家账户请求自有 KYB 链接现在返回 `409 country_required`，不再静默打开美国向导。请先通过 `PATCH /v1/me` 设置国家。
 ### v2.358
 **修复**
 - 将门户从生产环境切换到开发环境时，不会再因测试镜像早于验证或双因素注册而失败：测试环境现在会在切换时同步旧镜像，而不是拒绝切换。

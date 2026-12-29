@@ -32,7 +32,7 @@ flowchart LR
 When you register, your account starts unverified (`kyc_status: none`) and **can only fund and read**. Any outgoing-money action (payouts, transfers,
 withdrawals, banking, cards) answers `403 verification_required` until you
 are approved.
-> **Note**New self-service requests require a confirmed TOTP or registered passkey; see [Profile & security](https://docs.cbpayapp.com/en/guides/profile) for enrollment steps and retry. Open links are re-served before this gate; API-key automation remains exempt.> **Important**A company account must have a country before requesting its own KYB link. Without one, `POST /v1/me/verification/link` returns `409 country_required` instead of selecting the US wizard; set it first with `PATCH /v1/me`, then retry.### Request your verification link
+> **Note**New self-service requests require a confirmed TOTP or registered passkey; see [Profile & security](https://docs.cbpayapp.com/en/guides/profile) for enrollment steps and retry. Open links are re-served before this gate; API-key automation remains exempt.### Request your verification link
 
 ```bash
 curl -X POST https://api.qbank.cl/platform/v1/me/verification/link \
@@ -321,58 +321,6 @@ curl -X POST https://api.qbank.cl/platform/v1/kyc/submissions \
 ```
 
 Data-mode notes:
-
-### Direct KYB submission: company address is required
-
-For a company customer, send the KYB payload to `POST /v1/kyb/submissions`. The `business` object must include `legal_name`, `registration_number`, and a complete company address. You may provide the address as `registered_address`, `address`, or `physical_address`; the selected object must include both `line1` and `city`. This requirement applies to direct API submissions as well as hosted flows.
-
-```bash
-curl -X POST https://api.qbank.cl/platform/v1/kyb/submissions \\
-  -H "Authorization: Bearer <token>" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "external_customer_id": "cust_456",
-    "idempotency_key": "kyb-sub-cust-456-1",
-    "country": "cl",
-    "business": {
-      "legal_name": "Comercial Andina SpA",
-      "tax_id": "76.543.210-3",
-      "registeredAddress": {
-        "line1": "Av Providencia 123",
-        "city": "Santiago",
-        "country": "CL"
-      }
-    },
-    "ubos": [
-      {
-        "first_name": "Carlos",
-        "last_name": "Soto",
-        "ownership_percent": 60
-      }
-    ]
-  }'
-```
-
-Successful response (`201`), matching the API reference:
-
-```json
-{
-  "submission_id": "e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8091",
-  "kind": "kyb",
-  "external_customer_id": "cust_456",
-  "status": "pending_review",
-  "verification_fee": "2.000000",
-  "idempotency_key": "kyb-sub-cust-456-1",
-  "created_at": "2026-07-10T12:10:00Z",
-  "updated_at": "2026-07-10T12:10:00Z"
-}
-```
-
-| HTTP | Error | Cause and solution |
-|---:|---|---|
-| 400 | `company_address_required` | The KYB `business` object has no complete address. Add `registered_address`, `address`, or `physical_address` with both `line1` and `city`, then resend using the same `external_customer_id` and idempotency key while the case remains open. |
-
-See the [error reference](https://docs.cbpayapp.com/en/errors#validation-400).
 
 - Countries in **ISO alpha-3** (`CHL`, `USA`, `VEN`…); dates `YYYY-MM-DD`;
   `id_type`: `passport | id_card | drivers_license`.

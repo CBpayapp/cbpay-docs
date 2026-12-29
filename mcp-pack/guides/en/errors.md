@@ -92,6 +92,7 @@ Full flow and details in [security and 2FA](https://docs.cbpayapp.com/en/securit
 | 422 | `sms_country_blocked` | SMS codes are not available for this phone country (organization allowlist); verify with your authenticator app or email instead |
 | 409 | `totp_not_started` | Confirm requires starting enrollment first (`POST /v1/me/totp/enroll`) |
 | 503 | `otp_unavailable` | Verification service unavailable (the action stays blocked; OTP is never skipped) |
+
 ### Social login (OAuth)
 
 Full flow and details in [social login](https://docs.cbpayapp.com/en/guides/social-login).
@@ -121,7 +122,6 @@ These codes come from **organization administration surfaces** (the [CBPay Admin
 
 | `error` | Meaning |
 |---|---|
-| `company_address_required` | HTTP `400`: Direct KYB data is missing a complete company address. Add `registered_address`, `address`, or `physical_address` with `line1` and `city`, then resend the open submission with the same idempotency key. |
 | `invalid_json` | Body is not valid JSON or has unknown fields |
 | `invalid_event_ids` | Provide 1-100 event_ids as UUIDs |
 | `invalid_lang` | `lang` must be `es`, `en` or `zh` |
@@ -224,7 +224,6 @@ part of the replay identity. Read the live status with
 | 409 | `domain_already_configured` | Your account already has a verification domain (delete it first to replace) |
 | 400 | `invalid_child` | The child invite id is missing — pass the `child_link_id` from `GET /v1/me/verification/children` |
 | 409 | `already_verified` | Onboarding link requested with an already-verified account |
-| 409 | `country_required` | A company account without a country requested its own KYB link; set the account country with `PATCH /v1/me`, then retry `POST /v1/me/verification/link` |
 | 409 | `superseded` | The verification ID is a frozen migrated tombstone; its data is served from the live case | Do not decide, upload evidence, create liveness links, presign/confirm documents, or patch banking intent on the tombstone. Read the response's `migrated_to` ID and operate that live case instead |
 | 409 | `identity_locked` | With the verification approved, `display_name`, `tax_id` and `country` come from the verified identity and cannot be changed via `PATCH /v1/me`; contact support |
 | 409 | `verification_in_progress` | `PATCH /v1/me` cannot change country while the account's own verification submission is open; finish or close that case first |
@@ -321,6 +320,7 @@ part of the replay identity. Read the live status with
 | 422 | `payin_not_capturable` | The payin is not a pending manual pre-authorization (automatic capture, already settled, or no processor charge reference) |
 | 202 | `action_pending` | The capture or void is being reconciled with the processor; retry with the **same** `idempotency_key` (a new key opens a conflicting action) |
 | 503 | `payin_event_pending` | The payin is credited, but its final event is still being reconciled. Retry with the **same** idempotency key; do not create a new payin |
+
 ### Compliance (403 / 503)
 
 | HTTP | `error` | Meaning |

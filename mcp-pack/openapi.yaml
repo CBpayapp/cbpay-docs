@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.361'
+  version: '2.362'
   description: "CBPay is a multi-currency payment platform: fiat payouts and collections\nacross Latin America, internal transfers, on-chain funding and\nwithdrawals, and KYC screening. Every account holds independent\nvirtual balances — USD (the principal currency), USDT, USDC, USDCE, BTC, GOLD, SILVER and PLATINUM (grams of fine metal), plus BOB, MXN, ARS, CLP (local fiat; BOB/MXN/ARS use two decimals, CLP uses zero decimals) — convertible on demand with swaps.\nPayouts and service fees can be paid from any of the seven platform settlement balances\n(`PUT /v1/settlement` or per-payout `settlement_asset`), and payins\ncan auto-convert to the asset of your choice (`default_payin_asset`).\n\nAll amounts are decimal strings in each currency's precision (2 decimals\nfor USD/BOB/MXN/ARS, 0 for CLP, 6 for USDT/USDC/USDCE/GOLD/SILVER/PLATINUM, and 8 for BTC). Errors always return\n`{\"error\": \"<code>\", \"message\": \"<detail>\"}`.\nBreaking change (2026-11-13): BOB, MXN, ARS and CLP settlement assets and BANK_* mirrors are Banking-only. Platform fiat settlement is rejected with HTTP 400; existing fiat defaults migrate automatically to USDT (legacy accounts keep USDT; new accounts default to USD). Use Banking for fiat operations.\n"
 servers:
 - url: https://api.qbank.cl/platform
@@ -5095,6 +5095,10 @@ paths:
                   type: string
                   format: uuid
                   description: "Use the contact's most recent saved beneficiary for this country instead of typing `beneficiary` again. An explicit `beneficiary` always wins; 422 no_saved_destination if the contact has none."
+                beneficiary_destination_id:
+                  type: string
+                  format: uuid
+                  description: Pick an exact saved account within the contact (a contact can hold several accounts for the same country/method; use its destination_id from GET /v1/contacts?expand=destinations). Empty = the most recent one. Ignored without beneficiary_contact_id; blank is a 400.
                 save_contact:
                   type: boolean
                   default: true
@@ -9095,8 +9099,16 @@ paths:
         schema:
           type: string
           maxLength: 120
-        description: Free-text search over case number, processor reason, lot, brand, masked PAN, note and IDs.
+        description: Free-text search over case number, processor reason, lot, brand, masked PAN, note, IDs and the linked payin ID.
         example: '460514'
+      - name: payin_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+        description: Exact linked payin UUID. Non-UUID answers 400 invalid_payin_id.
+        example: 9b8a7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d
       - name: sort
         in: query
         required: false
@@ -9170,7 +9182,7 @@ paths:
                         auto_sends: 0
                         paused: false
         '400':
-          description: invalid_range, invalid_status, invalid_sort or invalid_q
+          description: invalid_range, invalid_status, invalid_sort, invalid_q or invalid_payin_id
           content:
             application/json:
               schema:
@@ -9192,6 +9204,10 @@ paths:
                   value:
                     error: invalid_q
                     message: q is too long (max 120 characters)
+                invalid_payin_id:
+                  value:
+                    error: invalid_payin_id
+                    message: payin_id must be a UUID
         '404':
           description: not_found
           content:
@@ -9866,7 +9882,7 @@ paths:
       - KYC / KYB
       operationId: createKybSubmission
       summary: Create a KYB submission with API data
-      description: 'Company accounts only: verifies one of YOUR end customers (a business) sending the data directly. Body: external_customer_id, country?, business (the company fields), ubos?, directors?, signers?, bank_info?, metadata?. KYB requires a complete legal name and registration number; KYC requires names, date of birth, ISO alpha-3 nationality, document and ISO alpha-3 country. An unknown KYB country uses the generic wizard/profile with that ISO country; `country: generic` requires `generic_country`. Bills the fixed `kyb_verification` fee; `idempotency_key` required. Re-sending while open updates the same submission without charging again. Keys beginning with the case-sensitive prefix `self:` are reserved for admin self-links; merchant requests using them return 400 `invalid_payload` with message `reserved namespace`.'
+      description: 'Company accounts only: verifies one of YOUR end customers (a business) sending the data directly. Body: external_customer_id, country?, business (the company fields), ubos?, directors?, signers?, bank_info?, metadata?. KYB requires a complete legal name, a registration number and the company address (registered_address, address or physical_address with line1 and city; missing returns 400 company_address_required); KYC requires names, date of birth, ISO alpha-3 nationality, document and ISO alpha-3 country. An unknown KYB country uses the generic wizard/profile with that ISO country; `country: generic` requires `generic_country`. Bills the fixed `kyb_verification` fee; `idempotency_key` required. Re-sending while open updates the same submission without charging again. Keys beginning with the case-sensitive prefix `self:` are reserved for admin self-links; merchant requests using them return 400 `invalid_payload` with message `reserved namespace`.'
       requestBody:
         required: true
         content:
@@ -9886,7 +9902,7 @@ paths:
                   description: ISO alpha-2; unknown values use the generic profile. Required with generic_country when country=generic.
                 business:
                   type: object
-                  description: Complete company fields; legal_name and registration_number are required for KYB.
+                  description: Complete company fields; legal_name, registration_number and the company address (registered_address/address/physical_address with line1 and city) are required for KYB.
                 ubos:
                   type: array
                   items:
@@ -9904,6 +9920,10 @@ paths:
               business:
                 legal_name: Comercial Andina SpA
                 tax_id: 76.543.210-3
+                registeredAddress:
+                  line1: Av Providencia 123
+                  city: Santiago
+                  country: CL
               ubos:
               - first_name: Carlos
                 last_name: Soto
@@ -9927,7 +9947,7 @@ paths:
         '429':
           $ref: '#/components/responses/RateLimited'
         '400':
-          description: idempotency_key_required / invalid_payload / invalid_country
+          description: idempotency_key_required / invalid_payload / invalid_country / company_address_required
           content:
             application/json:
               schema:
@@ -14787,7 +14807,7 @@ paths:
       - KYC / KYB
       operationId: createMyVerificationLink
       summary: Request my onboarding verification link
-      description: "Returns the account's own identity-verification link (person accounts get a KYC link, company accounts a KYB link — derived from the account type). The hosted wizard covers the full flow: form, document uploads and video liveness. Free. A new self-service request requires a confirmed TOTP or a registered passkey; an existing open link is re-served before this gate and API-key automation remains exempt. If an open link already exists it is returned with 200; an already-approved account gets 409 already_verified. Until the account's verification is approved, every outgoing-money action answers 403 verification_required (funding and reads stay available)."
+      description: "Returns the account's own identity-verification link (person accounts get a KYC link, company accounts a KYB link — derived from the account type). The hosted wizard covers the full flow: form, document uploads and video liveness. Free. A new self-service request requires a confirmed TOTP or a registered passkey; an existing open link is re-served before this gate and API-key automation remains exempt. If an open link already exists it is returned with 200; an already-approved account gets 409 already_verified. A company account without a country gets 409 country_required (set it with PATCH /v1/me first). Until the account's verification is approved, every outgoing-money action answers 403 verification_required (funding and reads stay available)."
       requestBody:
         required: false
         content:
@@ -14825,14 +14845,20 @@ paths:
                 error: invalid_expires
                 message: expires_in_days must be an integer 1-90
         '409':
-          description: The account already completed its verification (already_verified).
+          description: The account already completed its verification (already_verified), or a company account without a country requested KYB (country_required — set the country via PATCH /v1/me first).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              example:
-                error: already_verified
-                message: this account already completed its identity verification
+              examples:
+                already_verified:
+                  value:
+                    error: already_verified
+                    message: this account already completed its identity verification
+                country_required:
+                  value:
+                    error: country_required
+                    message: set the account country before requesting KYB verification (PATCH /v1/me)
         '403':
           description: Account credential is required, or a new self-service verification request lacks a confirmed TOTP or registered passkey.
           content:
@@ -19506,6 +19532,10 @@ paths:
                   type: string
                   format: uuid
                   description: "Use the contact's most recent saved beneficiary for this country (and method, when sent) instead of typing `beneficiary` again. An explicit `beneficiary` always wins; 422 no_saved_destination if the contact has none."
+                beneficiary_destination_id:
+                  type: string
+                  format: uuid
+                  description: Pick an exact saved account within the contact (a contact can hold several accounts for the same country/method; use its destination_id from GET /v1/contacts?expand=destinations). Empty = the most recent one. Ignored without beneficiary_contact_id; blank is a 400.
                 save_contact:
                   type: boolean
                   default: true
