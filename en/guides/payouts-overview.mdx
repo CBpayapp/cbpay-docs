@@ -142,6 +142,21 @@ corridor (RUT and bank in Chile, CLABE in Mexico, CCI in Peru, PIX key in
 Brazil, etc.). The methods catalog documents each one.
 </Warning>
 
+### SEPA and FPS description charset
+
+For `sepa` and `fps` payouts, `description` is validated before the payout
+is created. Only letters, digits, spaces, and these characters are allowed:
+`- . ' , ( )`. Accented letters are folded to their base letter
+(`José` becomes `Jose`). An empty or omitted description is valid; the core
+supplies its default.
+
+If the description contains another character, creation fails immediately
+with HTTP `400` and `invalid_payload`. For example, `/` is rejected:
+
+```text
+description has characters outside the SEPA wire charset (letters, digits, space and - . ' , ( )); first invalid character: '/'
+```
+
 <Note>
 Every payout saves the beneficiary as a [contact](/en/guides/contacts)
 automatically (`"save_contact": false` to skip it). To pay them again

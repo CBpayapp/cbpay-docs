@@ -142,6 +142,21 @@ llave PIX en Brasil, etc.). El catálogo de métodos documenta los campos de
 cada uno.
 </Warning>
 
+### Charset de descripción para SEPA y FPS
+
+En los payouts `sepa` y `fps`, `description` se valida antes de crear el
+payout. Solo se permiten letras, dígitos, espacios y estos caracteres:
+`- . ' , ( )`. Las letras con tilde se pliegan a su letra base
+(`José` se convierte en `Jose`). Una descripción vacía u omitida es válida;
+el core usa su valor predeterminado.
+
+Si la descripción contiene otro carácter, la creación falla de inmediato con
+HTTP `400` y `invalid_payload`. Por ejemplo, `/` se rechaza:
+
+```text
+description has characters outside the SEPA wire charset (letters, digits, space and - . ' , ( )); first invalid character: '/'
+```
+
 <Note>
 Cada payout guarda al beneficiario como [contacto](/es/guides/contacts)
 automáticamente (`"save_contact": false` para no guardarlo). Para repetirle
