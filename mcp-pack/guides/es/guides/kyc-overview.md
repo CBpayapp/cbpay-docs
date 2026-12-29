@@ -32,7 +32,7 @@ Al registrarte, tu cuenta nace sin verificar (`kyc_status: none`) y **solo
 puede fondear y leer**. Cualquier acción de dinero saliente (payouts,
 transferencias, retiros, banking, tarjetas) responde
 `403 verification_required` hasta que apruebes.
-> **Nota**Las solicitudes nuevas exigen TOTP confirmado o passkey registrado; revisa [Perfil y seguridad](https://docs.cbpayapp.com/es/guides/profile) para enrolar uno y reintenta. Los links abiertos se re-sirven antes del gate; la automatización con API key sigue exenta.> **Importante**Una cuenta empresa debe tener país antes de pedir su link KYB propio. Sin país, `POST /v1/me/verification/link` responde `409 country_required` en vez de elegir el wizard de USA; fija primero el país con `PATCH /v1/me` y luego reintenta.### Pide tu link de verificación
+> **Nota**Las solicitudes nuevas exigen TOTP confirmado o passkey registrado; revisa [Perfil y seguridad](https://docs.cbpayapp.com/es/guides/profile) para enrolar uno y reintenta. Los links abiertos se re-sirven antes del gate; la automatización con API key sigue exenta.### Pide tu link de verificación
 
 ```bash
 curl -X POST https://api.qbank.cl/platform/v1/me/verification/link \
@@ -322,59 +322,6 @@ curl -X POST https://api.qbank.cl/platform/v1/kyc/submissions \
 ```
 
 Notas del modo datos:
-
-### Envío KYB directo: el domicilio de empresa es obligatorio
-
-Para un cliente empresa, envía el payload KYB a `POST /v1/kyb/submissions`. El objeto `business` debe incluir `legal_name`, `registration_number` y un domicilio completo de la empresa. Puedes enviar el domicilio como `registered_address`, `address` o `physical_address`; el objeto elegido debe incluir `line1` y `city`. Este requisito aplica tanto a envíos directos por API como a flujos hosteados.
-
-```bash
-curl -X POST https://api.qbank.cl/platform/v1/kyb/submissions \\
-  -H "Authorization: Bearer <token>" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "external_customer_id": "cust_456",
-    "idempotency_key": "kyb-sub-cust-456-1",
-    "country": "cl",
-    "business": {
-      "legal_name": "Comercial Andina SpA",
-      "tax_id": "76.543.210-3",
-      "registeredAddress": {
-        "line1": "Av Providencia 123",
-        "city": "Santiago",
-        "country": "CL"
-      }
-    },
-    "ubos": [
-      {
-        "first_name": "Carlos",
-        "last_name": "Soto",
-        "ownership_percent": 60
-      }
-    ]
-  }'
-```
-
-Respuesta exitosa (`201`), igual a la referencia de la API:
-
-```json
-{
-  "submission_id": "e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8091",
-  "kind": "kyb",
-  "external_customer_id": "cust_456",
-  "status": "pending_review",
-  "verification_fee": "2.000000",
-  "idempotency_key": "kyb-sub-cust-456-1",
-  "created_at": "2026-07-10T12:10:00Z",
-  "updated_at": "2026-07-10T12:10:00Z"
-}
-```
-
-| HTTP | Error | Causa y solución |
-|---:|---|---|
-| 400 | `company_address_required` | El objeto KYB `business` no tiene un domicilio completo. Agrega `registered_address`, `address` o `physical_address` con `line1` y `city`, y vuelve a enviar usando el mismo `external_customer_id` y la misma clave de idempotencia mientras el caso siga abierto. |
-| 400 | `invalid_payload` | Falta un campo de empresa obligatorio o un valor del payload no es válido. Corrige el payload y vuelve a enviarlo; no crees un segundo caso. |
-
-Revisa la [referencia de errores](https://docs.cbpayapp.com/es/errors#validacion-400).
 
 - Países en **ISO alpha-3** (`CHL`, `USA`, `VEN`…); fechas `YYYY-MM-DD`;
   `id_type`: `passport | id_card | drivers_license`.

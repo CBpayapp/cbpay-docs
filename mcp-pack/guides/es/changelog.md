@@ -5,6 +5,10 @@ slug: es/changelog
 lang: es
 source_url: https://docs.cbpayapp.com/es/changelog
 ---
+## v2.362 · 1 versión - 29 de diciembre de 2026
+### v2.362
+**Agregado**
+- `POST /v1/payouts` y `POST /v1/banking/fiat-transfers` aceptan `beneficiary_destination_id` opcional para elegir la cuenta exacta dentro del contacto (un contacto puede guardar varias cuentas para el mismo país/método; usa su `destination_id` de `GET /v1/contacts?expand=destinations`). Vacío mantiene la conducta anterior (la más reciente). En blanco es `400`.
 ## v2.361 · 1 versión - 26 de diciembre de 2026
 ### v2.361
 **Cambiado**
@@ -12,13 +16,10 @@ source_url: https://docs.cbpayapp.com/es/changelog
 - El alta directa de miembros de empresa ahora exige una empresa activa con
   verificación aprobada, aplica el catálogo de dominios bloqueados, acepta solo
   un email simple y bien formado, y limita las altas a 10 por empresa y por hora.
-## v2.360 · 3 versiones - 24 de diciembre de 2026
-### v2.360
-**Cambiado**
-- Pedir tu link KYB propio sin país en la cuenta ahora responde `409 country_required` en vez de abrir en silencio el wizard de USA. Fija el país primero con `PATCH /v1/me`.
+## v2.359 · 2 versiones - 24 de diciembre de 2026
 ### v2.359
 **Cambiado**
-- Los envíos KYB directos ahora exigen un domicilio completo de empresa (`registered_address`, `address` o `physical_address` con `line1` y `city`). Si falta, responden `400 company_address_required`.
+- Pedir tu link KYB propio sin país en la cuenta ahora responde `409 country_required` en vez de abrir en silencio el wizard de USA. Fija el país primero con `PATCH /v1/me`.
 ### v2.358
 **Corregido**
 - Cambiar el portal de prod a dev ya no falla para cuentas cuya copia de prueba es anterior a su verificación o enrolamiento 2FA: el ambiente de test ahora sincroniza la copia vieja al cambiar, en vez de rechazarla.

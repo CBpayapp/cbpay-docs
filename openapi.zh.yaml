@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.361'
+  version: '2.362'
   description: 'CBPay 是一个多币种支付平台:覆盖拉美的法币付款(payout)与收款(payin)、内部转账、链上充值与提现,以及 KYC 筛查。每个账户持有十二个相互独立的虚拟余额——USD(主资产,可随时更改默认值)、USDT、USDC、USDCE、BTC、 GOLD(纯金克数)、SILVER(纯银克数)、PLATINUM(纯铂金克数)和 BOB、MXN、ARS、CLP(法币账本; BOB/MXN/ARS 为 2 位小数, CLP 为 0 位)——其中七个可兑换资产可通过兑换(swap)按需转换。法币余额(BOB/MXN/ARS/CLP)仅累积带 `fiat_hold_local` 标记的留存 payin 与同币种直接扣款;不可 swap。
 
     payout 和服务费可从八个结算余额中的任意一个支付(用 `PUT /v1/settlement`
@@ -5103,6 +5103,10 @@ paths:
                   type: string
                   format: uuid
                   description: 使用该联系人在此国家的最近一次收款信息，代替填写 `beneficiary`。显式 `beneficiary` 优先；联系人无记录时返回 422 no_saved_destination。
+                beneficiary_destination_id:
+                  type: string
+                  format: uuid
+                  description: 选择联系人中的确切已保存账户（同一国家/方式可保存多个；使用 GET /v1/contacts?expand=destinations 返回的 destination_id）。为空 = 最近一次。无 beneficiary_contact_id 时忽略；空白为 400。
                 save_contact:
                   type: boolean
                   default: true
@@ -9090,8 +9094,16 @@ paths:
         schema:
           type: string
           maxLength: 120
-        description: Free-text search over case number, processor reason, lot, brand, masked PAN, note and IDs.
+        description: Free-text search over case number, processor reason, lot, brand, masked PAN, note, IDs and the linked payin ID.
         example: '460514'
+      - name: payin_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+        description: 关联 payin 的精确 UUID。非 UUID 返回 400 invalid_payin_id。
+        example: 9b8a7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d
       - name: sort
         in: query
         required: false
@@ -9165,7 +9177,7 @@ paths:
                         auto_sends: 0
                         paused: false
         '400':
-          description: invalid_range, invalid_status, invalid_sort or invalid_q
+          description: invalid_range, invalid_status, invalid_sort, invalid_q or invalid_payin_id
           content:
             application/json:
               schema:
@@ -9187,6 +9199,10 @@ paths:
                   value:
                     error: invalid_q
                     message: q is too long (max 120 characters)
+                invalid_payin_id:
+                  value:
+                    error: invalid_payin_id
+                    message: payin_id must be a UUID
         '404':
           description: not_found
           content:
@@ -9880,7 +9896,7 @@ paths:
                   type: string
                 business:
                   type: object
-                  description: 公司字段(法定名称、税号、地址、经营活动……)。
+                  description: 公司完整字段；KYB 要求法定名称、注册号和公司地址(registered_address/address/physical_address，含 line1 和 city；缺失返回 400 company_address_required)。
                 ubos:
                   type: array
                   items:
@@ -9898,6 +9914,10 @@ paths:
               business:
                 legal_name: Comercial Andina SpA
                 tax_id: 76.543.210-3
+                registeredAddress:
+                  line1: Av Providencia 123
+                  city: Santiago
+                  country: CL
               ubos:
               - first_name: Carlos
                 last_name: Soto
@@ -9921,7 +9941,7 @@ paths:
         '429':
           $ref: '#/components/responses/RateLimited'
         '400':
-          description: idempotency_key_required / invalid_payload / invalid_country
+          description: idempotency_key_required / invalid_payload / invalid_country / company_address_required
           content:
             application/json:
               schema:
@@ -14775,7 +14795,7 @@ paths:
       - KYC / KYB
       operationId: createMyVerificationLink
       summary: 请求我的入驻验证链接
-      description: 返回账户自己的身份验证链接(个人账户获得 KYC 链接,企业账户获得 KYB 链接——由账户类型决定)。托管向导涵盖完整流程:表单、文件上传与视频活体检测。免费。新的自助申请需要已确认的 TOTP 或已注册的通行密钥；开放链接会在此 gate 前重新返回，API key 自动化仍然豁免。若已存在开放链接则返回 200;已通过验证的账户返回 409 already_verified。在账户验证通过之前,所有资金流出操作返回 403 verification_required(充值与读取保持可用)。
+      description: 返回账户自己的身份验证链接(个人账户获得 KYC 链接,企业账户获得 KYB 链接——由账户类型决定)。托管向导涵盖完整流程:表单、文件上传与视频活体检测。免费。新的自助申请需要已确认的 TOTP 或已注册的通行密钥；开放链接会在此 gate 前重新返回，API key 自动化仍然豁免。若已存在开放链接则返回 200;已通过验证的账户返回 409 already_verified。无国家的企业账户返回 409 country_required(请先通过 PATCH /v1/me 设置国家)。在账户验证通过之前,所有资金流出操作返回 403 verification_required(充值与读取保持可用)。
       requestBody:
         required: false
         content:
@@ -14813,14 +14833,20 @@ paths:
                 error: invalid_expires
                 message: expires_in_days must be an integer 1-90
         '409':
-          description: 该账户已完成验证(already_verified)。
+          description: 该账户已完成验证(already_verified)，或无国家企业账户请求了 KYB(country_required——请先通过 PATCH /v1/me 设置国家)。
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              example:
-                error: already_verified
-                message: this account already completed its identity verification
+              examples:
+                already_verified:
+                  value:
+                    error: already_verified
+                    message: this account already completed its identity verification
+                country_required:
+                  value:
+                    error: country_required
+                    message: set the account country before requesting KYB verification (PATCH /v1/me)
         '403':
           description: 需要账户凭证，或新的自助验证申请缺少已确认的 TOTP 或已注册的通行密钥。
           content:
@@ -19564,6 +19590,10 @@ paths:
                   type: string
                   format: uuid
                   description: 使用联系人在该国家(及方式,若传入)最近保存的受益人,而无需再次输入 `beneficiary`。显式 `beneficiary` 始终优先;若联系人没有则返回 422 no_saved_destination。
+                beneficiary_destination_id:
+                  type: string
+                  format: uuid
+                  description: 选择联系人中的确切已保存账户(同一国家/方式可保存多个;使用 GET /v1/contacts?expand=destinations 返回的 destination_id)。为空 = 最近一次。无 beneficiary_contact_id 时忽略;空白为 400。
                 save_contact:
                   type: boolean
                   default: true

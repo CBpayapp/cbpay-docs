@@ -4,6 +4,11 @@ icon: "clock-rotate-left"
 description: "History of API and documentation changes"
 ---
 
+<Update label="December 29, 2026" description="v2.362 · 1 version">
+### v2.362
+**Added**
+- `POST /v1/payouts` and `POST /v1/banking/fiat-transfers` accept an optional `beneficiary_destination_id` to pick an exact saved account within the contact (a contact can hold several accounts for the same country/method; use its `destination_id` from `GET /v1/contacts?expand=destinations`). Empty keeps the previous behavior (most recent). Blank is a `400`.
+</Update>
 <Update label="December 26, 2026" description="v2.361 · 1 version">
 ### v2.361
 **Changed**
@@ -12,13 +17,10 @@ description: "History of API and documentation changes"
   verification, applies the blocked-email-domain catalog, accepts only a plain
   well-formed email address, and is limited to 10 adds per company per hour.
 </Update>
-<Update label="December 24, 2026" description="v2.360 · 3 versions">
-### v2.360
-**Changed**
-- Requesting your own KYB link without an account country now answers `409 country_required` instead of silently opening the US wizard. Set the country first via `PATCH /v1/me`.
+<Update label="December 24, 2026" description="v2.359 · 2 versions">
 ### v2.359
 **Changed**
-- Direct KYB submissions now require a complete company address (`registered_address`, `address`, or `physical_address` with `line1` and `city`). Missing data returns `400 company_address_required`.
+- Requesting your own KYB link without an account country now answers `409 country_required` instead of silently opening the US wizard. Set the country first via `PATCH /v1/me`.
 ### v2.358
 **Fixed**
 - Switching the portal from live to dev no longer fails for accounts whose test mirror predates their verification or 2FA enrollment: the test environment now syncs the stale mirror on switch instead of rejecting it.

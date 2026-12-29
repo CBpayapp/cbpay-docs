@@ -263,6 +263,7 @@ The following service identifiers are present in the product configuration:
 | `banking_return` | Una devolución o recall bancario; se cobra tras cada conciliación exitosa, con idempotencia por operación |
 | `banking_monthly` | Mensualidad fija por cuenta con un perfil banking activo; se cobra una vez por período `YYYY-MM` mediante un worker diario |
 | `banking_transfer_sepa_instant` | SEPA Instant transfer; charged only when configured |
+| `banking_transfer_fps` | Transferencia saliente por Faster Payments del Reino Unido; se cobra solo cuando está configurada |
 | `banking_virtual_iban` | Virtual IBAN lifecycle service; charged only when configured |
 
 Amounts, payer, settlement timing and provider onboarding terms remain
