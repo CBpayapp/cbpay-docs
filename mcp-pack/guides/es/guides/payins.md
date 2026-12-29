@@ -1219,6 +1219,8 @@ que el `422` de arriba: todavía no puedes mostrarle una cuenta al pagador.
 #### ¿Cómo sé que un payin se acreditó?
 Suscríbete a `payin_credited`: trae la tasa FX aplicada, la comisión y el
 `usdt_credited` exacto. También puedes consultar `GET /v1/payins/{id}`.
+#### Mi tarjeta no pudo verificarse con mi banco — ¿qué hago?
+El pago puede haber fallado durante la verificación bancaria 3-D Secure. Se aceptan tarjetas internacionales emitidas en cualquier país en USD cuando el corredor de tarjetas está habilitado, incluidas Visa, Mastercard, American Express, Discover y Diners; no existe una lista de bloqueo por país emisor. Reintenta desde la misma sesión de pago. Si se agotan los tres intentos, solicita un nuevo enlace de pago. Selecciona el botón de información (i) junto al error para ver los detalles y revisa la [referencia de errores](https://docs.cbpayapp.com/es/errors).
 #### ¿Qué tasa FX aplica a mi payin?
 El `payin_rate` cotizado por `GET /v1/rates` y vigente al momento de
 acreditar. Revisa `payin_rate_source`: `lot` significa que el inventario USDT payin habilitado respaldó la cotización, `spot` significa que se usó spot y `rail` significa que el riel C2P VE/VES configurado entregó la cotización ejecutable. Tu

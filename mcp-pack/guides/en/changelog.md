@@ -5,7 +5,15 @@ slug: en/changelog
 lang: en
 source_url: https://docs.cbpayapp.com/en/changelog
 ---
-## v2.362 · 1 version - December 29, 2026
+## v2.363 · 2 versions - December 29, 2026
+### v2.363
+**Changed**
+- Announced `bank_transfer` payins can now be auto-credited when a declared
+  payer document matches the announcing account's current verified tax ID,
+  the amount matches and the document identifies one announcement.
+  Reference matching remains first; ambiguous, missing, legacy or
+  non-matching identity data remains manual. No API fields or matching labels
+  changed.
 ### v2.362
 **Added**
 - `POST /v1/payouts` and `POST /v1/banking/fiat-transfers` accept an optional `beneficiary_destination_id` to pick an exact saved account within the contact (a contact can hold several accounts for the same country/method; use its `destination_id` from `GET /v1/contacts?expand=destinations`). Empty keeps the previous behavior (most recent). Blank is a `400`.
