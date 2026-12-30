@@ -513,6 +513,22 @@ the **same** `idempotency_key`.
 | `travel_rule_pending` | The receiving institution has not resolved yet | Retry later with the same `idempotency_key` |
 | `travel_rule_unavailable` | Exchange temporarily unavailable | Retry with the same `idempotency_key` |
 
+## Credited deposit detail
+
+The transaction list returns `deposit_id` values such as
+`dep_8813c1b2-1d3e-4f5a-9b7c-2a6d8e0f1234`. Use that value as the
+`depositID` path parameter; `depositID` is the parameter name, not a
+different identifier:
+
+```bash
+curl "https://api.qbank.cl/platform/v1/crypto/deposits/dep_8813c1b2-1d3e-4f5a-9b7c-2a6d8e0f1234" \
+  -H "Authorization: Bearer <token>"
+```
+
+The response is available only after crediting and includes the account,
+amount, reference, status, receipt URL, timestamps, chain, transaction hash
+and source address. Held deposits remain outside the credited list.
+
 ## Movements
 
 ```bash
@@ -599,6 +615,11 @@ USDC.e or BTC); wallets are entry points, each asset has a single balance.
 |---|---|---|
 | 400 | `invalid_chain` | Unsupported network (use `tron`, `eth`, `polygon` or `btc`) |
 | 400 | `invalid_asset` | Network/asset pair without an on-chain rail (supported: `tron`/`usdt`, `eth`/`usdt`, `eth`/`usdc`, `polygon`/`usdt`, `polygon`/`usdc`, `polygon`/`usdce`, `btc`/`btc` — `GOLD` does not operate on-chain) |
+| 400 | `invalid_filter` | A filter is malformed or exceeds its limit; correct it and retry |
+| 400 | `invalid_tx_id` | `tx_id` is not a valid transaction hash; send the hash without extra characters |
+| 400 | `invalid_format` | Export format must be `csv` or `xlsx` |
+| 400 | `invalid_section` | The `section` filter must be `all`, `deposits` or `withdrawals`; correct the value and retry |
+| 400 | `invalid_filter_combination` | `tx_id` cannot be combined with `status`, `chain`, `asset` or `search`; keep `tx_id` alone or remove it |
 | 400 | `to_address_required` | Missing withdrawal destination address |
 | 402 | `insufficient_funds` | Not enough balance in that asset (for the withdrawal or the creation fee) |
 | 409 | `crypto_disabled` | The selected crypto network or pair is globally or administratively disabled; do not create a replacement operation |

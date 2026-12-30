@@ -541,6 +541,21 @@ retiro no se ejecuta y no se debita nada — reintenta más tarde con la
 | `travel_rule_pending` | La institución receptora aún no resuelve | Reintenta más tarde con la misma `idempotency_key` |
 | `travel_rule_unavailable` | Intercambio temporalmente no disponible | Reintenta con la misma `idempotency_key` |
 
+## Detalle del depósito acreditado
+
+La lista de transacciones devuelve valores `deposit_id` como
+`dep_8813c1b2-1d3e-4f5a-9b7c-2a6d8e0f1234`. Usa ese valor como parámetro de
+ruta `depositID`; `depositID` es el nombre del parámetro, no otro identificador:
+
+```bash
+curl "https://api.qbank.cl/platform/v1/crypto/deposits/dep_8813c1b2-1d3e-4f5a-9b7c-2a6d8e0f1234" \
+  -H "Authorization: Bearer <token>"
+```
+
+La respuesta está disponible solo después de acreditar el depósito e incluye
+la cuenta, monto, referencia, estado, recibo, timestamps, cadena, hash y
+dirección de origen. Los depósitos retenidos no aparecen como acreditados.
+
 ## Movimientos
 
 ```bash
@@ -628,6 +643,11 @@ BTC); las wallets son puertas de entrada, el saldo por moneda es uno solo.
 |---|---|---|
 | 400 | `invalid_chain` | Red no soportada (usa `tron`, `eth`, `polygon` o `btc`) |
 | 400 | `invalid_asset` | Combinación red/activo sin riel on-chain (soportadas: `tron`/`usdt`, `eth`/`usdt`, `eth`/`usdc`, `polygon`/`usdt`, `polygon`/`usdc`, `polygon`/`usdce`, `btc`/`btc` — `GOLD` no opera on-chain) |
+| 400 | `invalid_filter` | Un filtro está mal formado o supera su tope; corrígelo y reintenta |
+| 400 | `invalid_tx_id` | `tx_id` no es un hash válido; envía el hash sin caracteres adicionales |
+| 400 | `invalid_format` | El formato de exportación debe ser `csv` o `xlsx` |
+| 400 | `invalid_section` | El filtro `section` debe ser `all`, `deposits` o `withdrawals`; corrige el valor y reintenta |
+| 400 | `invalid_filter_combination` | `tx_id` no se puede combinar con `status`, `chain`, `asset` ni `search`; deja solo `tx_id` o elimínalo |
 | 400 | `to_address_required` | Falta la dirección destino del retiro |
 | 402 | `insufficient_funds` | Saldo insuficiente en ese activo (para el retiro o la comisión de creación) |
 | 409 | `crypto_disabled` | La red o el par crypto está deshabilitado global o administrativamente; no crees una operación de reemplazo |

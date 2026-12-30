@@ -4,7 +4,26 @@ icon: "clock-rotate-left"
 description: "API and documentation change history"
 ---
 
-<Update label="2026年12月29日" description="v2.363 · 2 个版本">
+<Update label="2026年12月30日" description="v2.366 · 1 个版本">
+### v2.366
+**变更**
+
+- 加密货币交易历史现在支持按状态、链、资产、文本和分区筛选，并支持
+  CSV/XLSX 导出。已入账充值也提供详情资源。
+</Update>
+<Update label="2026年12月29日" description="v2.365 · 4 个版本">
+### v2.365
+**变更**
+
+- 创建 SEPA/FPS payout 时，如果描述包含 wire charset 之外的字符，现在会立即
+  返回 `400 invalid_payload`，并提供清晰的错误消息。描述允许使用字母、数字、
+  空格以及 `- . ' , ( )`。API shape 不变。此前 payout 会先创建，几分钟后才以
+  `core_rejected` 失败，随后退款。
+### v2.364
+**变更**
+- 新增银行卡支付常见问题，说明 3-D Secure 验证失败、支持的国际银行卡品牌
+  和发卡国家、同一会话重试、三次尝试限制、错误旁的信息按钮以及请求新支付
+  链接的备用方案。
 ### v2.363
 **变更**
 - 对于已申报的 `bank_transfer` 入金，当申报的付款人证件号与申报账户当前

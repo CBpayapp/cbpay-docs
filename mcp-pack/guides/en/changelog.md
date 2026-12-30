@@ -5,7 +5,27 @@ slug: en/changelog
 lang: en
 source_url: https://docs.cbpayapp.com/en/changelog
 ---
-## v2.363 · 2 versions - December 29, 2026
+## v2.366 · 1 version - December 30, 2026
+### v2.366
+**Changed**
+
+- Crypto transaction history now supports status, chain, asset, text, section
+  and CSV/XLSX export filters. Credited deposits also have a detail resource.
+## v2.365 · 4 versions - December 29, 2026
+### v2.365
+**Changed**
+
+- Creating a SEPA/FPS payout now immediately returns `400 invalid_payload` with
+  a clear message when its description contains characters outside the wire
+  charset. Descriptions allow letters, digits, spaces and `- . ' , ( )`.
+  The API shape is unchanged. Previously, the payout was created and failed
+  minutes later with `core_rejected` followed by a refund.
+### v2.364
+**Changed**
+- Added a card-payment FAQ explaining 3-D Secure verification failures,
+  supported international card brands and issuer countries, same-session
+  retries, the three-attempt limit, the information button beside the error,
+  and the new-link fallback.
 ### v2.363
 **Changed**
 - Announced `bank_transfer` payins can now be auto-credited when a declared
