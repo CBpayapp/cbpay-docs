@@ -3,8 +3,8 @@
     "name": "CBPay API",
     "description": "CBPay is a multi-currency payment platform: fiat payouts and collections\nacross Latin America, internal transfers, on-chain funding and\nwithdrawals, and KYC screening. Every account holds independent\nvirtual balances — USD (the principal currency), USDT, USDC, USDCE, BTC, GOLD, SILVER and PLATINUM (grams of fine metal), plus BOB, MXN, ARS, CLP (local fiat; BOB/MXN/ARS use two decimals, CLP uses zero decimals) — convertible on demand with swaps.\nPayouts and service fees can be paid from any of the seven platform settlement balances\n(`PUT /v1/settlement` or per-payout `settlement_asset`), and payins\ncan auto-convert to the asset of your choice (`default_payin_asset`).\n\nAll amounts are decimal strings in each currency's precision (2 decimals\nfor USD/BOB/MXN/ARS, 0 for CLP, 6 for USDT/USDC/USDCE/GOLD/SILVER/PLATINUM, and 8 for BTC). Errors always return\n`{\"error\": \"<code>\", \"message\": \"<detail>\"}`.\nBreaking change (2026-11-13): BOB, MXN, ARS and CLP settlement assets and BANK_* mirrors are Banking-only. Platform fiat settlement is rejected with HTTP 400; existing fiat defaults migrate automatically to USDT (legacy accounts keep USDT; new accounts default to USD). Use Banking for fiat operations.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_generated_at": "2026-12-30 00:16 UTC",
-    "_content_sha256": "71a8af2f0f41899f881594613a4a659e4392d385e8794a1312d7a50f0743c4b3"
+    "_generated_at": "2026-12-30 11:11 UTC",
+    "_content_sha256": "e438e1cfb2e79546c16a862560296393ccf1df122415ccbe5a7df22c40ab26a3"
   },
   "auth": {
     "type": "bearer",
@@ -15281,6 +15281,68 @@
       "name": "Crypto",
       "item": [
         {
+          "name": "Get a credited crypto deposit",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/crypto/deposits/:depositID",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "crypto",
+                "deposits",
+                ":depositID"
+              ],
+              "variable": [
+                {
+                  "key": "depositID",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Retrieve a credited deposit owned by the calling account. Requires the crypto read permission."
+          },
+          "response": [
+            {
+              "name": "200 Credited crypto deposit.",
+              "originalRequest": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{baseUrl}}/v1/crypto/deposits/:depositID",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "crypto",
+                    "deposits",
+                    ":depositID"
+                  ],
+                  "variable": [
+                    {
+                      "key": "depositID",
+                      "value": ""
+                    }
+                  ]
+                }
+              },
+              "status": "Credited crypto deposit.",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"deposit_id\": \"dep_8813c1b2-1d3e-4f5a-9b7c-2a6d8e0f1234\",\n  \"account_id\": \"9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d\",\n  \"asset\": \"USDT\",\n  \"amount\": \"499.000000\",\n  \"reference\": \"b1946ac92492d2347c6235b4d2611184e0f0f8c9d3a1e2b3c4d5e6f708192a3b:0\",\n  \"status\": \"completed\",\n  \"receipt_url\": \"https://api.qbank.cl/platform/v1/crypto/deposits/dep_8813c1b2-1d3e-4f5a-9b7c-2a6d8e0f1234/receipt\",\n  \"created_at\": \"2026-07-07T12:00:00Z\",\n  \"credited_at\": \"2026-07-07T12:05:00Z\",\n  \"tx_id\": \"b1946ac92492d2347c6235b4d2611184e0f0f8c9d3a1e2b3c4d5e6f708192a3b\",\n  \"chain\": \"tron\",\n  \"from_address\": \"TNPeeaaFB7K9cmo4uQpcU32zGK8G1NYqeL\"\n}"
+            }
+          ]
+        },
+        {
           "name": "List account network moves (removed 2026-11-25, use convert)",
           "request": {
             "method": "GET",
@@ -15664,6 +15726,42 @@
                   "value": "",
                   "disabled": true,
                   "description": "Filter by on-chain transaction hash (exact match for withdrawals; deposits match tx or tx:event references, so a batch returns one row per transfer)."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter by transaction status."
+                },
+                {
+                  "key": "chain",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter by blockchain network."
+                },
+                {
+                  "key": "asset",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter by asset."
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Search transactions; values shorter than 3 characters are ignored."
+                },
+                {
+                  "key": "section",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Select the response section. With deposits or withdrawals, the other list is empty."
+                },
+                {
+                  "key": "format",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Export the filtered result as CSV or XLSX. The export respects Accept-Language and may return X-Truncated when capped."
                 }
               ]
             },
@@ -15712,6 +15810,42 @@
                       "value": "",
                       "disabled": true,
                       "description": "Filter by on-chain transaction hash (exact match for withdrawals; deposits match tx or tx:event references, so a batch returns one row per transfer)."
+                    },
+                    {
+                      "key": "status",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Filter by transaction status."
+                    },
+                    {
+                      "key": "chain",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Filter by blockchain network."
+                    },
+                    {
+                      "key": "asset",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Filter by asset."
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Search transactions; values shorter than 3 characters are ignored."
+                    },
+                    {
+                      "key": "section",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Select the response section. With deposits or withdrawals, the other list is empty."
+                    },
+                    {
+                      "key": "format",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Export the filtered result as CSV or XLSX. The export respects Accept-Language and may return X-Truncated when capped."
                     }
                   ]
                 }

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.363'
+  version: '2.366'
   description: "CBPay is a multi-currency payment platform: fiat payouts and collections\nacross Latin America, internal transfers, on-chain funding and\nwithdrawals, and KYC screening. Every account holds independent\nvirtual balances — USD (the principal currency), USDT, USDC, USDCE, BTC, GOLD, SILVER and PLATINUM (grams of fine metal), plus BOB, MXN, ARS, CLP (local fiat; BOB/MXN/ARS use two decimals, CLP uses zero decimals) — convertible on demand with swaps.\nPayouts and service fees can be paid from any of the seven platform settlement balances\n(`PUT /v1/settlement` or per-payout `settlement_asset`), and payins\ncan auto-convert to the asset of your choice (`default_payin_asset`).\n\nAll amounts are decimal strings in each currency's precision (2 decimals\nfor USD/BOB/MXN/ARS, 0 for CLP, 6 for USDT/USDC/USDCE/GOLD/SILVER/PLATINUM, and 8 for BTC). Errors always return\n`{\"error\": \"<code>\", \"message\": \"<detail>\"}`.\nBreaking change (2026-11-13): BOB, MXN, ARS and CLP settlement assets and BANK_* mirrors are Banking-only. Platform fiat settlement is rejected with HTTP 400; existing fiat defaults migrate automatically to USDT (legacy accounts keep USDT; new accounts default to USD). Use Banking for fiat operations.\n"
 servers:
 - url: https://api.qbank.cl/platform
@@ -8317,6 +8317,78 @@ paths:
               example:
                 error: rail_variants_unavailable
                 message: rail routing configuration is temporarily unavailable
+  /v1/crypto/deposits/{depositID}:
+    get:
+      tags:
+      - Crypto
+      operationId: getCryptoDeposit
+      summary: Get a credited crypto deposit
+      description: Retrieve a credited deposit owned by the calling account. Requires the crypto read permission.
+      parameters:
+      - name: depositID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Credited crypto deposit.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deposit_id:
+                    type: string
+                  account_id:
+                    type: string
+                  account_name:
+                    type: string
+                  account_email:
+                    type: string
+                  asset:
+                    type: string
+                  amount:
+                    type: string
+                  reference:
+                    type: string
+                  status:
+                    type: string
+                    enum:
+                    - completed
+                  receipt_url:
+                    type: string
+                    format: uri
+                  created_at:
+                    type: string
+                    format: date-time
+                  credited_at:
+                    type: string
+                    format: date-time
+                  tx_id:
+                    type: string
+                  chain:
+                    type: string
+                  from_address:
+                    type: string
+              example:
+                deposit_id: dep_8813c1b2-1d3e-4f5a-9b7c-2a6d8e0f1234
+                account_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                asset: USDT
+                amount: '499.000000'
+                reference: b1946ac92492d2347c6235b4d2611184e0f0f8c9d3a1e2b3c4d5e6f708192a3b:0
+                status: completed
+                receipt_url: https://api.qbank.cl/platform/v1/crypto/deposits/dep_8813c1b2-1d3e-4f5a-9b7c-2a6d8e0f1234/receipt
+                created_at: '2026-07-07T12:00:00Z'
+                credited_at: '2026-07-07T12:05:00Z'
+                tx_id: b1946ac92492d2347c6235b4d2611184e0f0f8c9d3a1e2b3c4d5e6f708192a3b
+                chain: tron
+                from_address: TNPeeaaFB7K9cmo4uQpcU32zGK8G1NYqeL
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/crypto/deposits/{depositID}/receipt:
     get:
       tags:
@@ -8569,7 +8641,56 @@ paths:
         in: query
         schema:
           type: string
+          maxLength: 128
         description: Filter by on-chain transaction hash (exact match for withdrawals; deposits match tx or tx:event references, so a batch returns one row per transfer).
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - pending
+          - processing
+          - in_review
+          - completed
+          - failed
+        description: Filter by transaction status.
+      - name: chain
+        in: query
+        schema:
+          type: string
+          maxLength: 64
+        description: Filter by blockchain network.
+      - name: asset
+        in: query
+        schema:
+          type: string
+          maxLength: 32
+        description: Filter by asset.
+      - name: search
+        in: query
+        schema:
+          type: string
+          maxLength: 128
+          minLength: 3
+        description: Search transactions; values shorter than 3 characters are ignored.
+      - name: section
+        in: query
+        schema:
+          type: string
+          enum:
+          - all
+          - deposits
+          - withdrawals
+          default: all
+        description: Select the response section. With deposits or withdrawals, the other list is empty.
+      - name: format
+        in: query
+        schema:
+          type: string
+          enum:
+          - csv
+          - xlsx
+        description: Export the filtered result as CSV or XLSX. The export respects Accept-Language and may return X-Truncated when capped.
       responses:
         '200':
           description: Deposits and withdrawals.
@@ -8636,6 +8757,25 @@ paths:
                   updated_at: '2026-07-07T12:00:00Z'
         '403':
           $ref: '#/components/responses/AccountRequired'
+        '400':
+          description: Invalid filter or incompatible filter combination.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid_status:
+                  value:
+                    error: invalid_status
+                    message: Invalid status filter
+                invalid_section:
+                  value:
+                    error: invalid_section
+                    message: section must be all, deposits or withdrawals
+                invalid_filter_combination:
+                  value:
+                    error: invalid_filter_combination
+                    message: tx_id cannot be combined with status, chain, asset or search
         '401':
           $ref: '#/components/responses/Unauthorized'
   /v1/crypto/wallets:

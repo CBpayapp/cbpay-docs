@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.363'
+  version: '2.366'
   description: 'CBPay es una plataforma de pagos multimoneda: payouts y cobros fiat
 
     en toda América Latina, transferencias internas, fondeo y retiros
@@ -8347,6 +8347,78 @@ paths:
               example:
                 error: rail_variants_unavailable
                 message: rail routing configuration is temporarily unavailable
+  /v1/crypto/deposits/{depositID}:
+    get:
+      tags:
+      - Crypto
+      operationId: getCryptoDeposit
+      summary: Consultar un depósito crypto acreditado
+      description: Consulta un depósito acreditado perteneciente a la cuenta que llama. Requiere el permiso de lectura crypto.
+      parameters:
+      - name: depositID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Depósito crypto acreditado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deposit_id:
+                    type: string
+                  account_id:
+                    type: string
+                  account_name:
+                    type: string
+                  account_email:
+                    type: string
+                  asset:
+                    type: string
+                  amount:
+                    type: string
+                  reference:
+                    type: string
+                  status:
+                    type: string
+                    enum:
+                    - completed
+                  receipt_url:
+                    type: string
+                    format: uri
+                  created_at:
+                    type: string
+                    format: date-time
+                  credited_at:
+                    type: string
+                    format: date-time
+                  tx_id:
+                    type: string
+                  chain:
+                    type: string
+                  from_address:
+                    type: string
+              example:
+                deposit_id: dep_8813c1b2-1d3e-4f5a-9b7c-2a6d8e0f1234
+                account_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                asset: USDT
+                amount: '499.000000'
+                reference: b1946ac92492d2347c6235b4d2611184e0f0f8c9d3a1e2b3c4d5e6f708192a3b:0
+                status: completed
+                receipt_url: https://api.qbank.cl/platform/v1/crypto/deposits/dep_8813c1b2-1d3e-4f5a-9b7c-2a6d8e0f1234/receipt
+                created_at: '2026-07-07T12:00:00Z'
+                credited_at: '2026-07-07T12:05:00Z'
+                tx_id: b1946ac92492d2347c6235b4d2611184e0f0f8c9d3a1e2b3c4d5e6f708192a3b
+                chain: tron
+                from_address: TNPeeaaFB7K9cmo4uQpcU32zGK8G1NYqeL
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/crypto/deposits/{depositID}/receipt:
     get:
       tags:
@@ -8599,7 +8671,56 @@ paths:
         in: query
         schema:
           type: string
+          maxLength: 128
         description: Filtra por hash de transacción on-chain (calce exacto en retiros; en depósitos calza tx o referencias tx:event, así un lote devuelve una fila por transferencia).
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - pending
+          - processing
+          - in_review
+          - completed
+          - failed
+        description: Filtra por estado de la transacción.
+      - name: chain
+        in: query
+        schema:
+          type: string
+          maxLength: 64
+        description: Filtra por red blockchain.
+      - name: asset
+        in: query
+        schema:
+          type: string
+          maxLength: 32
+        description: Filtra por activo.
+      - name: search
+        in: query
+        schema:
+          type: string
+          maxLength: 128
+          minLength: 3
+        description: Busca transacciones; los valores de menos de 3 caracteres se ignoran.
+      - name: section
+        in: query
+        schema:
+          type: string
+          enum:
+          - all
+          - deposits
+          - withdrawals
+          default: all
+        description: Selecciona la sección de respuesta. Con deposits o withdrawals, la otra lista queda vacía.
+      - name: format
+        in: query
+        schema:
+          type: string
+          enum:
+          - csv
+          - xlsx
+        description: Exporta el resultado filtrado como CSV o XLSX. Respeta Accept-Language y puede devolver X-Truncated si se recorta.
       responses:
         '200':
           description: Depósitos y retiros.
@@ -8666,6 +8787,25 @@ paths:
                   updated_at: '2026-07-07T12:00:00Z'
         '403':
           $ref: '#/components/responses/AccountRequired'
+        '400':
+          description: Filtro inválido o combinación incompatible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid_status:
+                  value:
+                    error: invalid_status
+                    message: Filtro status inválido
+                invalid_section:
+                  value:
+                    error: invalid_section
+                    message: section must be all, deposits or withdrawals
+                invalid_filter_combination:
+                  value:
+                    error: invalid_filter_combination
+                    message: tx_id cannot be combined with status, chain, asset or search
         '401':
           $ref: '#/components/responses/Unauthorized'
   /v1/crypto/wallets:

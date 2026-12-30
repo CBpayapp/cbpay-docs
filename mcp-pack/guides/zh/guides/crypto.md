@@ -471,6 +471,20 @@ curl -X POST https://api.qbank.cl/platform/v1/crypto/withdrawals \
 | `travel_rule_pending` | 收款机构尚未处理 | 稍后用同一个 `idempotency_key` 重试 |
 | `travel_rule_unavailable` | 数据交换暂时不可用 | 用同一个 `idempotency_key` 重试 |
 
+## 已入账充值详情
+
+交易列表会返回 `deposit_id`，例如
+`dep_8813c1b2-1d3e-4f5a-9b7c-2a6d8e0f1234`。将该值作为路径参数
+`depositID` 使用；`depositID` 是参数名称，不是另一个标识符：
+
+```bash
+curl "https://api.qbank.cl/platform/v1/crypto/deposits/dep_8813c1b2-1d3e-4f5a-9b7c-2a6d8e0f1234" \
+  -H "Authorization: Bearer <token>"
+```
+
+只有充值入账后才会返回详情，其中包括账户、金额、参考号、状态、收据
+URL、时间戳、链、交易哈希和来源地址。被扣留的充值不会出现在已入账列表中。
+
 ## 资金变动
 
 ```bash
@@ -554,6 +568,11 @@ curl "https://api.qbank.cl/platform/v1/movements?type=funding&from=2026-07-01&to
 |---|---|---|
 | 400 | `invalid_chain` | 不支持的网络（请使用 `tron`、`eth`、`polygon` 或 `btc`） |
 | 400 | `invalid_asset` | 该网络/资产组合没有链上通道（支持：`tron`/`usdt`、`eth`/`usdt`、`eth`/`usdc`、`polygon`/`usdt`、`polygon`/`usdc`、`polygon`/`usdce`、`btc`/`btc` —— `GOLD` 不支持链上操作） |
+| 400 | `invalid_filter` | 筛选条件格式错误或超过限制；请修正后重试 |
+| 400 | `invalid_tx_id` | `tx_id` 不是有效交易哈希；请发送不含额外字符的哈希 |
+| 400 | `invalid_format` | 导出格式必须为 `csv` 或 `xlsx` |
+| 400 | `invalid_section` | `section` 筛选条件必须为 `all`、`deposits` 或 `withdrawals`；请修正后重试 |
+| 400 | `invalid_filter_combination` | `tx_id` 不能与 `status`、`chain`、`asset` 或 `search` 组合；请单独使用 `tx_id` 或移除它 |
 | 400 | `to_address_required` | 缺少提现目标地址 |
 | 402 | `insufficient_funds` | 该资产余额不足（不足以支付提现或创建费用） |
 | 409 | `crypto_disabled` | 所选加密网络或组合已全局或由管理员停用；不要创建替代操作 |
