@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CBPay API
-  version: '2.362'
+  version: '2.363'
   description: "CBPay is a multi-currency payment platform: fiat payouts and collections\nacross Latin America, internal transfers, on-chain funding and\nwithdrawals, and KYC screening. Every account holds independent\nvirtual balances — USD (the principal currency), USDT, USDC, USDCE, BTC, GOLD, SILVER and PLATINUM (grams of fine metal), plus BOB, MXN, ARS, CLP (local fiat; BOB/MXN/ARS use two decimals, CLP uses zero decimals) — convertible on demand with swaps.\nPayouts and service fees can be paid from any of the seven platform settlement balances\n(`PUT /v1/settlement` or per-payout `settlement_asset`), and payins\ncan auto-convert to the asset of your choice (`default_payin_asset`).\n\nAll amounts are decimal strings in each currency's precision (2 decimals\nfor USD/BOB/MXN/ARS, 0 for CLP, 6 for USDT/USDC/USDCE/GOLD/SILVER/PLATINUM, and 8 for BTC). Errors always return\n`{\"error\": \"<code>\", \"message\": \"<detail>\"}`.\nBreaking change (2026-11-13): BOB, MXN, ARS and CLP settlement assets and BANK_* mirrors are Banking-only. Platform fiat settlement is rejected with HTTP 400; existing fiat defaults migrate automatically to USDT (legacy accounts keep USDT; new accounts default to USD). Use Banking for fiat operations.\n"
 servers:
 - url: https://api.qbank.cl/platform
@@ -475,7 +475,7 @@ paths:
               method: debito_inmediato
               payer_document: V12345678
               payer_bank: '0102'
-              payer_account: 01020123456789012345
+              payer_account: '01020123456789012345'
       responses:
         '200':
           description: OTP sent to the payer.
@@ -3107,8 +3107,7 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 error: invalid_code
-                message: the code is invalid or expired
-                or no account matches: null
+                message: the code is invalid or expired, or no account matches
         '503':
           description: temporarily_unavailable when the account store cannot be read; retry the same request (nothing was mutated).
   /v1/auth/password/reset-link:
@@ -3945,8 +3944,9 @@ paths:
                         last:
                           type: string
                         change_pct:
-                          type: string
-                          nullable: true
+                          type:
+                          - string
+                          - 'null'
                           description: Signed percentage change first→last (null when the series starts at zero).
                   total_usd:
                     type: object
@@ -3966,8 +3966,9 @@ paths:
                       last:
                         type: string
                       change_pct:
-                        type: string
-                        nullable: true
+                        type:
+                        - string
+                        - 'null'
                       spot_priced_dates:
                         type: array
                         items:
@@ -4004,11 +4005,13 @@ paths:
                             held:
                               type: string
                             usd_estimate:
-                              type: string
-                              nullable: true
+                              type:
+                              - string
+                              - 'null'
                       net_worth_usd_estimate:
-                        type: string
-                        nullable: true
+                        type:
+                        - string
+                        - 'null'
               example:
                 account_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
                 from: '2026-06-12'
@@ -4132,7 +4135,7 @@ paths:
                   currency: USD
                   name: Operating USD
                   accountNumber: '0532013000'
-                  routingNumber: 011000138
+                  routingNumber: '011000138'
                 banking_fee: '1.000000'
                 banking_fee_asset: USDT
         '202':
@@ -4241,7 +4244,7 @@ paths:
                     swiftCode: EXAMUS33
                   - transferMethod: ACH
                     accountNumber: '0532013000'
-                    routingNumber: 011000138
+                    routingNumber: '011000138'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -4652,10 +4655,10 @@ paths:
               - currencyCode: USD
                 bank:
                   name: Test Bank
-                  number: 011000138
+                  number: '011000138'
                 fiat:
                   number: '0532013000'
-                  routingNumber: 011000138
+                  routingNumber: '011000138'
                   additionalInformation:
                     type: TYPE_FIAT_US
                     accountType: CHECKING
@@ -4750,7 +4753,7 @@ paths:
               currencyCode: USD
               fiat:
                 number: '0532013001'
-                routingNumber: 011000138
+                routingNumber: '011000138'
                 additionalInformation:
                   type: TYPE_FIAT_US
                   accountType: SAVINGS
@@ -12452,8 +12455,7 @@ paths:
                   summary: The envelope uses an older template; reissue it before downloading the counterpart.
                   value:
                     error: contract_template_superseded
-                    message: the envelope was issued on template v13.3
-                    current is v13.4; reissue the envelope for the counterpart language: null
+                    message: the envelope was issued on template v13.3, current is v13.4; reissue the envelope for the counterpart language
         '502':
           description: Private contract storage could not be read.
           content:
@@ -16225,8 +16227,7 @@ paths:
                   summary: API key credential instead of a user session
                   value:
                     error: session_required
-                    message: OTP verification requires a user session (JWT)
-                    not an API key: null
+                    message: OTP verification requires a user session (JWT), not an API key
                 channel_locked_by_org:
                   summary: Requested channel weaker than the org floor for the action
                   value:
@@ -17258,7 +17259,7 @@ paths:
                     payer_name: Acme Holdings LLC
                     deposit_instructions:
                       bank_name: Partner Bank, N.A.
-                      account_number: 000123456789
+                      account_number: '000123456789'
                       account_type: checking
                       holder_name: CBPay Operations LLC
                       holder_tax_id: 88-1234567
@@ -17931,7 +17932,7 @@ paths:
               payer_document: V12345678
               payer_phone: '04141234567'
               payer_bank: '0102'
-              payer_account: 01020123456789012345
+              payer_account: '01020123456789012345'
       responses:
         '403':
           description: The account identity is not approved for this authenticated operation.
@@ -18068,7 +18069,7 @@ paths:
                     currency: ARS
                     method: bank_transfer
                     purpose: fondeo
-                    instrument: 0000079900000000132537
+                    instrument: '0000079900000000132537'
                     details:
                       bank_alias: julieta.fernandez
                       alias_error: ''
@@ -18274,13 +18275,13 @@ paths:
                 updated:
                   value:
                     instrument_id: f2b8c0de-1234-5678-9abc-def012345678
-                    account_number: 0000079900000000132537
+                    account_number: '0000079900000000132537'
                     bank_alias: julieta.fernandez
                     updated: true
                 unchanged:
                   value:
                     instrument_id: f2b8c0de-1234-5678-9abc-def012345678
-                    account_number: 0000079900000000132537
+                    account_number: '0000079900000000132537'
                     bank_alias: julieta.fernandez
                     updated: false
         '400':
@@ -18569,7 +18570,7 @@ paths:
                       active: true
                       reference_required: true
                       bank_name: Partner Bank, N.A.
-                      account_number: 000123456789
+                      account_number: '000123456789'
                       account_type: checking
                       holder_name: CBPay Operations LLC
                       holder_tax_id: 88-1234567
@@ -19629,7 +19630,7 @@ paths:
                   amount: '1000.00'
                   beneficiary:
                     name: Rosa Alvarez Diaz
-                    account_number: 00219300123456789012
+                    account_number: '00219300123456789012'
                   idempotency_key: pe-cci-3310
               pe_yape:
                 summary: Peru — Yape to a phone number (PEN)
@@ -19652,7 +19653,7 @@ paths:
                   beneficiary:
                     name: Maria Lopez
                     account_type: clabe
-                    account_number: 012180001234567895
+                    account_number: '012180001234567895'
                   idempotency_key: mx-clabe-8841
               mx_debit_card:
                 summary: Mexico — SPEI to a debit card (MXN)
@@ -19689,7 +19690,7 @@ paths:
                   amount: '5000.00'
                   beneficiary:
                     name: Carmen Delgado
-                    account_number: 01020123456789012345
+                    account_number: '01020123456789012345'
                     document_value: V87654321
                   idempotency_key: ve-bank-7810
               bo_bank_transfer:
@@ -19758,8 +19759,8 @@ paths:
                   amount: '80.00'
                   beneficiary:
                     name: Lucia Paredes Mora
-                    document_value: 0923456781
-                    phone: 0998765432
+                    document_value: '0923456781'
+                    phone: '0998765432'
                     sender_name: Ana Torres Silva
                   idempotency_key: ec-deuna-5520
               ec_cash_pickup:
@@ -19783,7 +19784,7 @@ paths:
                   amount: '60.00'
                   beneficiary:
                     name: Rosa Cedeño Vera
-                    document_value: 0801234567
+                    document_value: '0801234567'
                     sender_name: Ana Torres Silva
                   idempotency_key: ec-cnb-7703
               py_bank_transfer:
@@ -19842,7 +19843,7 @@ paths:
                     state: FL
                     postal_code: '33131'
                     bank_name: Example Bank
-                    bank_code: 021000089
+                    bank_code: '021000089'
                     bank_address: 500 Main Street
                     bank_city: New York
                     bank_state: NY
@@ -19868,7 +19869,7 @@ paths:
                     city: Berlin
                     postal_code: '10117'
                     bank_name: Example Bank
-                    bank_code: 021000089
+                    bank_code: '021000089'
                     bank_address: 500 Main Street
                     bank_city: New York
                     bank_state: NY
@@ -19893,7 +19894,7 @@ paths:
                     state: FL
                     postal_code: '33131'
                     bank_name: Example Bank
-                    bank_code: 021000089
+                    bank_code: '021000089'
                     bank_address: 500 Main Street
                     bank_city: New York
                     bank_state: NY
@@ -19983,7 +19984,7 @@ paths:
                     beneficiary: &id008
                       name: Maria Lopez
                       account_type: clabe
-                      account_number: 012180001234567895
+                      account_number: '012180001234567895'
                     description: Invoice 8841
                     status: pending
                     status_code: waiting_funds
@@ -20549,7 +20550,7 @@ paths:
                 variant_catalog:
                   value:
                     items:
-                    - code: 0028
+                    - code: '0028'
                       name: Example Bank
         '403':
           $ref: '#/components/responses/Forbidden'
@@ -21234,7 +21235,7 @@ paths:
                 beneficiary:
                   name: Maria Lopez
                   account_type: clabe
-                  account_number: 012180001234567895
+                  account_number: '012180001234567895'
                 description: Invoice 8841
                 status: completed
                 status_code: ''
@@ -25400,8 +25401,9 @@ paths:
                           type: string
                           description: Last payout-side rate of the range.
                         change_pct:
-                          type: string
-                          nullable: true
+                          type:
+                          - string
+                          - 'null'
                           description: Signed percentage change first→last (color it green/red in the front).
                   asset_prices:
                     type: object
@@ -25429,8 +25431,9 @@ paths:
                         last:
                           type: string
                         change_pct:
-                          type: string
-                          nullable: true
+                          type:
+                          - string
+                          - 'null'
                   retrieved_at:
                     type: string
               example:
@@ -27161,8 +27164,7 @@ paths:
                   default: usdt
                 private_key_hex:
                   type: string
-                  description: 32-byte hex private key (64 chars
-                  optional 0x prefix).: null
+                  description: 32-byte hex private key (64 chars, optional 0x prefix).
                 label:
                   type: string
                 idempotency_key:
@@ -31567,8 +31569,7 @@ paths:
             example:
               signer_name: Jordan Lee
               signer_title: Chief Compliance Officer
-              company_address: 1 Main Street
-              Boston MA: null
+              company_address: 1 Main Street, Boston MA
               accept: true
               signature_png: data:image/png;base64,<signature-png>
               signature_mode: drawn
@@ -31768,8 +31769,7 @@ paths:
               signer_name: Jordan Lee
               signer_title: Chief Compliance Officer
               company_reg: US-123456
-              company_address: 1 Main Street
-              Boston MA: null
+              company_address: 1 Main Street, Boston MA
               accept: true
               signature_png: data:image/png;base64,<signature-png>
               signature_mode: drawn
@@ -32535,7 +32535,7 @@ paths:
                 pay_url: https://pay.example/checkout/token
                 wire_instructions:
                   bank_name: Domestic Receiving Bank
-                  account_number: 000123456789
+                  account_number: '000123456789'
                   routing_number: '021000021'
                   reference_required: true
                   qr_payload: 'Bank: Domestic Receiving Bank\nAccount: 000123456789\nReference: INV-2026-0001'
