@@ -30,7 +30,7 @@ QR, announced transfer, dedicated deposit account and collect payins
 **cannot** be refunded through this path (`refund_not_supported`): those
 rails have no refund capability at the processor. POS charges are
 refunded through the crypto rail with
-`POST /v1/pos/charges/{id}/refunds`.
+`POST /v1/pos/charges/{id}/refund`.
 
 <Warning>
 **Fees and the FX margin are not refundable.** We debit the value the

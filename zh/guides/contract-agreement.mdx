@@ -79,7 +79,7 @@ curl "https://api.qbank.cl/platform/v1/me/contracts/envelopes?page=1&page_size=5
   </Step>
 
   <Step title="签署前下载文件">
-    `GET /v1/me/contracts/{envelopeID}/pdf` 返回 PDF 二进制。保存并检查
+    `GET /v1/me/contracts/envelopes/{envelopeID}/pdf` 返回 PDF 二进制。保存并检查
     法定名称、地址、服务和费率。文件已由 CBPay 预签名，但在仪式完成前
     仍然是 `pending_client`。
 

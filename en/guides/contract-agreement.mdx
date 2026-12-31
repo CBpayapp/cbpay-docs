@@ -87,7 +87,7 @@ curl "https://api.qbank.cl/platform/v1/me/contracts/envelopes?page=1&page_size=5
   </Step>
 
   <Step title="Download the document before signing">
-    `GET /v1/me/contracts/{envelopeID}/pdf` returns PDF bytes. Save the file
+    `GET /v1/me/contracts/envelopes/{envelopeID}/pdf` returns PDF bytes. Save the file
     and make sure the legal name, address, service schedule and fee schedule
     are correct. The document is pre-signed by CBPay, but remains
     `pending_client` until the ceremony is completed.
