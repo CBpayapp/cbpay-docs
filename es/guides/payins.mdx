@@ -922,7 +922,7 @@ primer acierto:
    coincide con el RUT vigente verificado de la cuenta propia del anuncio.
 3. **Rescate por documento declarado** — un `payer_document` declarado rescata
    un depósito del pool solo si coincide con ese RUT, monto y un único anuncio.
-Las comparaciones de documentos ignoran puntos, guiones y dígitos verificadores.
+Las comparaciones de documentos ignoran puntos, guiones y dígitos verificadores. `pool_learned` solo aplica cuando el mapeo del ordenante fue verificado por asignación manual, el mapeo de cuenta es único y existe un único anuncio vivo para el monto exacto; si no, el depósito queda `unassigned` para ruteo manual y nunca se rescata solo por RUT.
 En el match de cuenta pool, el nombre es solo informativo y el número de cuenta
 queda fuera de esta regla de rescate; ninguno cambia las reglas normales.
 <Warning>
