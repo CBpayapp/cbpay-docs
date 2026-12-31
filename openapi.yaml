@@ -34676,7 +34676,8 @@ components:
           - dedicated_clabe
           - collect_settlement
           - manual_assign
-          description: How the arriving transfer was matched to this payin (audit trail). `charge_link` means the deposit settled the charge created for this payin (QR, checkout link or card) and was linked one-to-one by that charge - the strongest signal, no heuristics involved. `manual_assign` means an org admin routed the deposit by hand.
+          - pool_learned
+          description: How the arriving transfer was matched to this payin (audit trail). `charge_link` means the deposit settled the charge created for this payin (QR, checkout link or card) and was linked one-to-one by that charge - the strongest signal, no heuristics involved. `manual_assign` means an org admin routed the deposit by hand. `pool_learned` means a repeated payer matched a unique learned account mapping (verified by a manual assign) and one live announcement for the exact amount.
         match_reason:
           type: string
           description: Why the deposit could NOT be matched automatically, on `unassigned` payins — `no_match`, `ambiguous_amount` (two or more announcements share the amount), `ambiguous_payer`, `claim_lost` (another event claimed the announcement first), `checkout_link_expired` (the checkout link had expired) or `assigned_to:<payin_id>`.

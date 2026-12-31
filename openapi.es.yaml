@@ -34561,7 +34561,8 @@ components:
           - dedicated_clabe
           - collect_settlement
           - manual_assign
-          description: Cómo se concilió la transferencia con este payin (traza de auditoría). `charge_link` significa que el abono pagó el cobro creado para este payin (QR, link de checkout o tarjeta) y se vinculó uno a uno por ese cobro — la señal más fuerte, sin heurísticas. `manual_assign` significa que un admin de la org lo ruteó a mano.
+          - pool_learned
+          description: Cómo se concilió la transferencia con este payin (traza de auditoría). `charge_link` significa que el abono pagó el cobro creado para este payin (QR, link de checkout o tarjeta) y se vinculó uno a uno por ese cobro — la señal más fuerte, sin heurísticas. `manual_assign` significa que un admin de la org lo ruteó a mano. `pool_learned` significa que un ordenante repetido coincidió con un mapeo de cuenta aprendido único (verificado por asignación manual) y un anuncio vivo para el monto exacto.
         match_reason:
           type: string
           description: Por qué el depósito NO se pudo conciliar automáticamente, en payins `unassigned` — `no_match`, `ambiguous_amount` (dos o más anuncios comparten el monto), `ambiguous_payer`, `claim_lost` (otro evento tomó el anuncio primero), `checkout_link_expired` (el checkout link había vencido) o `assigned_to:<payin_id>`.

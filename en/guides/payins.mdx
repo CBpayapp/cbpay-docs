@@ -927,7 +927,7 @@ when it lands. Matching runs in this order and stops at the first hit:
    pending announcement.
 Document comparisons ignore dots, dashes and check digits. In pool-account
 matching, names are informative only and account numbers are outside this
-rescue rule; neither changes the normal matching rules.
+rescue rule; neither changes the normal matching rules. A repeated payer with a human-verified mapping can use `match_method: "pool_learned"` only with one unique learned account and one live announcement for the exact amount; otherwise the deposit remains `unassigned` for manual routing.
 <Warning>
 If none of these rules resolves to **one** announcement — for example, a
 declared document does not equal the account's verified tax ID, is missing or
